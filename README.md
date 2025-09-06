@@ -3,5 +3,9 @@ Grupo de trabajo SAOSA (SE APRUEBA O SE APRUEBA) de la materia PPS 2° 2025 Tecn
 Integrantes:
 
 Adrián Falasca
+
+
 Donati Matias
+
+
 Fernando Malinowski
