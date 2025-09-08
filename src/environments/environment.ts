@@ -3,7 +3,9 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false
+  production: false,
+  supabaseUrl: 'https://sdukhrithedplelgbnol.supabase.co',
+  supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdWtocml0aGVkcGxlbGdibm9sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1MjkxNzQsImV4cCI6MjA3MjEwNTE3NH0.qKqsVG99GEccHIvYt0OM61uFiGLJ_7b4jMmTARhywoY'
 };
 
 /*
