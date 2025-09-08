@@ -1,0 +1,7 @@
+{
+  "name": "saosaApp",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
