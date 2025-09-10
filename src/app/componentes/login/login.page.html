@@ -4,31 +4,20 @@
   </ion-toolbar>
 </ion-header>
 
-<!-- <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">login</ion-title>
-    </ion-toolbar>
-  </ion-header>
-</ion-content> -->
-
 <ion-content class="ion-padding">
   <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()">
-
     <ion-item>
       <ion-label position="floating">Nombre</ion-label>
       <ion-input formControlName="nombre"></ion-input>
     </ion-item>
 
-    @if (miFormulario.get('nombre')!.touched && miFormulario.get('nombre')!.invalid){
-      <ion-note color="danger">
-        Nombre obligatorio (mínimo 3 caracteres)
-      </ion-note>
+    @if (miFormulario.get('nombre')!.touched && miFormulario.get('nombre')!.invalid) {
+      <ion-note color="danger">Nombre obligatorio (mínimo 3 caracteres)</ion-note>
     }
 
     <ion-item>
       <ion-label position="floating">Email</ion-label>
-      <ion-input formControlName="email"></ion-input>
+      <ion-input type="email" formControlName="email"></ion-input>
     </ion-item>
     <ion-note color="danger" *ngIf="miFormulario.get('email')!.touched && miFormulario.get('email')!.invalid">
       Email inválido
@@ -44,5 +33,4 @@
 
     <ion-button expand="full" type="submit" class="ion-margin-top">Enviar</ion-button>
   </form>
-
 </ion-content>
