@@ -1,10 +1,7 @@
 ion-content.splash {
-  /* Fondo negro y texto blanco a nivel Ionic */
   --background: #000;
-  --ion-text-color: #fff;     /* fuerza color de texto */
-  --color: #fff;              /* fallback para algunos elementos */
-
-  /* Por si algún estilo del tema pisa el color: */
+  --ion-text-color: #fff;
+  --color: #fff;
   color: var(--ion-text-color);
 
   .wrap {
@@ -13,14 +10,19 @@ ion-content.splash {
     display: flex;
     flex-direction: column;
     align-items: center;
-
     padding-top: calc(10vh + env(safe-area-inset-top));
     padding-bottom: calc(6vh + env(safe-area-inset-bottom));
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-inline: 16px;
     text-align: center;
   }
 
+  /* 1) Animación de caída+giro del logo */
+  .logo-wrap {
+    will-change: transform, opacity;
+    animation: dropIn 1000ms cubic-bezier(.22,.9,.3,1) both;
+  }
+
+  /* 2) Bobbing infinito del logo */
   .logo {
     display: block;
     width: 70vw;
@@ -29,14 +31,75 @@ ion-content.splash {
     height: auto;
     object-fit: contain;
     margin-bottom: 4vh;
+
+    animation: bob 2400ms ease-in-out 1000ms infinite;
+    will-change: transform;
   }
 
+  /* Estilos base para nombres */
   .names {
     line-height: 1.2;
     font-weight: 700;
-    font-size: clamp(16px, 2.4vh, 22px);
+    font-size: clamp(18px, 2.5vh, 24px);
+    font-family: 'Poppins', sans-serif; // tipografía más moderna
   }
 
-  /* Fuerza el color en todo, por si algo lo pisa */
-  .names, .names * { color: var(--ion-text-color) !important; }
+  .names p {
+    opacity: 0;
+    margin: 0.4rem 0;
+    color: darkgrey;
+  }
+
+  /* Animaciones personalizadas */
+  .names p:nth-child(1) {
+    animation: slideInLeft 600ms ease-out 1200ms forwards;
+  }
+
+  .names p:nth-child(2) {
+    animation: slideInRight 600ms ease-out 1500ms forwards;
+  }
+
+  .names p:nth-child(3) {
+    animation: slideInUp 600ms ease-out 1800ms forwards;
+  }
+
+  /* Keyframes */
+  @keyframes dropIn {
+    0% {
+      opacity: 0;
+      transform: translateY(-40vh) scale(.92) rotate(-18deg);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(6vh) rotate(8deg);
+    }
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2.2vh); }
+  }
+
+  @keyframes slideInLeft {
+    0%   { opacity: 0; transform: translateX(-100%); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideInRight {
+    0%   { opacity: 0; transform: translateX(100%); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideInUp {
+    0%   { opacity: 0; transform: translateY(100%); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Accesibilidad */
+  @media (prefers-reduced-motion: reduce) {
+    .logo-wrap, .logo, .names p { animation: none !important; }
+  }
 }

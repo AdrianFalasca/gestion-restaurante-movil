@@ -15,6 +15,6 @@ export class SplashComponent implements OnInit {
   ngOnInit() {
     setTimeout(() => {
       this.router.navigateByUrl('/home', { replaceUrl: true });
-    }, 3000);
+    }, 5000);
   }
 }
