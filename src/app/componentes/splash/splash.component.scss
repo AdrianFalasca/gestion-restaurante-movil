@@ -1,0 +1,42 @@
+ion-content.splash {
+  /* Fondo negro y texto blanco a nivel Ionic */
+  --background: #000;
+  --ion-text-color: #fff;     /* fuerza color de texto */
+  --color: #fff;              /* fallback para algunos elementos */
+
+  /* Por si algún estilo del tema pisa el color: */
+  color: var(--ion-text-color);
+
+  .wrap {
+    min-height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding-top: calc(10vh + env(safe-area-inset-top));
+    padding-bottom: calc(6vh + env(safe-area-inset-bottom));
+    padding-left: 16px;
+    padding-right: 16px;
+    text-align: center;
+  }
+
+  .logo {
+    display: block;
+    width: 70vw;
+    max-width: 360px;
+    max-height: 35vh;
+    height: auto;
+    object-fit: contain;
+    margin-bottom: 4vh;
+  }
+
+  .names {
+    line-height: 1.2;
+    font-weight: 700;
+    font-size: clamp(16px, 2.4vh, 22px);
+  }
+
+  /* Fuerza el color en todo, por si algo lo pisa */
+  .names, .names * { color: var(--ion-text-color) !important; }
+}
