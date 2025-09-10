@@ -2,20 +2,26 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
-    path: 'home',
-    loadComponent: () => import('./componentes/home/home.page').then((m) => m.HomePage),
-  },
-  {
     path: '',
-    redirectTo: 'home',
+    loadComponent: () =>
+      import('./componentes/splash/splash.component').then(m => m.SplashComponent),
     pathMatch: 'full',
   },
   {
+    path: 'home',
+    loadComponent: () =>
+      import('./componentes/home/home.page').then(m => m.HomePage),
+  },
+  {
     path: 'login',
-    loadComponent: () => import('./componentes/login/login.page').then( m => m.LoginPage)
+    loadComponent: () =>
+      import('./componentes/login/login.page').then(m => m.LoginPage),
   },
   {
     path: 'registro',
-    loadComponent: () => import('./componentes/registro/registro.page').then( m => m.RegistroPage)
+    loadComponent: () =>
+      import('./componentes/registro/registro.page').then(m => m.RegistroPage),
   },
+  // opcional: catch-all para rutas no encontradas
+  // { path: '**', redirectTo: '' },
 ];
