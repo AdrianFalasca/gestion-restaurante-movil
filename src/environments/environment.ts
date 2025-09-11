@@ -4,8 +4,8 @@
 
 export const environment = {
   production: false,
-  supabaseUrl: 'https://sdukhrithedplelgbnol.supabase.co',
-  supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkdWtocml0aGVkcGxlbGdibm9sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY1MjkxNzQsImV4cCI6MjA3MjEwNTE3NH0.qKqsVG99GEccHIvYt0OM61uFiGLJ_7b4jMmTARhywoY'
+  supabaseUrl: 'https://swquydrhgbqepahokscj.supabase.co',
+  supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cXV5ZHJoZ2JxZXBhaG9rc2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTczNzE1MjYsImV4cCI6MjA3Mjk0NzUyNn0.Q8xHkBsCVg0SBGpMziMTtgVwjeun-SYMEgto-sGk8rg'
 };
 
 /*

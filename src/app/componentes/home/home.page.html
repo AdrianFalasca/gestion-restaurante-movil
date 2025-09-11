@@ -1,22 +1,10 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      Blank
-    </ion-title>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
-
-  <ion-button [routerLink]="['/login']">Login</ion-button>
-
   <div id="container">
-    <strong>Bienvenido a saosaApp </strong>
-    <p>Start with Ionic <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a></p>
+    @if(auth.usuarioActual){
+      <strong>Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!</strong>
+      
+    } @else {
+      <strong>Bienvenido a saosaApp.</strong>
+    }
   </div>
 </ion-content>

@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/angular/standalone';
+import { AuthService } from 'src/app/servicios/auth-service';
 
 @Component({
   selector: 'app-home',
@@ -10,6 +11,7 @@ import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/a
   imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, RouterLink],
 })
 export class HomePage implements OnInit {
+  auth = inject(AuthService);
   constructor(private router: Router) {}
 
   ngOnInit() {

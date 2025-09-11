@@ -4,10 +4,72 @@
   </ion-toolbar>
 </ion-header>
 
+
 <ion-content [fullscreen]="true">
   <ion-header collapse="condense">
     <ion-toolbar>
-      <ion-title size="large">registro</ion-title>
+      <ion-title size="large">Registro</ion-title>
     </ion-toolbar>
   </ion-header>
+  <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()">
+    <ion-item>
+      <ion-label position="floating">Nombre</ion-label>
+      <ion-input formControlName="nombre"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('nombre')!.touched && miFormulario.get('nombre')!.invalid) {
+    <ion-note color="danger">Nombre obligatorio (mínimo 3 caracteres)</ion-note>
+    }
+
+    <ion-item>
+      <ion-label position="floating">Apellido</ion-label>
+      <ion-input formControlName="apellido"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('apellido')!.touched && miFormulario.get('apellido')!.invalid) {
+    <ion-note color="danger">Apellido obligatorio (mínimo 3 caracteres)</ion-note>
+    }
+
+    <ion-item>
+      <ion-label position="floating">N° Documento</ion-label>
+      <ion-input formControlName="documento"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('documento')!.touched && miFormulario.get('documento')!.invalid) {
+    <ion-note color="danger">Número de documento obligatorio (mínimo 8 caracteres)</ion-note>
+    }
+
+    <ion-item>
+      <ion-label position="floating">Email</ion-label>
+      <ion-input type="email" formControlName="email"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('email')!.touched && miFormulario.get('email')!.invalid){
+    <ion-note color="danger">Email inválido</ion-note>
+    }
+
+    <ion-item>
+      <ion-label position="floating">Rol</ion-label>
+      <ion-input formControlName="rol"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('rol')!.touched && miFormulario.get('rol')!.invalid) {
+    <ion-note color="danger">Rol obligatorio (mínimo 3 caracteres)</ion-note>
+    }
+
+    <ion-item>
+      <ion-label position="floating">Contraseña</ion-label>
+      <ion-input type="password" formControlName="contrasenia"></ion-input>
+    </ion-item>
+
+    @if (miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid) {
+    <ion-note color="danger">Password obligatorio (mínimo 6 caracteres)</ion-note>
+    }
+
+    <ion-button expand="full" type="submit" class="ion-margin-top">Enviar</ion-button>
+  </form>
+
+  @if (error()){
+    <ion-note color="danger">{{error()}}</ion-note>
+  }
 </ion-content>
