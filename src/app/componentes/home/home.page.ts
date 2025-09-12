@@ -9,8 +9,7 @@ import { NavbarComponent } from "../navbar/navbar.component";
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent],
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, RouterLink, NavbarComponent],
+  imports: [IonContent , NavbarComponent],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);
