@@ -12,6 +12,17 @@
     </ion-toolbar>
   </ion-header>
   <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()">
+
+    <ion-item>
+      <ion-button expand="full" (click)="tomarFoto()">📸 Tomar Foto</ion-button>
+    </ion-item>
+
+    <ion-item>
+      @if(this.fotoUrl){
+      <ion-img [src]="fotoUrl" class="foto"></ion-img>
+      }
+    </ion-item>
+
     <ion-item>
       <ion-label position="floating">Nombre</ion-label>
       <ion-input formControlName="nombre"></ion-input>
@@ -66,10 +77,15 @@
     <ion-note color="danger">Password obligatorio (mínimo 6 caracteres)</ion-note>
     }
 
+
+    @if (error()){
+    <ion-content>
+      <ion-note color="danger">{{error()}}</ion-note>
+    </ion-content>
+    }
+
     <ion-button expand="full" type="submit" class="ion-margin-top">Enviar</ion-button>
   </form>
 
-  @if (error()){
-    <ion-note color="danger">{{error()}}</ion-note>
-  }
+
 </ion-content>

@@ -1,19 +1,20 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonLabel, IonNote, IonButton } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonLabel, IonNote, IonButton, IonImg } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { Rol } from 'src/app/enums/enums';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
+import { FotoService } from 'src/app/servicios/foto-service';
 
 @Component({
   selector: 'app-registro',
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   standalone: true,
-  imports: [IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
+  imports: [IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
@@ -25,10 +26,13 @@ export class RegistroPage implements OnInit {
   // mail: string = "";
   mensajeError = '';
   auth = inject(AuthService);
+  fotoService = inject(FotoService);
   us = inject(UsuarioService);
   error = signal<string>("");
   hayError: boolean = false;
   nuevoUsuario: Usuario | null = null;
+  foto: File | null = null;
+  fotoUrl: string | null = null;
 
   constructor(private fb: FormBuilder, private router: Router) { }
 
@@ -45,25 +49,37 @@ export class RegistroPage implements OnInit {
 
   enviarFormulario() {
     if (this.miFormulario.valid) {
-      console.log('Formulario válido:', this.miFormulario.value);
-      console.log("mail: ", this.miFormulario.get('email')?.value);
-      console.log("contrasenia: ", this.miFormulario.get('contrasenia')?.value);
 
-      this.nuevoUsuario = {
-        mail: this.miFormulario.get('email')?.value.toLowerCase(),
-        contrasenia: this.miFormulario.get('contrasenia')?.value,
-        nombre: this.miFormulario.get('nombre')?.value.toLowerCase(),
-        apellido: this.miFormulario.get('apellido')?.value.toLowerCase(),
-        documento: this.miFormulario.get('documento')?.value,
-        rol: this.miFormulario.get('rol')?.value,
-        foto_url: "foto_url",
-        activo: true,
-      };
+      this.us.traerUsuarioMail(this.miFormulario.get("email")?.value).then((respuesta) => {
 
-      this.registrarse(this.nuevoUsuario);
+        //Verifico que el mail no existe en la tabla usuarios, si es asi creo una nueva cuenta
+        if (respuesta.data?.length! == 0) {
+          let nombreUsuario = this.miFormulario.get('nombre')?.value + "_" + this.miFormulario.get('apellido')?.value
+          this.us.db.subirFotoPerfil(this.foto!, nombreUsuario).then((imagenUno) => {
+            if (imagenUno instanceof Error) {
+              this.error.set(`Error al subir imagen: ${imagenUno.message}`);
+            } else {
+              this.nuevoUsuario = {
+                mail: this.miFormulario.get('email')?.value.toLowerCase(),
+                contrasenia: this.miFormulario.get('contrasenia')?.value,
+                nombre: this.miFormulario.get('nombre')?.value.toLowerCase(),
+                apellido: this.miFormulario.get('apellido')?.value.toLowerCase(),
+                documento: this.miFormulario.get('documento')?.value,
+                rol: this.miFormulario.get('rol')?.value,
+                foto_url: imagenUno!.linkPublico!.data!.publicUrl,
+                activo: true,
+              };
+              this.registrarse(this.nuevoUsuario);
+            }
 
+          });
+        } else {
+          //el mail ya existe en la BBDD
+          this.error.set("Email ingresado no disponible");
+        }
+      })
     } else {
-      console.log('Formulario inválido');
+      this.error.set("Formulario inválido, por favor revice los datos solicitados.");
       this.miFormulario.markAllAsTouched();
     }
   }
@@ -76,13 +92,11 @@ export class RegistroPage implements OnInit {
       if (!respuesta.data.user) {
         console.log('El usuario ya existe en Supabase.');
       } else {
-
         console.log("---respuesta.data.user?.id : ", respuesta.data.user?.id);
         nuevoUsuario.auth_user_id = respuesta.data.user?.id;
         if (nuevoUsuario.rol! === Rol.ClienteRegistrado) {
           nuevoUsuario.aprobado = false;
         }
-
         await this.us.cargarUsuario(nuevoUsuario).then(({ data, error }) => {
           if (error == null) {
             if (data && data.length > 0) {
@@ -121,6 +135,17 @@ export class RegistroPage implements OnInit {
         default:
           this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
       }
+    }
+  }
+
+  async tomarFoto() {
+    const data = await this.fotoService.tomarFoto();
+    if (data) {
+      this.foto = data;
+      this.fotoUrl = URL.createObjectURL(data);
+      console.log("foto tomada!");
+    } else {
+      console.log("Error foto");
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from '@ionic/angular/standalone';
+import { Router } from '@angular/router';
+import { IonContent} from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
 
 @Component({
@@ -8,7 +8,7 @@ import { AuthService } from 'src/app/servicios/auth-service';
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, RouterLink],
+  imports: [IonContent],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);

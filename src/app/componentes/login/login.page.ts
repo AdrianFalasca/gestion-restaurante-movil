@@ -11,7 +11,6 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { Rol } from "src/app/enums/enums";
-import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-login',
@@ -75,7 +74,7 @@ export class LoginPage implements OnInit {
           console.log("data ", data, "error ", error);
           if (data) {
             this.router.navigate(["home"]);
-            Swal.fire("Cliente Registrado", "Bienvenido . . .", "success");
+            console.log("Bienvenido ...");
           } else {
             this.errorSignal.set(error);
           }

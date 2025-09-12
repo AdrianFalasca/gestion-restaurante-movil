@@ -11,7 +11,7 @@ export class SupabaseService {
   }
   supabase: SupabaseClient<any, "public", any>;
 
-  bucketPerfil = "imagen-perfil";
+  bucketPerfil = "foto_perfil";
   mbMax = 2;
   tamañoMaximoFoto = this.mbMax * 1024 * 1024;
 
@@ -32,20 +32,20 @@ export class SupabaseService {
     return { data, error };
   }
 
-  async subirFotoPerfil(archivo: File) {
+  async subirFotoPerfil(archivo: File, nombreFoto: string) {
     if (!archivo || archivo.size > this.tamañoMaximoFoto) {
-      alert(`El archivo es muy grande. Máximo ${this.mbMax} MB. existe?  ${archivo == null} name ${archivo!.name} size ${archivo!.size} `);
-
-      return
+      let error =  new Error(`El archivo es muy grande. Máximo ${this.mbMax} MB. existe?  ${archivo == null} name ${archivo!.name} size ${archivo!.size} `);
+      return error;
     } else {
-      const nombreArchivo = `${Date.now()}_${archivo.name}`;
+      const nombreArchivo = `${nombreFoto}_${Date.now()}_${archivo.name}`;
       const { data, error, linkPublico } = await this.supabase.storage.from(this.bucketPerfil).upload(nombreArchivo, archivo).
         then(({ data, error }) => {
+          console.log("data: ", data, " --error: ",error);
           console.log("path: ", data!.path);
           let linkPublico;
           linkPublico = this.supabase
             .storage
-            .from('imagen-perfil')
+            .from(this.bucketPerfil)
             .getPublicUrl(data!.path); // ruta = nombreArchivo
           return { data, error, linkPublico }
         });
