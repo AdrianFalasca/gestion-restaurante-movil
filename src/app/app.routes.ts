@@ -4,7 +4,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./componentes/splash/splash.component').then(m => m.SplashComponent),
+      import('./componentes/splash/splash.component').then(m => m.SplashComponent),  
     pathMatch: 'full',
   },
   {

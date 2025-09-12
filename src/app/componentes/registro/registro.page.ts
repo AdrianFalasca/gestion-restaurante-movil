@@ -8,6 +8,7 @@ import { Usuario } from 'src/app/interfaces/interfaces';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { FotoService } from 'src/app/servicios/foto-service';
+import { NavbarComponent } from "../navbar/navbar.component";
 
 @Component({
   selector: 'app-registro',
@@ -17,8 +18,7 @@ import { FotoService } from 'src/app/servicios/foto-service';
   imports: [IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
-    CommonModule, FormsModule, ReactiveFormsModule,
-  ]
+    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent]
 })
 export class RegistroPage implements OnInit {
   miFormulario!: FormGroup;

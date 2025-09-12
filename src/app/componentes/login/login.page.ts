@@ -11,6 +11,8 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { Rol } from "src/app/enums/enums";
+import Swal from 'sweetalert2';
+import { NavbarComponent } from "../navbar/navbar.component";
 
 @Component({
   selector: 'app-login',
@@ -23,7 +25,8 @@ import { Rol } from "src/app/enums/enums";
     IonInput,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
-  ]
+    NavbarComponent
+]
 })
 export class LoginPage implements OnInit {
   miFormulario!: FormGroup;
