@@ -1,5 +1,8 @@
-# Grupo SAOSA
+# Grupo SAOSA           
+![Icono app Saosa](https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/icon100x100.png)
 Grupo de trabajo SAOSA de la materia Práctica Profesional Supervisada 2° 2025 Tecnicatura Universitaria en Programación UTN - PLAN 2003
+
+
 
 Integrantes:
 
