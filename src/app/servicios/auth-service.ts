@@ -6,6 +6,11 @@ import Swal from 'sweetalert2';
 import { UsuarioService } from './usuario-service';
 import { Usuario } from '../interfaces/interfaces';
 
+//Acceso rápido
+import { ACCESOS_RAPIDOS, AccesoRapido } from '../config/accesos-rapidos';
+import { Rol } from '../enums/enums';
+
+
 @Injectable({
   providedIn: 'root'
 })
@@ -107,6 +112,37 @@ usuarioService = inject(UsuarioService);
     let mailUsuariOActual = this.usuarioActual?.mail;
     return (await this.usuarioService.traerUsuarioMail(mailUsuariOActual!)).data![0];
   }
+
+  //Acceso rápido
+    getAccesosRapidos(): AccesoRapido[] {
+      return ACCESOS_RAPIDOS.filter(a => !a.hidden);
+    }
+
+    async loginRapido(a: AccesoRapido): Promise<{ user: Usuario | null; error?: string }> {
+      try {
+        if (a.email && a.password) {
+          const res: any = await this.iniciarSesion(a.email, a.password);
+        if (res?.error) {
+      
+          const msg = typeof res.error === 'string' ? res.error : (res.error.message ?? 'Error de login');
+          return { user: null, error: msg };
+        }
+
+          return { user: null };
+        }
+
+        
+        const userAnon: Usuario = {
+          auth_user_id: 'anon',
+          rol: Rol.ClienteAnonimo, 
+          activo: true,            
+          aprobado: true,
+        };
+        return { user: userAnon };
+      } catch (e: any) {
+        return { user: null, error: e?.message ?? 'Error de login rápido' };
+      }
+    }
 
   
 }

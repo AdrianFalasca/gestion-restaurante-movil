@@ -50,7 +50,31 @@
     <ion-button expand="full" type="submit" class="ion-margin-top">Enviar</ion-button>
   </form>
 
+
+
+  <!-- ==== Acceso rápido ==== -->
+  <ion-text class="ion-margin-top" style="display:block;font-weight:600;opacity:.9;">
+    Acceso rápido por perfil
+  </ion-text>
+
+  <ion-grid class="ion-no-padding">
+    <ion-row class="ion-margin-top">
+      <ion-col size="6" size-sm="4" size-md="3" size-lg="2"
+              *ngFor="let a of accesosRapidos()">
+        <ion-button expand="block" fill="outline"
+          (click)="ingresarRapido(a)">
+          {{ a.label }}
+        </ion-button>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+
+
+
   @if (errorSignal()){
   <ion-note color="danger">{{errorSignal()}}</ion-note>
   }
+
+ 
+
 </ion-content>

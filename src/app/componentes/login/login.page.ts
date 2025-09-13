@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
-  IonItem, IonLabel, IonNote, IonButton, IonInput
-} from '@ionic/angular/standalone';
+  IonItem, IonLabel, IonNote, IonButton, IonInput, IonText } from '@ionic/angular/standalone';
 
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -14,18 +13,23 @@ import { Rol } from "src/app/enums/enums";
 import Swal from 'sweetalert2';
 import { NavbarComponent } from "../navbar/navbar.component";
 
+import { AccesoRapido } from 'src/app/config/accesos-rapidos';
+import { IonGrid, IonRow, IonCol } from '@ionic/angular/standalone';
+
+
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
   standalone: true,
-  imports: [
+  imports: [IonText, 
     // Ionic
     IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar,
-    IonInput,
+    IonInput,IonGrid, IonRow, IonCol, IonText,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     NavbarComponent
+    
 ]
 })
 export class LoginPage implements OnInit {
@@ -36,6 +40,10 @@ export class LoginPage implements OnInit {
   auth = inject(AuthService);
   usuario = inject(UsuarioService);
   errorSignal = signal<string>("");
+  //Acceso rápido
+  accesosRapidos = signal<AccesoRapido[]>([]);
+
+ 
 
   constructor(private fb: FormBuilder, private router: Router) { }
 
@@ -45,6 +53,9 @@ export class LoginPage implements OnInit {
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
     });
+      //Acceso rápido
+    this.accesosRapidos.set(this.auth.getAccesosRapidos());
+  
   }
 
   enviarFormulario() {
@@ -116,4 +127,19 @@ export class LoginPage implements OnInit {
       }
     }
   }
+
+  //Acceso rápido
+async ingresarRapido(a: AccesoRapido) {
+  try {
+    const { error } = await this.auth.loginRapido(a); 
+    if (!error) {
+      this.router.navigate(['home']);
+    } else {
+      this.errorSignal?.set?.(error); 
+    }
+  } catch (e: any) {
+    this.errorSignal?.set?.(e?.message ?? 'Error inesperado');
+  }
+}
+
 }
