@@ -1,0 +1,37 @@
+.btn-circle-wrap {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: .4rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.btn-circle {
+  --border-radius: 50%;
+  --size: 45px;    
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-circle ion-icon {
+  font-size: 28px;  
+}
+
+.btn-circle:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+.btn-caption {
+  font-size: .85rem;
+  line-height: 1.1;
+  max-width: 8rem;
+  opacity: .95;
+}
+
+
