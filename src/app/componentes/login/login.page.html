@@ -53,21 +53,28 @@
 
 
   <!-- ==== Acceso rápido ==== -->
-  <ion-text class="ion-margin-top" style="display:block;font-weight:600;opacity:.9;">
+  <ion-text class="ion-margin-top" style="display:block;font-weight:600;opacity:.9; text-align:center;">
     Acceso rápido por perfil
   </ion-text>
 
-  <ion-grid class="ion-no-padding">
-    <ion-row class="ion-margin-top">
-      <ion-col size="6" size-sm="4" size-md="3" size-lg="2"
-              *ngFor="let a of accesosRapidos()">
-        <ion-button expand="block" fill="outline"
-          (click)="ingresarRapido(a)">
-          {{ a.label }}
+ <ion-grid class="ion-no-padding">
+  <ion-row class="ion-margin-top">
+    <ion-col size="6" size-sm="4" size-md="3" size-lg="2"
+             *ngFor="let a of accesosRapidos()">
+      <div class="btn-circle-wrap"
+           (click)="ingresarRapido(a)"
+           tabindex="0"
+           role="button"
+           [attr.aria-label]="'Acceso rápido: ' + a.label">
+        <ion-button class="btn-circle" fill="outline">
+          <ion-icon name="person-outline"></ion-icon>
         </ion-button>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+        <div class="btn-caption">{{ a.label }}</div>
+      </div>
+    </ion-col>
+  </ion-row>
+</ion-grid>
+
 
 
 

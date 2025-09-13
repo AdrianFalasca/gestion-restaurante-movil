@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar,
-  IonItem, IonLabel, IonNote, IonButton, IonInput, IonText } from '@ionic/angular/standalone';
+  IonItem, IonLabel, IonNote, IonButton, IonInput, IonText, IonIcon } from '@ionic/angular/standalone';
 
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -25,7 +25,7 @@ import { IonGrid, IonRow, IonCol } from '@ionic/angular/standalone';
   imports: [IonText, 
     // Ionic
     IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar,
-    IonInput,IonGrid, IonRow, IonCol, IonText,
+    IonInput,IonGrid, IonRow, IonCol, IonText, IonIcon,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     NavbarComponent
