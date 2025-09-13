@@ -6,100 +6,80 @@ ion-content.splash {
 
   .wrap {
     min-height: 100%;
-    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
     padding-top: calc(10vh + env(safe-area-inset-top));
     padding-bottom: calc(6vh + env(safe-area-inset-bottom));
-    padding-inline: 16px;
     text-align: center;
   }
 
-  /* 1) Animación de caída+giro del logo */
   .logo-wrap {
-    will-change: transform, opacity;
     animation: dropIn 1000ms cubic-bezier(.22,.9,.3,1) both;
   }
 
-  /* 2) Bobbing infinito del logo */
   .logo {
-    display: block;
     width: 70vw;
     max-width: 360px;
-    max-height: 35vh;
-    height: auto;
-    object-fit: contain;
     margin-bottom: 4vh;
-
     animation: bob 2400ms ease-in-out 1000ms infinite;
-    will-change: transform;
   }
 
-  /* Estilos base para nombres */
   .names {
     line-height: 1.2;
     font-weight: 700;
     font-size: clamp(18px, 2.5vh, 24px);
-    font-family: 'Poppins', sans-serif; // tipografía más moderna
+    font-family: 'Poppins', sans-serif;
+    margin-bottom: 6vh; // más espacio antes de SAOSA
   }
 
   .names p {
     opacity: 0;
     margin: 0.4rem 0;
-    color: darkgrey;
+    color: #ccc;
   }
 
-  /* Animaciones personalizadas */
-  .names p:nth-child(1) {
-    animation: slideInLeft 600ms ease-out 1200ms forwards;
+  .names p:nth-child(1) { animation: slideInLeft 600ms ease-out 1200ms forwards; }
+  .names p:nth-child(2) { animation: slideInRight 600ms ease-out 1500ms forwards; }
+  .names p:nth-child(3) { animation: slideInUp   600ms ease-out 1800ms forwards; }
+
+  /* ===== SAOSA ===== */
+  .saosa-title {
+    margin-top: 4vh; /* más abajo de los nombres */
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-weight: 900;
+    font-size: clamp(36px, 7vh, 80px);
+    letter-spacing: 0.2em;
+
+    /* Degradado cálido basado en #f48c2b */
+    background: linear-gradient(90deg, #f48c2b, #ffb84d, #f48c2b);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+
+    opacity: 0;
+    filter: drop-shadow(0 0 0.2em rgba(244, 140, 43, 0.65));
+
+    animation:
+      saosaIn 700ms ease-out 2200ms forwards,   /* aparece más tarde */
+      sheen 6s linear 2800ms infinite,          /* gradiente animado */
+      glow 2500ms ease-in-out 2800ms infinite alternate; /* pulso cálido */
   }
 
-  .names p:nth-child(2) {
-    animation: slideInRight 600ms ease-out 1500ms forwards;
-  }
+  /* Animaciones */
+  @keyframes dropIn { 0%{opacity:0;transform:translateY(-40vh) scale(.92) rotate(-18deg);}60%{opacity:1;transform:translateY(6vh) rotate(8deg);}100%{transform:translateY(0) rotate(0);} }
+  @keyframes bob { 0%,100%{transform:translateY(0);}50%{transform:translateY(-2.2vh);} }
+  @keyframes slideInLeft {0%{opacity:0;transform:translateX(-100%);}100%{opacity:1;transform:translateX(0);} }
+  @keyframes slideInRight{0%{opacity:0;transform:translateX(100%);}100%{opacity:1;transform:translateX(0);} }
+  @keyframes slideInUp   {0%{opacity:0;transform:translateY(100%);}100%{opacity:1;transform:translateY(0);} }
 
-  .names p:nth-child(3) {
-    animation: slideInUp 600ms ease-out 1800ms forwards;
-  }
+  @keyframes saosaIn { 0%{opacity:0;transform:translateY(12px) scale(.98);}100%{opacity:1;transform:translateY(0) scale(1);} }
+  @keyframes sheen { 0%{background-position:0% 50%;}100%{background-position:200% 50%;} }
+  @keyframes glow { 0%{filter:drop-shadow(0 0 0.2em rgba(244,140,43,0.4));}100%{filter:drop-shadow(0 0 0.6em rgba(244,140,43,0.9));} }
 
-  /* Keyframes */
-  @keyframes dropIn {
-    0% {
-      opacity: 0;
-      transform: translateY(-40vh) scale(.92) rotate(-18deg);
-    }
-    60% {
-      opacity: 1;
-      transform: translateY(6vh) rotate(8deg);
-    }
-    100% {
-      transform: translateY(0) rotate(0deg);
-    }
-  }
-
-  @keyframes bob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-2.2vh); }
-  }
-
-  @keyframes slideInLeft {
-    0%   { opacity: 0; transform: translateX(-100%); }
-    100% { opacity: 1; transform: translateX(0); }
-  }
-
-  @keyframes slideInRight {
-    0%   { opacity: 0; transform: translateX(100%); }
-    100% { opacity: 1; transform: translateX(0); }
-  }
-
-  @keyframes slideInUp {
-    0%   { opacity: 0; transform: translateY(100%); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Accesibilidad */
   @media (prefers-reduced-motion: reduce) {
-    .logo-wrap, .logo, .names p { animation: none !important; }
+    .logo-wrap, .logo, .names p, .saosa-title { animation: none !important; opacity: 1; }
   }
 }

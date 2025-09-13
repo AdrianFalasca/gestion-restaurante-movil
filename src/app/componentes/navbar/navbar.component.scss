@@ -1,3 +1,11 @@
 ion-toolbar {
+  /* Un poco de aire adicional en iOS */
   --padding-top: 40px;
+  padding-top: env(safe-area-inset-top);
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+
+ion-title {
+  text-align: center;
 }

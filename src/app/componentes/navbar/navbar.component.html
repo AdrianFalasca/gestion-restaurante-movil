@@ -1,29 +1,20 @@
 <ion-header [translucent]="true">
-  <ion-toolbar>
-  </ion-toolbar>
-</ion-header>
-
-<ion-header [translucent]="true">
   <ion-toolbar color="primary">
-    <ion-title>
-      <!-- <ion-button [routerLink]="['/login']">SaosaApp</ion-button> -->
-    </ion-title>
+    <ion-title>SaosaApp</ion-title>
 
     <ion-buttons slot="start">
       <ion-button color="warning" (click)="cerrarSesion()">Home</ion-button>
     </ion-buttons>
 
-    @if (auth.usuarioActual){
-    <ion-buttons slot="end">
-      <ion-button color="danger" (click)="cerrarSesion()">Cerrar Sesión</ion-button>
-    </ion-buttons>
+    @if (auth.usuarioActual) {
+      <ion-buttons slot="end">
+        <ion-button color="danger" (click)="cerrarSesion()">Cerrar Sesión</ion-button>
+      </ion-buttons>
     } @else {
-    <ion-buttons>
-      <ion-button [routerLink]="['/login']">Login</ion-button>
-      <ion-button [routerLink]="['/registro']">Registro</ion-button>
-    </ion-buttons>
+      <ion-buttons slot="end">
+        <ion-button [routerLink]="['/login']">Login</ion-button>
+        <ion-button [routerLink]="['/registro']">Registro</ion-button>
+      </ion-buttons>
     }
-
-
   </ion-toolbar>
 </ion-header>
