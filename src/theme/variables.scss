@@ -1,2 +1,33 @@
-// For information on how to create your own theme, please see:
-// http://ionicframework.com/docs/theming/
+/* Paleta “oficial” de Ionic (para usar color="primary", etc.) */
+:root {
+  --ion-color-primary: #f48c2b;
+  --ion-color-primary-rgb: 244,140,43;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255,255,255;
+  --ion-color-primary-shade: #d77b26;
+  --ion-color-primary-tint: #f59d4b;
+
+  /* Opcional: warning/danger alineados a la  paleta */
+  --ion-color-warning: #ffb84d;
+  --ion-color-tertiary: #5a2e0e;
+}
+
+/* Color personalizado “saosa” */
+:root {
+  --ion-color-saosa: #f48c2b;
+  --ion-color-saosa-rgb: 244, 140, 43;
+  --ion-color-saosa-contrast: #ffffff;
+  --ion-color-saosa-contrast-rgb: 255, 255, 255;
+  --ion-color-saosa-shade: #d77b26;
+  --ion-color-saosa-tint: #f59d4b;
+}
+
+/* REGISTRO necesario para que color="saosa" funcione */
+.ion-color-saosa {
+  --ion-color-base: var(--ion-color-saosa);
+  --ion-color-base-rgb: var(--ion-color-saosa-rgb);
+  --ion-color-contrast: var(--ion-color-saosa-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-saosa-contrast-rgb);
+  --ion-color-shade: var(--ion-color-saosa-shade);
+  --ion-color-tint: var(--ion-color-saosa-tint);
+}

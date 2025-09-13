@@ -1,9 +1,9 @@
 <ion-header [translucent]="true">
-  <ion-toolbar color="primary">
+  <ion-toolbar color="saosa">
     <ion-title>SaosaApp</ion-title>
 
     <ion-buttons slot="start">
-      <ion-button color="warning" (click)="cerrarSesion()">Home</ion-button>
+      <ion-button color="light" routerLink="/home">Home</ion-button>
     </ion-buttons>
 
     @if (auth.usuarioActual) {
@@ -12,8 +12,8 @@
       </ion-buttons>
     } @else {
       <ion-buttons slot="end">
-        <ion-button [routerLink]="['/login']">Login</ion-button>
-        <ion-button [routerLink]="['/registro']">Registro</ion-button>
+        <ion-button color="light" [routerLink]="['/login']">Login</ion-button>
+        <ion-button color="light" [routerLink]="['/registro']">Registro</ion-button>
       </ion-buttons>
     }
   </ion-toolbar>
