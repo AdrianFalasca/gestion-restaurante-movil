@@ -60,26 +60,26 @@ Integrantes:
 
 
 # ✅ Puntos funcionales.
-1.- Agregar un empleado (celular 1). Perfiles: dueño o supervisor
-2.- Agregar un nuevo plato (celular 2). Perfil: cocinero
-3.- Agregar una nueva bebida (celular 3). Perfil: bartender
-4.- Agregar una nueva mesa (celular 1). Perfiles: dueño o supervisor
-5.- Crear un cliente registrado (celular 2). Perfiles: cliente o maître.
-6.- Verificar ingreso del cliente registrado (celular 1). Perfiles: dueño o supervisor
-7.- El dueño o supervisor (celular 1) rechaza al cliente
-8.- El dueño o supervisor (celular 1) acepta al cliente registrado.
-9.- Ingresar al local cómo un cliente anónimo (celular 3).
-10.- El maître (celular 1) asigna una mesa al cliente seleccionado. (push notification)
-11.- Al cargar el código QR de la mesa (en el celular del cliente),
-12.- El cliente procede a realizar el pedido para todos los comensales de la mesa.
-13.- El mozo (celular 2) rechaza el pedido para que el usuario lo modifique. (push notification)
-14.- El mozo (celular 2) confirma el pedido, y este es derivado a los sectores correspondientes
-(cocina y bar).
-15.- El cliente accede a los juegos en busca de descuentos.
-16.- El sector cocina recibe los productos correspondientes (celular 1).
-17.- El sector bar recibe los productos correspondientes (celular 3).
-18.- Cada sector (cocina y bar) realizan las tareas y asiva mozo cuadno todos esten completos
-19.- El mozo entrega el pedido completo (las comidas, bebidas y postres)
-20.- El cliente accede a la encuesta, en dónde ingresará su opinión sobre diversos temas.
-21.- El cliente solicita la cuenta al mozo. (push notification)
-22.- El mozo confirma el pago y se libera la mesa.
+1. Agregar un empleado (celular 1). Perfiles: dueño o supervisor
+2. Agregar un nuevo plato (celular 2). Perfil: cocinero
+3. Agregar una nueva bebida (celular 3). Perfil: bartender
+4. Agregar una nueva mesa (celular 1). Perfiles: dueño o supervisor
+5. Crear un cliente registrado (celular 2). Perfiles: cliente o maître.
+6. Verificar ingreso del cliente registrado (celular 1). Perfiles: dueño o supervisor
+7. El dueño o supervisor (celular 1) rechaza al cliente
+8. El dueño o supervisor (celular 1) acepta al cliente registrado.
+9. Ingresar al local cómo un cliente anónimo (celular 3).
+10. El maître (celular 1) asigna una mesa al cliente seleccionado. (push notification)
+11. Al cargar el código QR de la mesa (en el celular del cliente),
+12. El cliente procede a realizar el pedido para todos los comensales de la mesa.  
+13. El mozo (celular 2) rechaza el pedido para que el usuario lo modifique. (push notification)  
+14. El mozo (celular 2) confirma el pedido, y este es derivado a los sectores correspondientes
+(cocina y bar).  
+15. El cliente accede a los juegos en busca de descuentos.  
+16. El sector cocina recibe los productos correspondientes (celular 1).  
+17. El sector bar recibe los productos correspondientes (celular 3).  
+18. Cada sector (cocina y bar) realizan las tareas y asiva mozo cuadno todos esten completos  
+19. El mozo entrega el pedido completo (las comidas, bebidas y postres)  
+20. El cliente accede a la encuesta, en dónde ingresará su opinión sobre diversos temas.  
+21. El cliente solicita la cuenta al mozo. (push notification)  
+22. El mozo confirma el pago y se libera la mesa.  
