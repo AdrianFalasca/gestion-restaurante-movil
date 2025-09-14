@@ -28,7 +28,7 @@ Integrantes:
 | login y registro          | 10/09/2025  |  10/09/2025  | fea_login_fer      | F. Malinowski    |
 | sonido inicio y cierre    |             |              |                    |                  |
 | lector QR dni             |             |              |                    |                  |
-| spinner                          |             |              |                    |                  |
+| spinner                   | 14/09/2025  | 14/09/2025   |      ---           | Donati Matias    |
 |                           |             |              |                    |                  |
 |                           |             |              |                    |                  |
 |                           |             |              |                    |                  |

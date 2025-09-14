@@ -34,6 +34,9 @@ export class RegistroPage implements OnInit {
   foto: File | null = null;
   fotoUrl: string | null = null;
 
+  isProcesando = signal(false);
+
+
   constructor(private fb: FormBuilder, private router: Router) { }
 
   ngOnInit() {
@@ -47,105 +50,125 @@ export class RegistroPage implements OnInit {
     });
   }
 
-  enviarFormulario() {
-    if (this.miFormulario.valid) {
 
-      this.us.traerUsuarioMail(this.miFormulario.get("email")?.value).then((respuesta) => {
 
-        //Verifico que el mail no existe en la tabla usuarios, si es asi creo una nueva cuenta
-        if (respuesta.data?.length! == 0) {
-          let nombreUsuario = this.miFormulario.get('nombre')?.value + "_" + this.miFormulario.get('apellido')?.value
-          this.us.db.subirFotoPerfil(this.foto!, nombreUsuario).then((imagenUno) => {
-            if (imagenUno instanceof Error) {
-              this.error.set(`Error al subir imagen: ${imagenUno.message}`);
-            } else {
-              this.nuevoUsuario = {
-                mail: this.miFormulario.get('email')?.value.toLowerCase(),
-                contrasenia: this.miFormulario.get('contrasenia')?.value,
-                nombre: this.miFormulario.get('nombre')?.value.toLowerCase(),
-                apellido: this.miFormulario.get('apellido')?.value.toLowerCase(),
-                documento: this.miFormulario.get('documento')?.value,
-                rol: this.miFormulario.get('rol')?.value,
-                foto_url: imagenUno!.linkPublico!.data!.publicUrl,
-                activo: true,
-              };
-              this.registrarse(this.nuevoUsuario);
-            }
-
-          });
-        } else {
-          //el mail ya existe en la BBDD
-          this.error.set("Email ingresado no disponible");
-        }
-      })
-    } else {
+  async enviarFormulario() {
+    if (this.miFormulario.invalid) {
       this.error.set("Formulario inválido, por favor revice los datos solicitados.");
       this.miFormulario.markAllAsTouched();
+      return;
+    }
+
+    this.error.set("");
+    this.isProcesando.set(true);            // 🔹 mostrar spinner
+
+    try {
+      const email = this.miFormulario.get("email")?.value;
+      const respuesta = await this.us.traerUsuarioMail(email);
+
+      if ((respuesta.data?.length ?? 0) === 0) {
+        const nombreUsuario = `${this.miFormulario.get('nombre')?.value}_${this.miFormulario.get('apellido')?.value}`;
+
+        // 🔹 Subir foto SOLO si existe
+        let fotoPublica: string | undefined = undefined;
+        if (this.foto) {
+          const imagenUno = await this.us.db.subirFotoPerfil(this.foto, nombreUsuario);
+          if (imagenUno instanceof Error) {
+            this.error.set(`Error al subir imagen: ${imagenUno.message}`);
+            return; // salgo y oculto spinner en finally
+          }
+          fotoPublica = imagenUno!.linkPublico!.data!.publicUrl;
+        }
+
+        this.nuevoUsuario = {
+          mail: this.miFormulario.get('email')?.value.toLowerCase(),
+          contrasenia: this.miFormulario.get('contrasenia')?.value,
+          nombre: this.miFormulario.get('nombre')?.value.toLowerCase(),
+          apellido: this.miFormulario.get('apellido')?.value.toLowerCase(),
+          documento: this.miFormulario.get('documento')?.value,
+          rol: this.miFormulario.get('rol')?.value,
+          foto_url: fotoPublica,
+          activo: true,
+        };
+
+        await this.registrarse(this.nuevoUsuario);
+
+      } else {
+        this.error.set("Email ingresado no disponible");
+      }
+    } catch (e: any) {
+      this.error.set(e?.message ?? "Error inesperado");
+    } finally {
+      // (opcional) dejarlo visible un toque para que se note:
+      // await new Promise(r => setTimeout(r, 800));
+      this.isProcesando.set(false);        // 🔹 ocultar spinner
     }
   }
 
-  async registrarse(nuevoUsuario: Usuario) {
+
+  private async registrarse(nuevoUsuario: Usuario) {
+    // 🔹 El spinner ya está activo desde enviarFormulario()
     const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
-    console.log("registrO::", respuesta);
 
     if (respuesta.error === null) {
       if (!respuesta.data.user) {
-        console.log('El usuario ya existe en Supabase.');
-      } else {
-        console.log("---respuesta.data.user?.id : ", respuesta.data.user?.id);
-        nuevoUsuario.auth_user_id = respuesta.data.user?.id;
-        if (nuevoUsuario.rol! === Rol.ClienteRegistrado) {
-          nuevoUsuario.aprobado = false;
-        }
-        await this.us.cargarUsuario(nuevoUsuario).then(({ data, error }) => {
-          if (error == null) {
-            if (data && data.length > 0) {
-              nuevoUsuario.id = data[0]!.id;
-              console.log("nuevoUsuario :", nuevoUsuario);
-              console.log("rol :", nuevoUsuario.rol!);
-            }
-          } else {
-            console.log("---ERROR carga usuariO:", error.message);
-          }
-        });
-
-        this.miFormulario.reset();
-        this.router.navigate(['/login']);
-        // Swal.fire("Cuenta creada. Por favor, confirme su mail para poder activar su cuenta.", 'success').then((respuesta) => {
-        //   console.log("Respuesta ", respuesta);
-        //   if (respuesta.isConfirmed)
-        // });
+        this.error.set('El usuario ya existe en Supabase.');
+        return;
       }
+
+      nuevoUsuario.auth_user_id = respuesta.data.user?.id;
+      if (nuevoUsuario.rol! === Rol.ClienteRegistrado) {
+        nuevoUsuario.aprobado = false;
+      }
+
+      const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
+      if (error) {
+        this.error.set(`Error al cargar usuario: ${error.message}`);
+        return;
+      }
+      if (data && data.length > 0) {
+        nuevoUsuario.id = data[0]!.id;
+      }
+
+      this.miFormulario.reset();
+      this.router.navigate(['/login']);
     } else {
       this.hayError = true;
-      console.log("*** error: ", respuesta.error.message);
       switch (respuesta.error.status) {
-        case 400:
-          this.error.set("Se requiere una contraseña válida.");
-          break;
-        case 401:
-          this.error.set("Solicitud inválida");
-          break;
-        case 403:
-          this.error.set("Prohibido: No tenés permiso");
-          break;
-        case 422:
-          this.error.set("El usuario ya existe");
-          break;
-        default:
-          this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
+        case 400: this.error.set("Se requiere una contraseña válida."); break;
+        case 401: this.error.set("Solicitud inválida"); break;
+        case 403: this.error.set("Prohibido: No tenés permiso"); break;
+        case 422: this.error.set("El usuario ya existe"); break;
+        default : this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
       }
     }
   }
 
+
   async tomarFoto() {
-    const data = await this.fotoService.tomarFoto();
-    if (data) {
-      this.foto = data;
-      this.fotoUrl = URL.createObjectURL(data);
-      console.log("foto tomada!");
-    } else {
-      console.log("Error foto");
+    this.isProcesando.set(true);          // 🔹 mostrar spinner
+    try {
+      const data = await this.fotoService.tomarFoto();
+      if (data) {
+        this.foto = data;
+        this.fotoUrl = URL.createObjectURL(data);
+      } else {
+        this.error.set("No se pudo tomar la foto");
+      }
+    } catch {
+      this.error.set("Error al acceder a la cámara");
+    } finally {
+      this.isProcesando.set(false);       // 🔹 ocultar spinner
     }
   }
+
+
+
+
+  probarSpinner() {
+    this.isProcesando.set(true);
+    setTimeout(() => this.isProcesando.set(false), 1500);
+  }
+
+
 }

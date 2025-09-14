@@ -38,6 +38,7 @@ export class NavbarComponent implements OnInit {
 
       // UN ALARGUE PARA Q SE VEA UN POCO EL SPINNER DE SALIDA 
       // UN ALARGUE PARA Q SE VEA UN POCO EL SPINNER DE SALIDA  await new Promise(r => setTimeout(r, 2000));
+
       await new Promise(r => setTimeout(r, 2000));
     } catch (e) {
       console.error(e);
