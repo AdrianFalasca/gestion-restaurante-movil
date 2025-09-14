@@ -1,11 +1,96 @@
+/* Paleta Saosa (marrón + negro) */
+:host {
+  --saosa-brown: #8b5e34;
+  --saosa-brown-700: #6f4522;
+  --saosa-black: #0f0f0f;
+  --saosa-text-on-dark: #f5f5f5;
+}
+
+/* Overlay de pantalla completa */
+.saosa-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999999; /* por encima de toolbar, modals, etc. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 15, 15, 0.45); /* negro tenue */
+  backdrop-filter: blur(1.5px);
+  animation: fadeIn 160ms ease-out;
+}
+
+/* Caja del modal */
+.saosa-modal {
+  width: min(92vw, 420px);
+  background: var(--saosa-black);
+  color: var(--saosa-text-on-dark);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 20px 18px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  transform-origin: center;
+  animation: popIn 140ms ease-out;
+  text-align: center;
+}
+
+.saosa-modal h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--saosa-brown);
+  letter-spacing: .2px;
+}
+
+.saosa-modal p {
+  margin: 0 0 16px;
+  opacity: .9;
+  font-size: .95rem;
+}
+
+/* Acciones */
+.saosa-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Botón Cancelar (outline claro sobre fondo negro) */
+.btn-cancel {
+  --border-color: rgba(255, 255, 255, 0.38);
+  --color: var(--saosa-text-on-dark);
+  --background: transparent;
+  --background-hover: rgba(255, 255, 255, 0.06);
+  --ripple-color: rgba(255, 255, 255, 0.25);
+  min-width: 130px;
+}
+
+/* Botón Confirmar (marrón sólido) */
+.btn-confirm {
+  --background: var(--saosa-brown);
+  --background-activated: var(--saosa-brown-700);
+  --background-hover: var(--saosa-brown-700);
+  --color: #ffffff;
+  --ripple-color: rgba(255, 255, 255, 0.35);
+  min-width: 130px;
+}
+
+/* Animaciones */
+@keyframes fadeIn {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.95) }
+  to   { opacity: 1; transform: scale(1) }
+}
+
+/* (lo que ya tenías) */
 ion-toolbar {
-  /* Un poco de aire adicional en iOS */
   --padding-top: 40px;
   padding-top: env(safe-area-inset-top);
   --padding-start: 8px;
   --padding-end: 8px;
 }
-
-ion-title {
-  text-align: center;
-}
+ion-title { text-align: center; }
