@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonLabel, IonNote, IonButton, IonImg } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonLabel, IonNote, IonButton, IonImg, IonList, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { Rol } from 'src/app/enums/enums';
 import { Usuario } from 'src/app/interfaces/interfaces';
@@ -15,10 +15,10 @@ import { NavbarComponent } from "../navbar/navbar.component";
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   standalone: true,
-  imports: [IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
+  imports: [IonList, IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
-    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent]
+    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption]
 })
 export class RegistroPage implements OnInit {
   miFormulario!: FormGroup;
@@ -48,8 +48,28 @@ export class RegistroPage implements OnInit {
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
     });
-  }
 
+    // Escuchar cambios en el select de rol
+    this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
+      if (value === 'cliente_anonimo') {
+        // Si es anónimo, quitamos validaciones de email y contraseña
+        this.miFormulario.get('email')?.clearValidators();
+        this.miFormulario.get('contrasenia')?.clearValidators();
+        this.miFormulario.get('apellido')?.clearValidators();
+        this.miFormulario.get('documento')?.clearValidators();
+      } else {
+        // Si es registrado, volvemos a poner las validaciones
+        this.miFormulario.get('email')?.setValidators([Validators.required, Validators.email]);
+        this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
+        this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.minLength(3)]);
+        this.miFormulario.get('documento')?.setValidators([Validators.required, Validators.minLength(8)]);
+      }
+      this.miFormulario.get('email')?.updateValueAndValidity();
+      this.miFormulario.get('contrasenia')?.updateValueAndValidity();
+      this.miFormulario.get('apellido')?.updateValueAndValidity();
+      this.miFormulario.get('documento')?.updateValueAndValidity();
+    });
+  }
 
 
   async enviarFormulario() {
@@ -139,7 +159,7 @@ export class RegistroPage implements OnInit {
         case 401: this.error.set("Solicitud inválida"); break;
         case 403: this.error.set("Prohibido: No tenés permiso"); break;
         case 422: this.error.set("El usuario ya existe"); break;
-        default : this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
+        default: this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
       }
     }
   }
