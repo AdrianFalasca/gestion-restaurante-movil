@@ -19,7 +19,7 @@
   </ion-toolbar>
 </ion-header>
 
-<!-- Modal -->
+<!-- Modal de confirmación -->
 @if (mostrarCartel()) {
   <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
     <div class="saosa-modal">
@@ -37,3 +37,13 @@
     </div>
   </div>
 }
+
+<!-- Overlay de carga con logo Saosa girando -->
+  @if (isCerrandoSesion()) {
+    <div class="saosa-loading-overlay" aria-live="polite">
+      <div class="spinner-wrap">
+        <img src="assets/imgs/logo_transparente.png" alt="Cerrando sesión…" class="spinner-svg spin" />
+      </div>
+    </div>
+  }
+

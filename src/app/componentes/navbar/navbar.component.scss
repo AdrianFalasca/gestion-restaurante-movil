@@ -1,4 +1,6 @@
-/* Paleta Saosa (marrón + negro) */
+/* ===========================
+   Paleta Saosa (marrón + negro)
+   =========================== */
 :host {
   --saosa-brown: #8b5e34;
   --saosa-brown-700: #6f4522;
@@ -6,20 +8,21 @@
   --saosa-text-on-dark: #f5f5f5;
 }
 
-/* Overlay de pantalla completa */
+/* ===========================
+   Modal de confirmación
+   =========================== */
 .saosa-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999; /* por encima de toolbar, modals, etc. */
+  z-index: 999998;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 15, 15, 0.45); /* negro tenue */
+  background: rgba(15, 15, 15, 0.45);
   backdrop-filter: blur(1.5px);
   animation: fadeIn 160ms ease-out;
 }
 
-/* Caja del modal */
 .saosa-modal {
   width: min(92vw, 420px);
   background: var(--saosa-black);
@@ -49,14 +52,12 @@
   font-size: .95rem;
 }
 
-/* Acciones */
 .saosa-actions {
   display: flex;
   gap: 10px;
   justify-content: center;
 }
 
-/* Botón Cancelar (outline claro sobre fondo negro) */
 .btn-cancel {
   --border-color: rgba(255, 255, 255, 0.38);
   --color: var(--saosa-text-on-dark);
@@ -66,7 +67,6 @@
   min-width: 130px;
 }
 
-/* Botón Confirmar (marrón sólido) */
 .btn-confirm {
   --background: var(--saosa-brown);
   --background-activated: var(--saosa-brown-700);
@@ -76,19 +76,76 @@
   min-width: 130px;
 }
 
-/* Animaciones */
+/* ===========================
+   Overlay de carga (spinner Saosa)
+   =========================== */
+.saosa-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: rgba(15, 15, 15, 0.3); /* oscuro */
+  // background: rgba(15, 15, 15, 1);   /* negro sólido, no se ve nada */
+  backdrop-filter: blur(2px); /* opcional: desenfoque sutil */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 140ms ease-out;
+  text-align: center;
+}
+
+
+.spinner-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.spinner-svg {
+  width: 140px;
+  height: 140px;
+}
+
+.spin {
+  animation: spin 2s linear infinite;
+}
+
+.spinner-text {
+  color: #fff;
+  font-size: 1.05rem;
+  opacity: .95;
+}
+
+/* ===========================
+   Animaciones
+   =========================== */
 @keyframes fadeIn {
   from { opacity: 0 }
-  to { opacity: 1 }
+  to   { opacity: 1 }
 }
+
 @keyframes popIn {
   from { opacity: 0; transform: scale(.95) }
   to   { opacity: 1; transform: scale(1) }
 }
 
-/* (lo que ya tenías) */
+@keyframes spin {
+  from { transform: rotate(0deg) }
+  to   { transform: rotate(360deg) }
+}
+
+/* Respeto por usuarios con reducción de movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .saosa-loading-overlay,
+  .saosa-overlay { animation: none; }
+}
+
+/* ===========================
+   Toolbar (lo que ya tenías)
+   =========================== */
 ion-toolbar {
-  --padding-top: 40px;
+  --padding-top: 40px; /* aire extra (iOS) */
   padding-top: env(safe-area-inset-top);
   --padding-start: 8px;
   --padding-end: 8px;

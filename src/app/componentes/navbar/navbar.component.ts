@@ -1,7 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons } from '@ionic/angular/standalone';
-import { CommonModule } from '@angular/common';
 import { AuthService } from 'src/app/servicios/auth-service';
 
 @Component({
@@ -9,20 +8,16 @@ import { AuthService } from 'src/app/servicios/auth-service';
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss'],
   standalone: true,
-  imports: [
-    IonButtons,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonButton,
-    RouterLink,
-    CommonModule
-  ],
+  imports: [IonButtons, IonHeader, IonToolbar, IonTitle, IonButton, RouterLink],
 })
 export class NavbarComponent implements OnInit {
   auth = inject(AuthService);
 
+  // Modal de confirmación
   mostrarCartel = signal(false);
+
+  // Spinner mientras cierra sesión
+  isCerrandoSesion = signal(false);
 
   ngOnInit() {}
 
@@ -30,12 +25,24 @@ export class NavbarComponent implements OnInit {
     this.mostrarCartel.set(true);
   }
 
-  async confirmarCerrarSesion() {
-    await this.auth.cerrarSesion();
+  cancelarCerrarSesion() {
     this.mostrarCartel.set(false);
   }
 
-  cancelarCerrarSesion() {
+  async confirmarCerrarSesion() {
+    // Oculto el modal y muestro spinner
     this.mostrarCartel.set(false);
+    this.isCerrandoSesion.set(true);
+    try {
+      await this.auth.cerrarSesion();
+
+      // UN ALARGUE PARA Q SE VEA UN POCO EL SPINNER DE SALIDA 
+      // UN ALARGUE PARA Q SE VEA UN POCO EL SPINNER DE SALIDA  await new Promise(r => setTimeout(r, 2000));
+      await new Promise(r => setTimeout(r, 2000));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      this.isCerrandoSesion.set(false);
+    }
   }
 }
