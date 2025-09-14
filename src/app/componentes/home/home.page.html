@@ -1,10 +1,20 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="ion-padding">
   <div id="container">
     @if(auth.usuarioActual){
-      <strong>Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!</strong>
-      
+      <strong>
+        Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!
+      </strong>
+
+      <!-- Botón de escaneo -->
+      <div class="ion-margin-top">
+        <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
+          <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+          {{ isScanning() ? 'Escaneando...' : 'Escanear para lista de espera' }}
+          @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+        </ion-button>
+      </div>
     } @else {
       <strong>Bienvenido a saosaApp.</strong>
     }
