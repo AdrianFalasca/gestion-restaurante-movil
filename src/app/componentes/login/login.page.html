@@ -1,35 +1,20 @@
 <app-navbar></app-navbar>
 
-<!-- <ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>login</ion-title>
-  </ion-toolbar>
-</ion-header> -->
-
-<!-- <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">redawdwadgistro</ion-title>
-    </ion-toolbar>
-  </ion-header>
-</ion-content> -->
-
 <ion-content [fullscreen]="true">
+  <!-- Título comprimido al hacer scroll -->
   <ion-header collapse="condense">
     <ion-toolbar>
       <ion-title size="large">Login</ion-title>
     </ion-toolbar>
   </ion-header>
-  <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()">
-    <!-- <ion-item>
-      <ion-label position="floating">Nombre</ion-label>
-      <ion-input formControlName="nombre"></ion-input>
-    </ion-item>
 
-    @if (miFormulario.get('nombre')!.touched && miFormulario.get('nombre')!.invalid) {
-      <ion-note color="danger">Nombre obligatorio (mínimo 3 caracteres)</ion-note>
-    } -->
-
+  <!-- Formulario -->
+  <form
+    [formGroup]="miFormulario"
+    (ngSubmit)="enviarFormulario()"
+    class="login-form"
+    [attr.aria-busy]="isLoading()"
+  >
     <ion-item>
       <ion-label position="floating">Email</ion-label>
       <ion-input type="email" formControlName="email"></ion-input>
@@ -42,46 +27,67 @@
       <ion-label position="floating">Contraseña</ion-label>
       <ion-input type="password" formControlName="contrasenia"></ion-input>
     </ion-item>
-    <ion-note color="danger"
-      *ngIf="miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid">
+    <ion-note color="danger" *ngIf="miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid">
       Password obligatorio (mínimo 6 caracteres)
     </ion-note>
 
-    <ion-button expand="full" type="submit" class="ion-margin-top">Enviar</ion-button>
+    <ion-button
+      expand="block"
+      type="submit"
+      class="ion-margin-top"
+      [disabled]="miFormulario.invalid || isLoading()"
+    >
+      Enviar
+    </ion-button>
   </form>
 
-
-
-  <!-- ==== Acceso rápido ==== -->
-  <ion-text class="ion-margin-top" style="display:block;font-weight:600;opacity:.9; text-align:center;">
+  <!-- Acceso rápido -->
+  <ion-text class="ion-margin-top acceso-rapido-title">
     Acceso rápido por perfil
   </ion-text>
 
- <ion-grid class="ion-no-padding">
-  <ion-row class="ion-margin-top">
-    <ion-col size="6" size-sm="4" size-md="3" size-lg="2"
-             *ngFor="let a of accesosRapidos()">
-      <div class="btn-circle-wrap"
-           (click)="ingresarRapido(a)"
-           tabindex="0"
-           role="button"
-           [attr.aria-label]="'Acceso rápido: ' + a.label">
-        <ion-button class="btn-circle" fill="outline">
-          <ion-icon name="person-outline"></ion-icon>
-        </ion-button>
-        <div class="btn-caption">{{ a.label }}</div>
-      </div>
-    </ion-col>
-  </ion-row>
-</ion-grid>
+  <ion-grid class="ion-no-padding" [style.pointer-events]="isLoading() ? 'none' : 'auto'">
+    <ion-row class="ion-margin-top">
+      <ion-col
+        size="6"
+        size-sm="4"
+        size-md="3"
+        size-lg="2"
+        *ngFor="let a of accesosRapidos()"
+      >
+        <div
+          class="btn-circle-wrap"
+          (click)="ingresarRapido(a)"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="'Acceso rápido: ' + a.label"
+        >
+          <ion-button class="btn-circle" fill="outline">
+            <ion-icon name="person-outline"></ion-icon>
+          </ion-button>
+          <div class="btn-caption">{{ a.label }}</div>
+        </div>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
 
-
-
-
-  @if (errorSignal()){
-  <ion-note color="danger">{{errorSignal()}}</ion-note>
+  <!-- Error -->
+  @if (errorSignal()) {
+    <ion-note color="danger" class="ion-margin-top">{{ errorSignal() }}</ion-note>
   }
 
- 
+  <!-- Spinner centrado con overlay -->
+  <div class="loading-overlay" *ngIf="isLoading()" aria-live="polite">
+    <div class="spinner-wrap">
+      <img src="assets/imgs/logo_transparente.png" alt="Cargando…" class="spinner-svg spin" />
+      <!-- <div class="spinner-text">Cargando…</div> -->
+    </div>
+  </div>
 
+
+
+  <!-- OPCIONAL: Overlay que bloquea la UI mientras carga -->
+  <!--
+  <div class="loading-overlay" *ngIf="isLoading()" aria-hidden="true"></div>
+  -->
 </ion-content>

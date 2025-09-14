@@ -14,6 +14,10 @@ export class SplashComponent implements OnInit {
 
   ngOnInit() {
     setTimeout(() => {
+      // Para poner sonido aca
+    }
+    , 1000); 
+    setTimeout(() => {
       this.router.navigateByUrl('/home', { replaceUrl: true });
     }, 5000);
   }

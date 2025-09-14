@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fondo negro a pantalla completa -->
+    <item android:drawable="@android:color/black"/>
+
+    <!-- Tu imagen, estirada a todo el alto y ancho -->
+    <item>
+        <scale
+            android:drawable="@drawable/splash"
+            android:scaleWidth="100%"
+            android:scaleHeight="100%"
+            android:useIntrinsicSizeAsMinimum="false"
+            android:gravity="fill"/>
+    </item>
+</layer-list>

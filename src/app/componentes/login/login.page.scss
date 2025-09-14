@@ -1,3 +1,20 @@
+/* Form */
+.login-form {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Título "Acceso rápido" */
+.acceso-rapido-title {
+  display: block;
+  font-weight: 600;
+  opacity: .9;
+  text-align: center;
+  margin-top: 16px;
+}
+
+/* Botones redondos */
 .btn-circle-wrap {
   display: flex;
   align-items: center;
@@ -9,7 +26,7 @@
 
 .btn-circle {
   --border-radius: 50%;
-  --size: 45px;    
+  --size: 45px;
   width: var(--size);
   height: var(--size);
   padding: 0;
@@ -19,7 +36,7 @@
 }
 
 .btn-circle ion-icon {
-  font-size: 28px;  
+  font-size: 28px;
 }
 
 .btn-circle:focus-visible {
@@ -34,4 +51,59 @@
   opacity: .95;
 }
 
+/* Overlay de carga */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease;
+}
 
+/* Contenedor del spinner */
+.spinner-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Imagen/logo */
+.spinner-svg {
+  width: 120px;   /* más grande */
+  height: 120px;
+}
+
+/* Texto debajo del logo */
+.spinner-text {
+  font-size: 1.1rem;
+  color: #fff; /* blanco sobre fondo oscuro */
+  opacity: .9;
+}
+
+/* Animación de giro infinito */
+.spin {
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Fade del overlay */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
