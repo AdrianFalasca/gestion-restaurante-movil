@@ -69,7 +69,13 @@
       </ion-item>
       @if (miFormulario.get('apellido')!.touched && miFormulario.get('apellido')!.invalid) {
       <ion-note color="danger">Apellido obligatorio (mínimo 3 caracteres)</ion-note>
-      }
+    }
+
+    <ion-item>
+      <ion-button expand="full" (click)="usarEscanerDni()" [disabled]="isProcesando()">
+        ▧ Escanear DNI
+      </ion-button>
+    </ion-item>
 
       <ion-item>
         <ion-label position="floating">N° Documento</ion-label>

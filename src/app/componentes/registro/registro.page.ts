@@ -9,6 +9,8 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { NavbarComponent } from "../navbar/navbar.component";
+import { DniScannerService } from 'src/app/servicios/dni-scanner.service';
+
 
 @Component({
   selector: 'app-registro',
@@ -37,7 +39,7 @@ export class RegistroPage implements OnInit {
   isProcesando = signal(false);
 
 
-  constructor(private fb: FormBuilder, private router: Router) { }
+  constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) { }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
@@ -184,12 +186,35 @@ export class RegistroPage implements OnInit {
   }
 
 
-
-
   probarSpinner() {
     this.isProcesando.set(true);
     setTimeout(() => this.isProcesando.set(false), 1500);
   }
+
+
+  async usarEscanerDni() {
+    this.isProcesando.set(true);      
+    try {
+      const data = await this.dniScanner.escanearDni();
+      if (!data) {
+        this.error.set('No se detectó un PDF417 válido');
+        return;
+      }
+      this.miFormulario.patchValue({
+        documento: data.dni ?? '',
+        nombre: data.nombre ?? '',
+        apellido: data.apellido ?? ''
+      });
+
+    } catch (e: any) {
+      this.error.set(e?.message ?? 'Error escaneando DNI');
+
+    } finally {
+      this.isProcesando.set(false);   
+     }
+  }
+
+
 
 
 }
