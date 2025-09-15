@@ -101,6 +101,15 @@ usuarioService = inject(UsuarioService);
     }
   }
 
+
+  //iniciar sesión anonimo
+  async iniciarSesionAnonimo(nombre: string) {
+    const { data, error } = await this.supabaseService.supabase.auth.signInAnonymously();
+    console.log("aunth, crear cuenta:", data, "error :", error, "status:  ", error?.status);
+    return { data, error };
+  }
+
+
   //cerrar cesión
   async cerrarSesion() {
     const { error } = await this.supabaseService.supabase.auth.signOut()

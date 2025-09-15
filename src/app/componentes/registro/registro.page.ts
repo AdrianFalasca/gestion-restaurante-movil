@@ -112,9 +112,15 @@ export class RegistroPage implements OnInit {
           rol: this.miFormulario.get('rol')?.value,
           foto_url: fotoPublica,
           activo: true,
+          aprobado: this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado ? false : true,
         };
 
-        await this.registrarse(this.nuevoUsuario);
+        if (this.miFormulario.get("rol")?.value === Rol.ClienteAnonimo) {
+          console.log("es cliente Anonimo!!");
+          await this.registrarUsuarioAnonimo(this.nuevoUsuario);
+        } else {
+          await this.registrarUsuario(this.nuevoUsuario);
+        }
 
       } else {
         this.error.set("Email ingresado no disponible");
@@ -129,8 +135,9 @@ export class RegistroPage implements OnInit {
   }
 
 
-  private async registrarse(nuevoUsuario: Usuario) {
+  private async registrarUsuario(nuevoUsuario: Usuario) {
     // 🔹 El spinner ya está activo desde enviarFormulario()
+    console.log("usuario a registrar: ", nuevoUsuario);
     const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
 
     if (respuesta.error === null) {
@@ -141,6 +148,7 @@ export class RegistroPage implements OnInit {
 
       nuevoUsuario.auth_user_id = respuesta.data.user?.id;
       if (nuevoUsuario.rol! === Rol.ClienteRegistrado) {
+        console.log("es cliente registrado! 1");
         nuevoUsuario.aprobado = false;
       }
 
@@ -151,6 +159,46 @@ export class RegistroPage implements OnInit {
       }
       if (data && data.length > 0) {
         nuevoUsuario.id = data[0]!.id;
+      }
+
+      this.miFormulario.reset();
+      this.router.navigate(['/login']);
+    } else {
+      this.hayError = true;
+      switch (respuesta.error.status) {
+        case 400: this.error.set("Se requiere una contraseña válida."); break;
+        case 401: this.error.set("Solicitud inválida"); break;
+        case 403: this.error.set("Prohibido: No tenés permiso"); break;
+        case 422: this.error.set("El usuario ya existe"); break;
+        default: this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
+      }
+    }
+  }
+
+  private async registrarUsuarioAnonimo(nuevoUsuarioAnonimo: Usuario) {
+    // 🔹 El spinner ya está activo desde enviarFormulario()
+    console.log("usuario anonimo a registrar: ", nuevoUsuarioAnonimo);
+    const respuesta = await this.auth.iniciarSesionAnonimo(nuevoUsuarioAnonimo.nombre!);
+
+    if (respuesta.error === null) {
+      if (!respuesta.data.user) {
+        this.error.set('El usuario ya existe en Supabase.');
+        return;
+      }
+
+      nuevoUsuarioAnonimo.auth_user_id = respuesta.data.user?.id;
+      if (nuevoUsuarioAnonimo.rol! === Rol.ClienteAnonimo) {
+        console.log("es cliente anonimo!");
+        nuevoUsuarioAnonimo.aprobado = true;
+      }
+
+      const { data, error } = await this.us.cargarUsuario(nuevoUsuarioAnonimo);
+      if (error) {
+        this.error.set(`Error al cargar usuario: ${error.message}`);
+        return;
+      }
+      if (data && data.length > 0) {
+        nuevoUsuarioAnonimo.id = data[0]!.id;
       }
 
       this.miFormulario.reset();
@@ -193,7 +241,7 @@ export class RegistroPage implements OnInit {
 
 
   async usarEscanerDni() {
-    this.isProcesando.set(true);      
+    this.isProcesando.set(true);
     try {
       const data = await this.dniScanner.escanearDni();
       if (!data) {
@@ -210,8 +258,8 @@ export class RegistroPage implements OnInit {
       this.error.set(e?.message ?? 'Error escaneando DNI');
 
     } finally {
-      this.isProcesando.set(false);   
-     }
+      this.isProcesando.set(false);
+    }
   }
 
 

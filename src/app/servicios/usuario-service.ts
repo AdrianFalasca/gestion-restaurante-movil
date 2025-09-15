@@ -20,9 +20,24 @@ export class UsuarioService {
     return { data, error };
   }
 
+  async cargarUsuarioAnonimo(id: string) {
+    const { data, error } = await this.traerUsuarioId(id);
+    if (error) {
+      console.log(error)
+    }
+    this.usuarioActual = (data![0]) as Usuario;
+    console.log("Usuario anonimo actual:", this.usuarioActual);
+    return { data, error };
+  }
+
   async traerUsuarioMail(mail: string) {
     return await this.db.supabase.from("usuarios").select("*").eq("mail", mail);
   }
+
+  async traerUsuarioId(id: string) {
+    return await this.db.supabase.from("usuarios").select("*").eq("mail", id);
+  }
+
 
   async cargarUsuario(usuario: Usuario) {
     return await this.db.supabase.from("usuarios").insert(usuario).select("*").then(({ data, error }) => {
