@@ -59,6 +59,7 @@ export class RegistroPage implements OnInit {
         this.miFormulario.get('documento')?.clearValidators();
       } else {
         // Si es registrado, volvemos a poner las validaciones
+        console.log(value);
         this.miFormulario.get('email')?.setValidators([Validators.required, Validators.email]);
         this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
         this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.minLength(3)]);

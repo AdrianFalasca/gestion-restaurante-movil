@@ -43,9 +43,15 @@
     <ion-list>
       <ion-item>
         <ion-select label="Tipo de cliente" label-placement="stacked" aria-label="Fruit" formControlName="rol"
-          interface="popover" placeholder="Seleccionar cliente">
-          <ion-select-option value="cliente_anonimo">Anónimo</ion-select-option>
-          <ion-select-option value="cliente_registrado">Registrado</ion-select-option>
+          interface="popover" placeholder="Seleccionar rol">
+          <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
+          <ion-select-option value="duenio">Dueño</ion-select-option>
+          <ion-select-option value="supervisor">Supervisor</ion-select-option>
+          <ion-select-option value="maitre">Maitre</ion-select-option>
+          <ion-select-option value="mozo">Mozo</ion-select-option>
+          <ion-select-option value="cocinero">Cocinero</ion-select-option>
+          <ion-select-option value="bartender">Bartender</ion-select-option>
         </ion-select>
       </ion-item>
     </ion-list>
@@ -56,7 +62,7 @@
 
 
     <!-- Solo muestra si el rol es registrado -->
-    @if (miFormulario.get('rol')?.value === 'cliente_registrado'){
+    @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
       <ion-item>
         <ion-label position="floating">Apellido</ion-label>
         <ion-input formControlName="apellido"></ion-input>
