@@ -1,0 +1,3 @@
+-supabase-service: instancia el cliente y tiene un metodo que sube la foto de perfil al bucket, 
+-auth-service: tiene la parte de autentificacion (logueo, cierre de sesion, inicio sesion anonimo, registro, etc).
+-usuario-service: hace todas las consultas de la tabla usuarios (select, insert, alter, etc)
