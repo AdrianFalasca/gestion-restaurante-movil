@@ -4,7 +4,7 @@ import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@io
 import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from "../navbar/navbar.component";
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
-import { EsperaService } from 'src/app/servicios/espera.service';
+import { EsperaService } from 'src/app/servicios/espera-service';
 
 @Component({
   selector: 'app-home',
@@ -90,14 +90,10 @@ export class HomePage implements OnInit {
     }
   }
 
-  async verEncuestas() {
-    (await this.toast.create({
-      message: 'Sección "Encuesta" en construcción...',
-      duration: 2000,
-      color: 'medium',
-    })).present();
-    // this.router.navigateByUrl('/encuestas');
+  verEncuestas() {
+    this.router.navigateByUrl('/encuestas');
   }
+
 
   // (Opcional) Si querés permitir reintentar escaneo
   resetEscaneo() {

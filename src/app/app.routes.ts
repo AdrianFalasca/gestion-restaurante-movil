@@ -23,5 +23,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./componentes/registro/registro.page').then(m => m.RegistroPage),
     // canActivate: [duenioSupervidorGuard]
+  },
+  {
+    path: 'encuestas',
+    loadComponent: () => import('./componentes/encuestas/encuestas.page').then( m => m.EncuestasPage)
   }
 ];

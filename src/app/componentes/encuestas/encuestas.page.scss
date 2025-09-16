@@ -1,0 +1,59 @@
+.center {
+  display: grid;
+  place-items: center;
+  gap: .5rem;
+  min-height: 30vh;
+  text-align: center;
+}
+
+.error { color: var(--ion-color-danger); }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .25rem 0;
+}
+
+.label { font-weight: 600; }
+
+.estrellas {
+  font-size: 1.2rem;
+  color: #f7b500; /* dorado */
+  letter-spacing: 2px;
+}
+
+.comentario {
+  margin-top: .5rem;
+  font-style: italic;
+  opacity: .9;
+}
+
+
+.btn-volver {
+  --background: #F48C2A;
+  --color: rgb(77, 74, 74);
+  --border-radius: 12px;
+  font-weight: bold;
+  padding: 0 20px;
+}
+
+/* spinner centrado */
+.spinner-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.logo-spinner {
+  width: 150px;
+  height: 150px;
+  animation: spin 4s linear infinite;
+  opacity: 0.95;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
