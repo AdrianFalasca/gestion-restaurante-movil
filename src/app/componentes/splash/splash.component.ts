@@ -16,11 +16,11 @@ export class SplashComponent implements OnInit {
   ngOnInit() {
     setTimeout(() => {
       this.playStartSound();
-    }, 2000);
+    }, 2000); //2000
 
     setTimeout(() => {
       this.router.navigateByUrl('/home', { replaceUrl: true });
-    }, 5000);
+    }, 5000); //5000
   }
 
   private playStartSound() {

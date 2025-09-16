@@ -10,22 +10,33 @@ import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { NavbarComponent } from "../navbar/navbar.component";
 import { DniScannerService } from 'src/app/servicios/dni-scanner.service';
+import { addIcons } from 'ionicons';
+import { personOutline, homeOutline, settingsOutline } from 'ionicons/icons';
 
+// Registrar los íconos que vas a usar
+addIcons({
+  'person-outline': personOutline,
+  'home-outline': homeOutline,
+  'settings-outline': settingsOutline
+});
 
 @Component({
   selector: 'app-registro',
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   standalone: true,
-  imports: [IonList, IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule,
+  imports: [IonList, IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
-    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption]
+    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption],
+
 })
 export class RegistroPage implements OnInit {
+
   miFormulario!: FormGroup;
   // contrasenia: string = "";
   // mail: string = "";
+  rol: Rol | null = null;
   mensajeError = '';
   auth = inject(AuthService);
   fotoService = inject(FotoService);
@@ -35,11 +46,12 @@ export class RegistroPage implements OnInit {
   nuevoUsuario: Usuario | null = null;
   foto: File | null = null;
   fotoUrl: string | null = null;
-
   isProcesando = signal(false);
 
 
-  constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) { }
+
+  constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) {
+  }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
@@ -53,7 +65,7 @@ export class RegistroPage implements OnInit {
 
     // Escuchar cambios en el select de rol
     this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
-      if (value === 'cliente_anonimo') {
+      if (value === Rol.ClienteAnonimo) {
         // Si es anónimo, quitamos validaciones de email y contraseña
         this.miFormulario.get('email')?.clearValidators();
         this.miFormulario.get('contrasenia')?.clearValidators();

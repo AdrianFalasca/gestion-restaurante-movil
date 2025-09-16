@@ -7,43 +7,43 @@
     </ion-buttons>
 
     @if (auth.usuarioActual) {
-      <ion-buttons slot="end">
-        <ion-button color="danger" (click)="pedirConfirmacionCerrarSesion()">Cerrar Sesión</ion-button>
-      </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button shape="round" fill="solid" color="danger" (click)="pedirConfirmacionCerrarSesion()">Cerrar
+        Sesión</ion-button>
+    </ion-buttons>
     } @else {
-      <ion-buttons slot="end">
-        <ion-button color="light" [routerLink]="['/login']">Login</ion-button>
-        <ion-button color="light" [routerLink]="['/registro']">Registro</ion-button>
-      </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button shape="round" fill="solid" color="success" [routerLink]="['/login']">Login</ion-button>
+      <ion-button shape="round" fill="solid" color="light" [routerLink]="['/registro']">Registro</ion-button>
+    </ion-buttons>
     }
   </ion-toolbar>
 </ion-header>
 
 <!-- Modal de confirmación -->
 @if (mostrarCartel()) {
-  <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
-    <div class="saosa-modal">
-      <h2 id="dlg-title">¿Querés cerrar sesión?</h2>
-      <p>Vas a salir de tu cuenta actual.</p>
+<div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+  <div class="saosa-modal">
+    <h2 id="dlg-title">¿Querés cerrar sesión?</h2>
+    <p>Vas a salir de tu cuenta actual.</p>
 
-      <div class="saosa-actions">
-        <ion-button class="btn-cancel" fill="outline" (click)="cancelarCerrarSesion()">
-          Cancelar
-        </ion-button>
-        <ion-button class="btn-confirm" (click)="confirmarCerrarSesion()">
-          Cerrar sesión
-        </ion-button>
-      </div>
+    <div class="saosa-actions">
+      <ion-button class="btn-cancel" fill="outline" (click)="cancelarCerrarSesion()">
+        Cancelar
+      </ion-button>
+      <ion-button class="btn-confirm" (click)="confirmarCerrarSesion()">
+        Cerrar sesión
+      </ion-button>
     </div>
   </div>
+</div>
 }
 
 <!-- Overlay de carga con logo Saosa girando -->
-  @if (isCerrandoSesion()) {
-    <div class="saosa-loading-overlay" aria-live="polite">
-      <div class="spinner-wrap">
-        <img src="assets/imgs/logo_transparente.png" alt="Cerrando sesión…" class="spinner-svg spin" />
-      </div>
-    </div>
-  }
-
+@if (isCerrandoSesion()) {
+<div class="saosa-loading-overlay" aria-live="polite">
+  <div class="spinner-wrap">
+    <img src="assets/imgs/logo_transparente.png" alt="Cerrando sesión…" class="spinner-svg spin" />
+  </div>
+</div>
+}

@@ -21,7 +21,7 @@ import { AccesoRapido } from 'src/app/config/accesos-rapidos';
   standalone: true,
   imports: [
     // Ionic
-    IonContent, IonHeader, IonToolbar, IonTitle, IonItem, IonLabel, IonNote,
+    IonContent, IonToolbar, IonTitle, IonItem, IonLabel, IonNote,
     IonButton, IonInput, IonText, IonIcon, IonGrid, IonRow, IonCol,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
