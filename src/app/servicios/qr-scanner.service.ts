@@ -7,7 +7,7 @@ export class QrScannerService {
     const support = await BarcodeScanner.isSupported();
     if (!support.supported) throw new Error('Escáner no soportado');
 
-    // (opcional) instala módulo ML Kit si falta
+    // (opcional) instalar modulo ML Kit si falta
     try {
       const m = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
       if (!m.available) await BarcodeScanner.installGoogleBarcodeScannerModule();
