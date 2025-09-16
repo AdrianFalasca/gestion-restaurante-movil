@@ -12,21 +12,40 @@
         Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!
       </strong>
 
-      <!-- Si NO está en fila: mostrar botón de escanear -->
-      @if (!enFila()) {
+      <!-- Estado 1: aún no se escaneó nada -->
+      @if (!scanned() && !enFila()) {
         <div class="ion-margin-top">
           <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
             <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-            {{ isScanning() ? 'Escaneando...' : 'Escanear para lista de espera' }}
+            {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
             @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
           </ion-button>
         </div>
-      } @else {
-        <!-- Si YA está en fila: mensaje + botón Ver Encuesta -->
+      }
+
+      <!-- Estado 2: QR válido leído, todavía NO en fila -> mostrar dos botones -->
+      @if (scanned() && !enFila()) {
+        <div class="ion-margin-top">
+          <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
+            {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
+            @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
+
+          <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+
+          <!-- (Opcional) botón para reintentar lectura -->
+          <!-- <ion-button fill="clear" size="small" (click)="resetEscaneo()">Escanear de nuevo</ion-button> -->
+        </div>
+      }
+
+      <!-- Estado 3: ya en fila -> ocultar "Entrar" y dejar encuesta + estado -->
+      @if (enFila()) {
         <div class="ion-margin-top">
           <p class="estado-fila">Estamos asignando tu mesa...</p>
           <ion-button expand="block" fill="outline" (click)="verEncuestas()">
-            Ver Encuesta
+            Ver Encuestas
           </ion-button>
         </div>
       }

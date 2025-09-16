@@ -20,10 +20,12 @@ export class HomePage implements OnInit {
   private toast = inject(ToastController);
 
   isScanning = signal(false);
-  enFila = signal(false); // 👈 nuevo estado
+  isJoining  = signal(false);   // 👈 spinner/lock para "Entrar a la fila"
+  scanned    = signal(false);   // 👈 QR válido leído (pero aún no en fila)
+  enFila     = signal(false);   // 👈 ya anotado en la lista
+  private lastScanText: string | null = null;
 
   constructor(private router: Router) {}
-
   ngOnInit() {}
 
   async escanearListaEspera() {
@@ -33,9 +35,7 @@ export class HomePage implements OnInit {
       const txtRaw = await this.qr.leerTextoQR();
       if (!txtRaw) throw new Error('No se leyó ningún código');
 
-      console.log('QR leído:', JSON.stringify(txtRaw));
-      const txt = txtRaw.trim().toLowerCase();
-
+      const txt = String(txtRaw).trim().toLowerCase();
       const esListaEspera =
         txt === 'lista_espera' ||
         txt.includes('lista_espera') ||
@@ -46,21 +46,19 @@ export class HomePage implements OnInit {
         throw new Error(`QR inválido para la sala de espera (leído: ${txtRaw})`);
       }
 
-      // Anotar en la lista
-      await this.espera.anotarme();
+      // ✅ QR válido, pero NO anoto todavía: muestro opciones
+      this.lastScanText = txtRaw;
+      this.scanned.set(true);
 
       (await this.toast.create({
-        message: '¡Te anotamos en la lista de espera!',
-        duration: 2000,
-        color: 'success',
+        message: 'QR válido ✔️ Elegí una opción: Entrar a la fila o Ver encuestas.',
+        duration: 2200,
+        color: 'tertiary',
       })).present();
-
-      // 👇 ocultar botón de escanear y mostrar estado "en fila"
-      this.enFila.set(true);
 
     } catch (e: any) {
       (await this.toast.create({
-        message: e?.message || 'Error al escanear / anotar',
+        message: e?.message || 'Error al escanear',
         duration: 2600,
         color: 'danger',
       })).present();
@@ -69,15 +67,41 @@ export class HomePage implements OnInit {
     }
   }
 
-  // Placeholder "Ver Encuesta"
+  async entrarAFila() {
+    if (this.isJoining() || this.enFila()) return;
+    this.isJoining.set(true);
+    try {
+      await this.espera.anotarme();  // recién acá se escribe en la tabla
+
+      this.enFila.set(true);
+      (await this.toast.create({
+        message: '¡Te anotamos en la lista de espera!',
+        duration: 2000,
+        color: 'success',
+      })).present();
+    } catch (e: any) {
+      (await this.toast.create({
+        message: e?.message || 'No se pudo anotar en la lista',
+        duration: 2600,
+        color: 'danger',
+      })).present();
+    } finally {
+      this.isJoining.set(false);
+    }
+  }
+
   async verEncuestas() {
     (await this.toast.create({
       message: 'Sección "Encuesta" en construcción...',
       duration: 2000,
       color: 'medium',
     })).present();
-
-    // cuando esté lista:
     // this.router.navigateByUrl('/encuestas');
+  }
+
+  // (Opcional) Si querés permitir reintentar escaneo
+  resetEscaneo() {
+    this.scanned.set(false);
+    this.lastScanText = null;
   }
 }
