@@ -144,10 +144,10 @@
 /* ===========================
    Toolbar (lo que ya tenías)
    =========================== */
-ion-toolbar {
-  --padding-top: 40px; /* aire extra (iOS) */
-  padding-top: env(safe-area-inset-top);
-  --padding-start: 8px;
-  --padding-end: 8px;
-}
+// ion-toolbar {
+//   --padding-top: 40px; /* aire extra (iOS) */
+//   padding-top: env(safe-area-inset-top);
+//   --padding-start: 8px;
+//   --padding-end: 8px;
+// }
 ion-title { text-align: center; }

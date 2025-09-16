@@ -1,20 +1,16 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
+<ion-content>
   <!-- Título comprimido al hacer scroll -->
-  <ion-header collapse="condense">
-    <ion-toolbar>
+  <ion-toolbar class="ion-padding">
       <ion-title size="large">Login</ion-title>
     </ion-toolbar>
-  </ion-header>
+  <!-- <ion-header collapse="condense">
+
+  </ion-header> -->
 
   <!-- Formulario -->
-  <form
-    [formGroup]="miFormulario"
-    (ngSubmit)="enviarFormulario()"
-    class="login-form"
-    [attr.aria-busy]="isLoading()"
-  >
+  <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="login-form" [attr.aria-busy]="isLoading()">
     <ion-item>
       <ion-label position="floating">Email</ion-label>
       <ion-input type="email" formControlName="email"></ion-input>
@@ -27,16 +23,12 @@
       <ion-label position="floating">Contraseña</ion-label>
       <ion-input type="password" formControlName="contrasenia"></ion-input>
     </ion-item>
-    <ion-note color="danger" *ngIf="miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid">
+    <ion-note color="danger"
+      *ngIf="miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid">
       Password obligatorio (mínimo 6 caracteres)
     </ion-note>
 
-    <ion-button
-      expand="block"
-      type="submit"
-      class="ion-margin-top"
-      [disabled]="miFormulario.invalid || isLoading()"
-    >
+    <ion-button expand="block" type="submit" class="ion-margin-top" [disabled]="miFormulario.invalid || isLoading()">
       Enviar
     </ion-button>
   </form>
@@ -48,20 +40,9 @@
 
   <ion-grid class="ion-no-padding" [style.pointer-events]="isLoading() ? 'none' : 'auto'">
     <ion-row class="ion-margin-top">
-      <ion-col
-        size="6"
-        size-sm="4"
-        size-md="3"
-        size-lg="2"
-        *ngFor="let a of accesosRapidos()"
-      >
-        <div
-          class="btn-circle-wrap"
-          (click)="ingresarRapido(a)"
-          tabindex="0"
-          role="button"
-          [attr.aria-label]="'Acceso rápido: ' + a.label"
-        >
+      <ion-col size="6" size-sm="4" size-md="3" size-lg="2" *ngFor="let a of accesosRapidos()">
+        <div class="btn-circle-wrap" (click)="ingresarRapido(a)" tabindex="0" role="button"
+          [attr.aria-label]="'Acceso rápido: ' + a.label">
           <ion-button class="btn-circle" fill="outline">
             <ion-icon name="person-outline"></ion-icon>
           </ion-button>

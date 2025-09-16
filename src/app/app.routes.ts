@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { duenioSupervidorGuard } from './guards/duenio-supervidor-guard';
 
 export const routes: Routes = [
   {
@@ -21,5 +22,6 @@ export const routes: Routes = [
     path: 'registro',
     loadComponent: () =>
       import('./componentes/registro/registro.page').then(m => m.RegistroPage),
+    // canActivate: [duenioSupervidorGuard]
   }
 ];
