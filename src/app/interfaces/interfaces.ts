@@ -16,3 +16,26 @@ export interface Usuario {
     created_at?: Date;
 }
 
+export interface TipoProducto {
+  id: number;
+  nombre: string;
+  //descripcion?: string;
+}
+
+export interface Producto {
+  id?: number;
+  id_tipo_producto: number;
+  nombre: string;
+  descripcion: string;
+  tiempo_prep_min: number;
+  precio: number;
+}
+
+export interface ProductoFoto {
+  id?: number;
+  id_producto: number;
+  url: string;
+  orden: number;
+}
+
+

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@ionic/angular/standalone';
+import { Router, RouterLink } from '@angular/router';
+import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonItem } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from "../navbar/navbar.component";
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
@@ -11,7 +11,7 @@ import { EsperaService } from 'src/app/servicios/espera.service';
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent],
+  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);
@@ -64,6 +64,21 @@ export class HomePage implements OnInit {
     } finally {
       this.isScanning.set(false);
     }
+  }
+
+  get isCocinero(): boolean {
+  const rol = ((this.auth.usuarioActual?.rol ?? '') as string)
+                .toString()
+                .trim()
+                .toLowerCase();
+  return rol === 'cocinero';
+}
+
+  get esBartender(): boolean {
+    return (this.auth.usuarioActual?.rol ?? '')
+      .toString()
+      .trim()
+      .toLowerCase() === 'bartender';
   }
 
 }

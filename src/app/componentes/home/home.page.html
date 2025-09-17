@@ -13,6 +13,28 @@
       <strong>
         Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!
       </strong>
+      
+
+        @if (isCocinero) {
+  <ion-button
+    [routerLink]="['/platos/alta']"
+    class="ion-margin-top"
+    expand="block">
+    Agregar plato
+  </ion-button>
+}
+
+@if (esBartender) {
+  <ion-button
+    [routerLink]="['/bebidas/alta']"
+    class="ion-margin-top"
+    expand="block">
+    Agregar bebida
+  </ion-button>
+}
+
+
+
 
       <!-- Botón de escaneo -->
       <div class="ion-margin-top">

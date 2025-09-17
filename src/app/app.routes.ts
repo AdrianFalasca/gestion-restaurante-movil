@@ -21,5 +21,19 @@ export const routes: Routes = [
     path: 'registro',
     loadComponent: () =>
       import('./componentes/registro/registro.page').then(m => m.RegistroPage),
-  }
+  },
+
+{
+  path: 'platos/alta',
+  loadComponent: () =>
+    import('./componentes/platos/alta-plato/alta-plato.page').then(m => m.AltaPlatoPage),
+ // canActivate: [() => import('./guards/cocinero.guard').then(m => m.cocineroGuard)]
+},
+
+{
+  path: 'bebidas/alta',
+  loadComponent: () =>
+    import('./componentes/bebidas/alta-bebidas/alta-bebida.page').then(m => m.AltaBebidaPage),
+}
+
 ];
