@@ -136,6 +136,12 @@
           <div class="qr-preview">
             <img [src]="qrPreviewUrl()!" alt="QR de la mesa" />
           </div>
+
+          <!-- Acciones sobre el QR -->
+          <div class="qr-actions-modal">
+            <ion-button fill="outline" (click)="descargarQr()">Descargar</ion-button>
+            <ion-button (click)="compartirQr()">Compartir</ion-button>
+          </div>
         }
 
         <div class="saosa-actions">
@@ -144,6 +150,7 @@
       </div>
     </div>
   }
+
 
   <!-- Spinner overlay general -->
   <saosa-spinner

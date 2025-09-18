@@ -3,13 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule, AbstractControl, AsyncValidatorFn } from '@angular/forms';
 import {
   IonContent, IonItem, IonLabel, IonInput,
-  IonSelect, IonSelectOption, IonButton, IonImg, IonNote, IonList, IonSpinner
+  IonSelect, IonSelectOption, IonButton, IonNote, IonList
 } from '@ionic/angular/standalone';
 import Swal from 'sweetalert2';
 
 import { MesasService, TipoMesa, MesaRow } from 'src/app/servicios/mesas-service';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
+
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 
 @Component({
   selector: 'app-mesas',
@@ -42,6 +46,8 @@ export class MesasPage {
   okMsg = signal<string>('');
   // Para ver QR en el modal
   qrPreviewUrl = signal<string | null>(null);
+  // Mesa actualmente seleccionada para el modal de QR
+  selectedMesa = signal<MesaRow | null>(null);
 
   // estado de carga de imágenes (thumbs)
   imgLoading = signal<Record<number, boolean>>({});
@@ -106,11 +112,13 @@ export class MesasPage {
   abrirOk(msg: string) {
     this.okMsg.set(msg);
     this.qrPreviewUrl.set(null); // por si vengo de ver un QR
+    this.selectedMesa.set(null);
     this.mostrarOk.set(true);
   }
   cerrarOk() {
     this.mostrarOk.set(false);
     this.qrPreviewUrl.set(null);
+    this.selectedMesa.set(null);
   }
 
   // ========= SUBMIT =========
@@ -191,8 +199,7 @@ export class MesasPage {
     this.setGenerandoQr(m.id, true);
     this.isEnviando.set(true); // usa tu spinner overlay general
     try {
-      // Debe existir en MesasService
-      const url = await this.mesasSvc.generarQrParaMesa(m);
+      await this.mesasSvc.generarQrParaMesa(m);
       this.abrirOk(`QR generado para la mesa ${m.numero_de_mesa}.`);
       await this.refrescarLista();
     } catch (e: any) {
@@ -209,12 +216,136 @@ export class MesasPage {
       this.swalWarn('Esta mesa todavía no tiene QR generado.');
       return;
     }
+    this.selectedMesa.set(m);
     this.okMsg.set(`QR de la mesa ${m.numero_de_mesa}`);
     this.qrPreviewUrl.set(m.qr_mesa);
     this.mostrarOk.set(true);
   }
 
-  // ========= SWEETALERT (solo warn/error) =========
+  // ========= Descargar / Compartir QR =========
+  private async getQrBlob(): Promise<Blob> {
+    const url = this.qrPreviewUrl();
+    if (!url) throw new Error('No hay QR para descargar/compartir.');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('No se pudo obtener la imagen del QR.');
+    return await res.blob();
+  }
+
+  private async blobToBase64(blob: Blob): Promise<string> {
+    const buf = await blob.arrayBuffer();
+    let binary = '';
+    const bytes = new Uint8Array(buf);
+    const len = bytes.byteLength;
+    for (let i = 0; i < len; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  private isShareCancel(err: any): boolean {
+    const name = (err?.name || '').toLowerCase();
+    const msg  = (err?.message || '').toLowerCase();
+    return name === 'aborterror' || msg.includes('abort') || msg.includes('cancel');
+  }
+
+  private fileNameForCurrentQr(): string {
+    const n = this.selectedMesa()?.numero_de_mesa;
+    return `qr_mesa_${n ?? 'saosa'}.png`;
+  }
+
+  async descargarQr() {
+    try {
+      const blob = await this.getQrBlob();
+      const nombre = this.fileNameForCurrentQr();
+
+      if (!Capacitor.isNativePlatform()) {
+        // WEB/PWA: descarga directa
+        const a = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = nombre;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      // NATIVO: guardar archivo en Documentos
+      const base64 = await this.blobToBase64(blob);
+      await Filesystem.writeFile({
+        path: nombre,
+        data: base64,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+
+      this.abrirOk('QR guardado en Documentos.');
+    } catch (e: any) {
+      console.error(e);
+      this.swalError(e?.message || 'No se pudo descargar el QR.');
+    }
+  }
+
+  async compartirQr() {
+    try {
+      const blob = await this.getQrBlob();
+      const nombre = this.fileNameForCurrentQr();
+
+      if (!Capacitor.isNativePlatform()) {
+        // WEB/PWA: usa Web Share API si está disponible
+        const file = new File([blob], nombre, { type: 'image/png' });
+        const navAny = navigator as any;
+
+        if (navAny?.share && navAny?.canShare?.({ files: [file] })) {
+          await navAny.share({
+            title: 'QR de mesa SAOSA',
+            text: `QR mesa ${this.selectedMesa()?.numero_de_mesa ?? ''}`,
+            files: [file],
+          });
+        } else {
+          // Fallback: descarga
+          const a = document.createElement('a');
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = nombre;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        }
+        return;
+      }
+
+      // NATIVO: escribe en caché y comparte
+      const base64 = await this.blobToBase64(blob);
+      await Filesystem.writeFile({
+        path: nombre,
+        data: base64,
+        directory: Directory.Cache,
+      });
+
+      const { uri } = await Filesystem.getUri({
+        path: nombre,
+        directory: Directory.Cache,
+      });
+
+      await Share.share({
+        title: 'QR de mesa SAOSA',
+        text: `QR mesa ${this.selectedMesa()?.numero_de_mesa ?? ''}`,
+        url: uri,
+        dialogTitle: 'Compartir QR',
+      });
+    } catch (e: any) {
+      console.warn('Share aborted or failed:', e);
+      if (this.isShareCancel(e)) {
+        // Cancelación del usuario: aviso suave (sin error)
+        this.swalWarn('No se compartió.');
+        return;
+      }
+      this.swalError(e?.message || 'No se pudo compartir el QR.');
+    }
+  }
+
+  // ========= SWEETALERT =========
   private swalWarn(msg: string) {
     return Swal.fire({ icon: 'warning', title: 'Atención', text: msg, position: 'center', heightAuto: false, backdrop: true });
   }
