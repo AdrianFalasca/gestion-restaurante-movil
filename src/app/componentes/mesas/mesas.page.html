@@ -71,36 +71,53 @@
     </div>
 
     <div class="mesas-scroll">
-    <ion-list *ngIf="mesas().length > 0">
-      <ion-item *ngFor="let m of mesas()">
-        <div class="thumb-wrap">
-          <ion-img
-            class="thumb"
-            [src]="m.foto_url"
-            (ionImgWillLoad)="onImgWillLoad(m.numero_de_mesa)"
-            (ionImgDidLoad)="onImgDidLoad(m.numero_de_mesa)"
-            (ionError)="onImgError(m)">
-          </ion-img>
+      <ion-list *ngIf="mesas().length > 0">
+        <ion-item *ngFor="let m of mesas()">
+    <div class="thumb-wrap">
+      <img
+        class="thumb"
+        [src]="m.foto_url"
+        loading="lazy"
+        (load)="onImgDidLoad(m.numero_de_mesa)"
+        (error)="onImgError(m)"
+      />
 
-          <!-- Spinner Saosa individual -->
-          <saosa-spinner
-            *ngIf="imgLoading()[m.numero_de_mesa]"
-            [show]="true"
-            backdrop="none"
-            [size]="40"
-            [speedSec]="1.4"
-            logoSrc="assets/imgs/logo_transparente.png"
-            class="thumb-spinner">
-          </saosa-spinner>
-        </div>
+      <saosa-spinner
+        *ngIf="imgLoading()[m.numero_de_mesa]"
+        [show]="true"
+        backdrop="none"
+        [size]="40"
+        [speedSec]="1.4"
+        logoSrc="assets/imgs/logo_transparente.png"
+        class="thumb-spinner">
+      </saosa-spinner>
+    </div>
 
-        <ion-label>
-          <h3>Mesa {{ m.numero_de_mesa }} — {{ m.tipo | uppercase }}</h3>
-          <p>Capacidad: {{ m.capacidad }} • Estado: {{ m.estado }}</p>
-        </ion-label>
-      </ion-item>
-    </ion-list>
+          <ion-label class="mesa-info">
+            <h3>Mesa {{ m.numero_de_mesa }} — {{ m.tipo | uppercase }}</h3>
+            <p>Capacidad: {{ m.capacidad }} • Estado: {{ m.estado }}</p>
 
+            <div class="qr-actions">
+              <ion-button size="small" fill="outline"
+                          *ngIf="!m.qr_mesa"
+                          (click)="generarQr(m)"
+                          [disabled]="generandoQr()[m.id]">
+                {{ generandoQr()[m.id] ? 'Generando…' : 'Generar QR' }}
+              </ion-button>
+
+              <ion-button size="small" *ngIf="m.qr_mesa" (click)="verQr(m)">
+                Ver QR
+              </ion-button>
+              <ion-button size="small" fill="outline"
+                          *ngIf="m.qr_mesa"
+                          (click)="generarQr(m)"
+                          [disabled]="generandoQr()[m.id]">
+                {{ generandoQr()[m.id] ? 'Regenerando…' : 'Regenerar' }}
+              </ion-button>
+            </div>
+          </ion-label>
+        </ion-item>
+      </ion-list>
 
       <p *ngIf="!cargandoLista() && mesas().length === 0" class="empty">No hay mesas cargadas.</p>
     </div>
@@ -111,7 +128,16 @@
     <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
       <div class="saosa-modal">
         <h2 id="ok-title">¡Listo!</h2>
+
         <p>{{ okMsg() }}</p>
+
+        <!-- Si hay QR para previsualizar, lo mostramos acá -->
+        @if (qrPreviewUrl()) {
+          <div class="qr-preview">
+            <img [src]="qrPreviewUrl()!" alt="QR de la mesa" />
+          </div>
+        }
+
         <div class="saosa-actions">
           <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
         </div>

@@ -17,6 +17,7 @@
 :host { display: block; block-size: 100%; }
 ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
 
+/* Thumb con spinner Saosa encima */
 .thumb-wrap {
   position: relative;
   width: 64px;
@@ -45,6 +46,18 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   pointer-events: none;
 }
 
+/* Info + acciones QR */
+.mesa-info {
+  display: grid;
+  gap: 4px;
+}
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 /* Scroll propio de la lista */
 .mesas-scroll { max-block-size: 55vh; overflow-y: auto; padding-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
 
@@ -64,6 +77,21 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
 }
 
 .saosa-modal p { margin: 0 0 14px; opacity: .95; }
+
+/* Preview QR en modal */
+.qr-preview {
+  display: grid;
+  place-items: center;
+  margin: 8px 0 12px;
+  padding: 10px;
+  background: rgba(255,255,255,.06);
+  border-radius: 12px;
+}
+.qr-preview img {
+  width: min(260px, 70vw);
+  height: auto;
+  display: block;
+}
 
 .saosa-actions { display: flex; justify-content: flex-end; gap: .6rem; }
 
