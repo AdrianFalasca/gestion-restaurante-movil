@@ -48,16 +48,16 @@ export class RegistroPage implements OnInit {
   fotoUrl: string | null = null;
   isProcesando = signal(false);
 
-
-
+  
   constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) {
   }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
-      nombre: ['', [Validators.required, Validators.minLength(3)]],
-      apellido: ['', [Validators.required, Validators.minLength(3)]],
-      documento: ['', [Validators.required, Validators.minLength(8)]],
+      // foto: ['', [Validators.required, Validators.minLength(3)]],
+      nombre: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
+      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]],
+      documento: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/) ]], // solo 8 dígitos exactos
       rol: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
