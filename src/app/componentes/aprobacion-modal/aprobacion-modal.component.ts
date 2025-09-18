@@ -7,7 +7,7 @@ import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton } from "@ionic/a
   selector: 'app-aprobacion-modal',
   templateUrl: './aprobacion-modal.component.html',
   styleUrls: ['./aprobacion-modal.component.scss'],
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonicModule, CommonModule],
 })
 export class AprobacionModalComponent {
   @Input() nombre = '';
@@ -17,4 +17,6 @@ export class AprobacionModalComponent {
   cerrar(result: boolean) {
     this.modalCtrl.dismiss(result);
   }
+
+
 }

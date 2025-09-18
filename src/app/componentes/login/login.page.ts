@@ -13,6 +13,7 @@ import { Usuario } from 'src/app/interfaces/interfaces';
 import { Rol } from 'src/app/enums/enums';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { AccesoRapido } from 'src/app/config/accesos-rapidos';
+import { IonicModule } from "@ionic/angular";
 
 @Component({
   selector: 'app-login',
@@ -21,13 +22,12 @@ import { AccesoRapido } from 'src/app/config/accesos-rapidos';
   standalone: true,
   imports: [
     // Ionic
-    IonContent, IonToolbar, IonTitle, IonItem, IonLabel, IonNote,
-    IonButton, IonInput, IonText, IonIcon, IonGrid, IonRow, IonCol,
+    
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
     NavbarComponent,
-  ],
+    IonicModule],
 })
 export class LoginPage implements OnInit {
   miFormulario!: FormGroup;

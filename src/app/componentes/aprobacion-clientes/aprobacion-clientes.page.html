@@ -1,21 +1,54 @@
 <app-navbar></app-navbar>
 
 <ion-content [fullscreen]="true">
- <ion-list>
-    @for (cliente of clientes; track cliente.id) {
-      <ion-item (click)="verDetalle(cliente)">
-        <ion-avatar slot="start">
-          <img [src]="cliente.foto_url != null ? cliente.foto_url : fotoDefault" alt="Foto perfil" />
-        </ion-avatar>
-        <ion-label>
-          <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
-          <ion-button color="success">Aprobar</ion-button>
-        </ion-label>
-      </ion-item>
+  <!-- <ion-button (click)="probarSpinner()">Probar spinner</ion-button> -->
+  <ion-toolbar>
+    <ion-title>Gestion de Clientes.</ion-title>
+  </ion-toolbar>
+
+  <ion-list>
+    <ion-list-header>
+      <ion-label> Clientes filtrados:</ion-label>
+    </ion-list-header>
+
+    <ion-item>
+      <ion-segment [value]="filtro" (ionChange)="onFiltroChange($event)">
+        <ion-segment-button value="all">
+          <ion-label> Todos</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="approved">
+          <ion-label>✅ Aprobados</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="rejected">
+          <ion-label>❌ Desaprobados</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </ion-item>
+    @for (cliente of clientesFiltrados; track cliente.id) {
+    <ion-item (click)="verDetalle(cliente)">
+      <ion-avatar slot="start">
+        <img [src]="cliente.foto_url != null ? cliente.foto_url : fotoDefault" alt="Foto perfil" />
+      </ion-avatar>
+      <ion-label>
+        <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
+        <ion-toggle [(ngModel)]="cliente.aprobado" (ionChange)="onToggleChange(cliente, $event)">
+          <p>{{ cliente.aprobado ? 'Aprobado ✅' : 'Pendiente ❌' }}</p>
+        </ion-toggle>
+      </ion-label>
+    </ion-item>
     } @empty {
-      <ion-item>
-        <ion-label>No hay clientes...</ion-label>
-      </ion-item>
+    <ion-item>
+      <ion-label>No hay clientes...</ion-label>
+    </ion-item>
     }
   </ion-list>
+
+  <!-- Overlay del spinner -->
+  @if (isProcesando()) {
+  <div class="saosa-loading-overlay" aria-live="polite">
+    <div class="spinner-wrap">
+      <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+    </div>
+  </div>
+  }
 </ion-content>

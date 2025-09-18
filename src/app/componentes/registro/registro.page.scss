@@ -1,62 +1,62 @@
-.foto {
-  width: 150px;
-  height: 150px;
-  object-fit: cover; /* controla cómo se ajusta la imagen */
-  border-radius: 8px; /* opcional */
-  margin: 0 auto;  /*centrada horizontalmente*/
-  border-radius: 50%; /* mientras más grande, más redondo */
-  overflow: hidden;    /* importante para que no se desborde la imagen */
-}
+// .foto {
+//   width: 150px;
+//   height: 150px;
+//   object-fit: cover; /* controla cómo se ajusta la imagen */
+//   border-radius: 8px; /* opcional */
+//   margin: 0 auto;  /*centrada horizontalmente*/
+//   border-radius: 50%; /* mientras más grande, más redondo */
+//   overflow: hidden;    /* importante para que no se desborde la imagen */
+// }
 
 
-/* ===== Overlay de carga con spinner (logo) ===== */
-.saosa-loading-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483647;       /* por encima de todo */
-  background: rgba(15, 15, 15, 0.9); /* casi no se ve el fondo */
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fadeIn 140ms ease-out;
-  text-align: center;
-}
+// /* ===== Overlay de carga con spinner (logo) ===== */
+// .saosa-loading-overlay {
+//   position: fixed;
+//   inset: 0;
+//   z-index: 2147483647;       /* por encima de todo */
+//   background: rgba(15, 15, 15, 0.9); /* casi no se ve el fondo */
+//   backdrop-filter: blur(2px);
+//   display: flex;
+//   align-items: center;
+//   justify-content: center;
+//   animation: fadeIn 140ms ease-out;
+//   text-align: center;
+// }
 
-.spinner-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
+// .spinner-wrap {
+//   display: flex;
+//   flex-direction: column;
+//   align-items: center;
+//   gap: 12px;
+// }
 
-.spinner-svg {
-  width: 140px;  /* tamaño del logo */
-  height: 140px;
-}
+// .spinner-svg {
+//   width: 140px;  /* tamaño del logo */
+//   height: 140px;
+// }
 
-.spin {
-  animation: spin 2s linear infinite;
-}
+// .spin {
+//   animation: spin 2s linear infinite;
+// }
 
-.spinner-text {
-  color: #fff;
-  font-size: 1.05rem;
-  opacity: .95;
-}
+// .spinner-text {
+//   color: #fff;
+//   font-size: 1.05rem;
+//   opacity: .95;
+// }
 
-/* Animaciones */
-@keyframes fadeIn {
-  from { opacity: 0 }
-  to   { opacity: 1 }
-}
-@keyframes spin {
-  from { transform: rotate(0deg) }
-  to   { transform: rotate(360deg) }
-}
+// /* Animaciones */
+// @keyframes fadeIn {
+//   from { opacity: 0 }
+//   to   { opacity: 1 }
+// }
+// @keyframes spin {
+//   from { transform: rotate(0deg) }
+//   to   { transform: rotate(360deg) }
+// }
 
-/* Respeto por usuarios con reducción de movimiento */
-@media (prefers-reduced-motion: reduce) {
-  .spin { animation: none; }
-  .saosa-loading-overlay { animation: none; }
-}
+// /* Respeto por usuarios con reducción de movimiento */
+// @media (prefers-reduced-motion: reduce) {
+//   .spin { animation: none; }
+//   .saosa-loading-overlay { animation: none; }
+// }

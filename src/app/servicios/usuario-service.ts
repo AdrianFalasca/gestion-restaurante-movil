@@ -53,9 +53,15 @@ export class UsuarioService {
     });
   }
 
-    async traerClienteEstadoAprobacion(estadoAprobacion: boolean = false) {
-    const {data, error} = await this.db.supabase.from("usuarios").select("*").eq("aprobado", estadoAprobacion).order("id");
+    async traerClientes() {
+    const {data, error} = await this.db.supabase.from("usuarios").select("*").order("id");
     return { data, error };
+  }
+
+    async modificarUsuario(usuario: Usuario) {
+    const { data, error, count, status, statusText } = await this.db.supabase.from("usuarios").update(usuario).eq("id", usuario.id);
+    console.log("modificar", data, error, count, status, statusText);
+    return {data, error, count, status, statusText}
   }
 }
 

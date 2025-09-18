@@ -41,7 +41,7 @@ export class RegistroPage implements OnInit {
   auth = inject(AuthService);
   fotoService = inject(FotoService);
   us = inject(UsuarioService);
-  error = signal<string>("");
+  error = signal<string>("SIN ERRORES");
   hayError: boolean = false;
   nuevoUsuario: Usuario | null = null;
   foto: File | null = null;
@@ -260,6 +260,7 @@ export class RegistroPage implements OnInit {
         this.error.set('No se detectó un PDF417 válido');
         return;
       }
+      this.error.set(`DNI data: ${data.nombre} ${data.apellido} ${data.raw}`);
       this.miFormulario.patchValue({
         documento: data.dni ?? '',
         nombre: data.nombre ?? '',

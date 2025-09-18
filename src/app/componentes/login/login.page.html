@@ -12,21 +12,26 @@
   <!-- Formulario -->
   <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="login-form" [attr.aria-busy]="isLoading()">
     <ion-item>
-      <ion-label position="floating">Email</ion-label>
-      <ion-input type="email" formControlName="email"></ion-input>
+      <!-- <ion-label position="floating">Email</ion-label>
+      <ion-input type="email" formControlName="email"></ion-input> -->
+      <ion-input type="email" label="Email" formControlName="email" fill="solid" 
+        errorText="Mail inválido.">
+      </ion-input>
     </ion-item>
-    <ion-note color="danger" *ngIf="miFormulario.get('email')!.touched && miFormulario.get('email')!.invalid">
+    <!-- <ion-note color="danger" *ngIf="miFormulario.get('email')!.touched && miFormulario.get('email')!.invalid">
       Email inválido
-    </ion-note>
+    </ion-note> -->
 
     <ion-item>
-      <ion-label position="floating">Contraseña</ion-label>
-      <ion-input type="password" formControlName="contrasenia"></ion-input>
+      <ion-input type="password" formControlName="contrasenia" label="Contraseña" value="NeverGonnaGiveYouUp"
+        fill="solid"  errorText="Contraseña obligatoria (mínimo 6 caracteres).">
+        <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+      </ion-input>
     </ion-item>
-    <ion-note color="danger"
+    <!-- <ion-note color="danger"
       *ngIf="miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid">
-      Password obligatorio (mínimo 6 caracteres)
-    </ion-note>
+      Contraseña obligatorio (mínimo 6 caracteres)
+    </ion-note> -->
 
     <ion-button expand="block" type="submit" class="ion-margin-top" [disabled]="miFormulario.invalid || isLoading()">
       Enviar

@@ -119,9 +119,10 @@
 
 
     @if (error()){
-    <ion-content>
+      <ion-note color="danger">Error:  {{error()}}</ion-note>
+      <!-- <ion-content>
       <ion-note color="danger">{{error()}}</ion-note>
-    </ion-content>
+    </ion-content> -->
     }
 
     <!-- Botón de enviar -->
