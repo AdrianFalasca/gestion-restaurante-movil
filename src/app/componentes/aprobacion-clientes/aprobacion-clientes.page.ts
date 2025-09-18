@@ -19,7 +19,7 @@ export class AprobacionClientesPage implements OnInit {
   fotoDefault = "assets/imgs/userAnon.png";
   clienteActivo = false;
   isProcesando = signal(false);
-  filtro: 'all' | 'approved' | 'rejected' = 'all';
+  filtro: string = 'all';
 
   constructor() { }
 
@@ -27,8 +27,13 @@ export class AprobacionClientesPage implements OnInit {
     this.traerClientesNoAprobados();
   }
 
-  onToggleChange(cliente: any, event: any) {
-    cliente.aprobado = event.detail.checked;
+  setAprobado(cliente: any, valor: boolean) {
+  cliente.aprobado = valor;
+  this.onToggleChange(cliente, valor); // tu función de actualización
+}
+
+  onToggleChange(cliente: any, valor: boolean) {
+    cliente.aprobado = valor;
     console.log(`Cliente ${cliente.nombre} aprobado:`, cliente.aprobado);
     this.isProcesando.set(true);
     try {
@@ -54,9 +59,13 @@ export class AprobacionClientesPage implements OnInit {
     });
   }
 
-  probarSpinner() {
-    this.isProcesando.set(true);
-    setTimeout(() => this.isProcesando.set(false), 1500);
+  onFiltroChange(event: any) {
+    this.filtro = event.detail.value;
+  }
+
+  setFiltro(valor: string) {
+    this.filtro = valor;
+    this.onFiltroChange(valor); // llama a tu función de filtrado
   }
 
   get clientesFiltrados() {
@@ -70,9 +79,12 @@ export class AprobacionClientesPage implements OnInit {
     }
   }
 
-  onFiltroChange(event: any) {
-    this.filtro = event.detail.value;
+  probarSpinner() {
+    this.isProcesando.set(true);
+    setTimeout(() => this.isProcesando.set(false), 1500);
   }
+
+
 }
 // 10 varillas 3/8
 // 100 tuerca

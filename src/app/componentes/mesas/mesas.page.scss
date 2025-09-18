@@ -1,0 +1,77 @@
+.form-wrap { padding: 12px; }
+.err { --highlight-color-focused: var(--ion-color-danger); }
+
+.preview-wrap { border-radius: 12px; overflow: hidden; }
+.preview-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+.actions {
+  display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap;
+}
+
+.list-wrap { padding: 12px; }
+.list-title { margin: 8px 0 4px; font-weight: 600; }
+.list-actions { margin-bottom: 8px; }
+.empty { padding: 8px; color: var(--ion-color-medium); }
+
+/* Forzar scroll del ion-content */
+:host { display: block; block-size: 100%; }
+ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
+
+.thumb-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin-right: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  background: rgba(0,0,0,.06);
+}
+
+.thumb-wrap .thumb,
+.thumb-wrap .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.thumb-spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* Scroll propio de la lista */
+.mesas-scroll { max-block-size: 55vh; overflow-y: auto; padding-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
+
+/* ===== Modal Saosa ===== */
+.saosa-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); backdrop-filter: blur(2px);
+  display: grid; place-items: center; z-index: 2147483600;
+}
+
+.saosa-modal {
+  background: #111; color: #fff; border-radius: 16px; padding: 18px 16px;
+  width: min(92vw, 420px); box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+
+.saosa-modal h2 {
+  margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; color: #F48C2B;
+}
+
+.saosa-modal p { margin: 0 0 14px; opacity: .95; }
+
+.saosa-actions { display: flex; justify-content: flex-end; gap: .6rem; }
+
+.saosa-actions .btn-confirm {
+  --background: #F48C2B; --color: #111; --border-radius: 10px;
+  font-weight: 700; letter-spacing: .3px; padding-inline: 14px;
+}
+
+@media (hover:hover) {
+  .saosa-actions .btn-confirm:hover { filter: brightness(.95); }
+}
