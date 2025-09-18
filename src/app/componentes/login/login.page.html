@@ -33,6 +33,11 @@
     </ion-button>
   </form>
 
+  <!-- Error -->
+  @if (errorSignal()) {
+  <ion-note class="ion-padding" color="danger" class="ion-margin-top">{{ errorSignal() }}</ion-note>
+  }
+
   <!-- Acceso rápido -->
   <ion-text class="ion-margin-top acceso-rapido-title">
     Acceso rápido por perfil
@@ -52,10 +57,6 @@
     </ion-row>
   </ion-grid>
 
-  <!-- Error -->
-  @if (errorSignal()) {
-  <ion-note color="danger" class="ion-margin-top">{{ errorSignal() }}</ion-note>
-  }
 
   <!-- Spinner centrado con overlay -->
   <div class="loading-overlay" *ngIf="isLoading()" aria-live="polite">

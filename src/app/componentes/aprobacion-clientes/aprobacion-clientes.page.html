@@ -1,0 +1,21 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+ <ion-list>
+    @for (cliente of clientes; track cliente.id) {
+      <ion-item (click)="verDetalle(cliente)">
+        <ion-avatar slot="start">
+          <img [src]="cliente.foto_url != null ? cliente.foto_url : fotoDefault" alt="Foto perfil" />
+        </ion-avatar>
+        <ion-label>
+          <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
+          <ion-button color="success">Aprobar</ion-button>
+        </ion-label>
+      </ion-item>
+    } @empty {
+      <ion-item>
+        <ion-label>No hay clientes...</ion-label>
+      </ion-item>
+    }
+  </ion-list>
+</ion-content>

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons, IonIcon } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons} from '@ionic/angular/standalone';
 import { Howl } from 'howler';
 import { AuthService } from 'src/app/servicios/auth-service';
 
@@ -9,7 +9,7 @@ import { AuthService } from 'src/app/servicios/auth-service';
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss'],
   standalone: true,
-  imports: [IonIcon, IonButtons, IonHeader, IonToolbar, IonTitle, IonButton, RouterLink],
+  imports: [IonButtons ,IonHeader, IonToolbar, IonTitle, IonButton, RouterLink],
 })
 export class NavbarComponent implements OnInit {
   auth = inject(AuthService);

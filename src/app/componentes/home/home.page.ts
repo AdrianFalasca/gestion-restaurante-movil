@@ -11,7 +11,7 @@ import { EsperaService } from 'src/app/servicios/espera-service';
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink],
+  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink, RouterLink],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);

@@ -52,6 +52,11 @@ export class UsuarioService {
       return { data, error };
     });
   }
+
+    async traerClienteEstadoAprobacion(estadoAprobacion: boolean = false) {
+    const {data, error} = await this.db.supabase.from("usuarios").select("*").eq("aprobado", estadoAprobacion).order("id");
+    return { data, error };
+  }
 }
 
 

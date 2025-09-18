@@ -52,11 +52,15 @@
           <ion-select-option value="mozo">Mozo</ion-select-option>
           <ion-select-option value="cocinero">Cocinero</ion-select-option>
           <ion-select-option value="bartender">Bartender</ion-select-option>
+          <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
           } @else if (auth.usuarioActual?.rol == "supervisor"){
           <ion-select-option value="maitre">Maitre</ion-select-option>
           <ion-select-option value="mozo">Mozo</ion-select-option>
           <ion-select-option value="cocinero">Cocinero</ion-select-option>
           <ion-select-option value="bartender">Bartender</ion-select-option>
+          } @else if (auth.usuarioActual?.rol == "maitre"){
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
           } @else {
           <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
           <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
