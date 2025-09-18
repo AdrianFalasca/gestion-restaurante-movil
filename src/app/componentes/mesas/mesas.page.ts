@@ -17,7 +17,7 @@ import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component'
   imports: [
     CommonModule, ReactiveFormsModule,
     IonContent, IonItem, IonLabel, IonInput, IonSelect, IonSelectOption,
-    IonButton, IonImg, IonNote, IonList, IonSpinner,
+    IonButton, IonNote, IonList,
     NavbarComponent, SaosaSpinnerComponent
   ],
   templateUrl: './mesas.page.html',
@@ -40,9 +40,14 @@ export class MesasPage {
   // modal “OK” estilo navbar
   mostrarOk = signal(false);
   okMsg = signal<string>('');
+  // Para ver QR en el modal
+  qrPreviewUrl = signal<string | null>(null);
 
-  // estado de carga de imágenes
+  // estado de carga de imágenes (thumbs)
   imgLoading = signal<Record<number, boolean>>({});
+
+  // estado por mesa mientras se genera/regenera QR
+  generandoQr = signal<Record<number, boolean>>({});
 
   form = this.fb.group({
     numero_de_mesa: [
@@ -98,8 +103,15 @@ export class MesasPage {
   }
 
   // ===== Modal OK estilo navbar =====
-  abrirOk(msg: string) { this.okMsg.set(msg); this.mostrarOk.set(true); }
-  cerrarOk() { this.mostrarOk.set(false); }
+  abrirOk(msg: string) {
+    this.okMsg.set(msg);
+    this.qrPreviewUrl.set(null); // por si vengo de ver un QR
+    this.mostrarOk.set(true);
+  }
+  cerrarOk() {
+    this.mostrarOk.set(false);
+    this.qrPreviewUrl.set(null);
+  }
 
   // ========= SUBMIT =========
   async enviar() {
@@ -158,23 +170,48 @@ export class MesasPage {
     }
   }
 
-  onImgWillLoad(n: number) {
-    this.setImgLoading(n, true);
-  }
-
-  onImgDidLoad(n: number) {
-    this.setImgLoading(n, false);
-  }
-
+  onImgWillLoad(n: number) { this.setImgLoading(n, true); }
+  onImgDidLoad(n: number) { this.setImgLoading(n, false); }
   onImgError(m: MesaRow) {
     this.setImgLoading(m.numero_de_mesa, false);
     (m as any).foto_url = 'assets/imgs/mesa_placeholder.png';
   }
-
   private setImgLoading(n: number, v: boolean) {
     const curr = { ...this.imgLoading() };
     curr[n] = v;
     this.imgLoading.set(curr);
+  }
+
+  // ========= QR: generar / ver =========
+  private setGenerandoQr(id: number, v: boolean) {
+    this.generandoQr.set({ ...this.generandoQr(), [id]: v });
+  }
+
+  async generarQr(m: MesaRow) {
+    this.setGenerandoQr(m.id, true);
+    this.isEnviando.set(true); // usa tu spinner overlay general
+    try {
+      // Debe existir en MesasService
+      const url = await this.mesasSvc.generarQrParaMesa(m);
+      this.abrirOk(`QR generado para la mesa ${m.numero_de_mesa}.`);
+      await this.refrescarLista();
+    } catch (e: any) {
+      console.error(e);
+      this.swalError(e?.message || 'No se pudo generar el QR.');
+    } finally {
+      this.setGenerandoQr(m.id, false);
+      this.isEnviando.set(false);
+    }
+  }
+
+  verQr(m: MesaRow) {
+    if (!m.qr_mesa) {
+      this.swalWarn('Esta mesa todavía no tiene QR generado.');
+      return;
+    }
+    this.okMsg.set(`QR de la mesa ${m.numero_de_mesa}`);
+    this.qrPreviewUrl.set(m.qr_mesa);
+    this.mostrarOk.set(true);
   }
 
   // ========= SWEETALERT (solo warn/error) =========
