@@ -251,39 +251,39 @@ export class MesasPage {
     return `qr_mesa_${n ?? 'saosa'}.png`;
   }
 
-  async descargarQr() {
-    try {
-      const blob = await this.getQrBlob();
-      const nombre = this.fileNameForCurrentQr();
+  // async descargarQr() {
+  //   try {
+  //     const blob = await this.getQrBlob();
+  //     const nombre = this.fileNameForCurrentQr();
 
-      if (!Capacitor.isNativePlatform()) {
-        // WEB/PWA: descarga directa
-        const a = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        a.href = url;
-        a.download = nombre;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        return;
-      }
+  //     if (!Capacitor.isNativePlatform()) {
+  //       // WEB/PWA: descarga directa
+  //       const a = document.createElement('a');
+  //       const url = URL.createObjectURL(blob);
+  //       a.href = url;
+  //       a.download = nombre;
+  //       document.body.appendChild(a);
+  //       a.click();
+  //       a.remove();
+  //       URL.revokeObjectURL(url);
+  //       return;
+  //     }
 
-      // NATIVO: guardar archivo en Documentos
-      const base64 = await this.blobToBase64(blob);
-      await Filesystem.writeFile({
-        path: nombre,
-        data: base64,
-        directory: Directory.Documents,
-        recursive: true,
-      });
+  //     // NATIVO: guardar archivo en Documentos
+  //     const base64 = await this.blobToBase64(blob);
+  //     await Filesystem.writeFile({
+  //       path: nombre,
+  //       data: base64,
+  //       directory: Directory.Documents,
+  //       recursive: true,
+  //     });
 
-      this.abrirOk('QR guardado en Documentos.');
-    } catch (e: any) {
-      console.error(e);
-      this.swalError(e?.message || 'No se pudo descargar el QR.');
-    }
-  }
+  //     this.abrirOk('QR guardado en Documentos.');
+  //   } catch (e: any) {
+  //     console.error(e);
+  //     this.swalError(e?.message || 'No se pudo descargar el QR.');
+  //   }
+  // }
 
   async compartirQr() {
     try {
