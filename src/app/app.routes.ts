@@ -27,5 +27,9 @@ export const routes: Routes = [
   {
     path: 'encuestas',
     loadComponent: () => import('./componentes/encuestas/encuestas.page').then( m => m.EncuestasPage)
+  },
+  {
+    path: 'mesas',
+    loadComponent: () => import('./componentes/mesas/mesas.page').then( m => m.MesasPage)
   }
 ];

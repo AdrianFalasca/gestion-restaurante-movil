@@ -67,8 +67,12 @@
                 <ion-icon name="person-outline"></ion-icon>
                 Agregar usuario
       </ion-button>
+      <ion-button color="success" class="ion-margin-top" [routerLink]="['/mesas']">
+        <ion-icon name="restaurant-outline" slot="start"></ion-icon>
+      🪑 Cargar Nueva Mesa
+      </ion-button>
       } @else {
-      <ion-button>no es duenio</ion-button>
+      <ion-button>No es duenio</ion-button>
       }
     </div>
 

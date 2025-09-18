@@ -1,0 +1,130 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
+    <!-- Número de mesa -->
+    <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
+      <ion-label position="floating">Número de mesa</ion-label>
+      <ion-input type="number" inputmode="numeric" formControlName="numero_de_mesa"></ion-input>
+    </ion-item>
+    <ion-note *ngIf="f.numero_de_mesa.errors && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)" color="danger">
+      <ng-container *ngIf="f.numero_de_mesa.errors['required']">Requerido.</ng-container>
+      <ng-container *ngIf="f.numero_de_mesa.errors['min']">Debe ser &gt; 0.</ng-container>
+      <ng-container *ngIf="f.numero_de_mesa.errors['pattern']">Solo enteros positivos.</ng-container>
+      <ng-container *ngIf="f.numero_de_mesa.errors['numeroRepetido']">Ya existe una mesa con ese número.</ng-container>
+    </ion-note>
+
+    <!-- Capacidad -->
+    <ion-item [class.err]="f.capacidad.invalid && (f.capacidad.dirty || f.capacidad.touched)">
+      <ion-label position="floating">Capacidad</ion-label>
+      <ion-input type="number" inputmode="numeric" formControlName="capacidad"></ion-input>
+    </ion-item>
+    <ion-note *ngIf="f.capacidad.errors && (f.capacidad.dirty || f.capacidad.touched)" color="danger">
+      <ng-container *ngIf="f.capacidad.errors['required']">Requerido.</ng-container>
+      <ng-container *ngIf="f.capacidad.errors['min']">Debe ser &gt; 0.</ng-container>
+      <ng-container *ngIf="f.capacidad.errors['pattern']">Solo enteros positivos.</ng-container>
+    </ion-note>
+
+    <!-- Tipo -->
+    <ion-item [class.err]="f.tipo.invalid && (f.tipo.dirty || f.tipo.touched)">
+      <ion-label>Tipo</ion-label>
+      <ion-select formControlName="tipo" interface="action-sheet">
+        <ion-select-option value="standard">Estándar</ion-select-option>
+        <ion-select-option value="vip">VIP</ion-select-option>
+        <ion-select-option value="mov_reducida">Mov. reducida</ion-select-option>
+      </ion-select>
+    </ion-item>
+    <ion-note *ngIf="f.tipo.errors && (f.tipo.dirty || f.tipo.touched)" color="danger">
+      <ng-container *ngIf="f.tipo.errors['required']">Requerido.</ng-container>
+      <ng-container *ngIf="f.tipo.errors['tipoInvalido']">Valor inválido.</ng-container>
+    </ion-note>
+
+    <!-- Foto -->
+    <ion-item lines="none" class="file-item">
+      <input type="file" accept="image/*" capture="environment" (change)="onFileChange($event)" />
+    </ion-item>
+    <ion-note *ngIf="!fotoFile" color="medium">La foto es obligatoria.</ion-note>
+
+    <ion-item *ngIf="fotoPreview" lines="none">
+      <div class="preview-wrap"><img [src]="fotoPreview" /></div>
+    </ion-item>
+
+    <div class="actions">
+      <ion-button type="submit" [disabled]="isEnviando() || form.invalid || !fotoFile">
+        {{ isEnviando() ? 'Enviando…' : 'Enviar' }}
+      </ion-button>
+
+      <ion-button fill="outline" (click)="toggleLista()">
+        {{ mostrandoLista() ? 'Ocultar mesas' : 'Ver mesas cargadas' }}
+      </ion-button>
+    </div>
+  </form>
+
+  <!-- Listado -->
+  <div *ngIf="mostrandoLista()" class="list-wrap">
+    <h2 class="list-title">Mesas cargadas</h2>
+
+    <div class="list-actions">
+      <ion-button size="small" fill="outline" (click)="refrescarLista()" [disabled]="cargandoLista()">
+        Refrescar
+      </ion-button>
+    </div>
+
+    <div class="mesas-scroll">
+    <ion-list *ngIf="mesas().length > 0">
+      <ion-item *ngFor="let m of mesas()">
+        <div class="thumb-wrap">
+          <ion-img
+            class="thumb"
+            [src]="m.foto_url"
+            (ionImgWillLoad)="onImgWillLoad(m.numero_de_mesa)"
+            (ionImgDidLoad)="onImgDidLoad(m.numero_de_mesa)"
+            (ionError)="onImgError(m)">
+          </ion-img>
+
+          <!-- Spinner Saosa individual -->
+          <saosa-spinner
+            *ngIf="imgLoading()[m.numero_de_mesa]"
+            [show]="true"
+            backdrop="none"
+            [size]="40"
+            [speedSec]="1.4"
+            logoSrc="assets/imgs/logo_transparente.png"
+            class="thumb-spinner">
+          </saosa-spinner>
+        </div>
+
+        <ion-label>
+          <h3>Mesa {{ m.numero_de_mesa }} — {{ m.tipo | uppercase }}</h3>
+          <p>Capacidad: {{ m.capacidad }} • Estado: {{ m.estado }}</p>
+        </ion-label>
+      </ion-item>
+    </ion-list>
+
+
+      <p *ngIf="!cargandoLista() && mesas().length === 0" class="empty">No hay mesas cargadas.</p>
+    </div>
+  </div>
+
+  <!-- Modal OK estilo navbar -->
+  @if (mostrarOk()) {
+    <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
+      <div class="saosa-modal">
+        <h2 id="ok-title">¡Listo!</h2>
+        <p>{{ okMsg() }}</p>
+        <div class="saosa-actions">
+          <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Spinner overlay general -->
+  <saosa-spinner
+    [show]="isEnviando() || cargandoLista()"
+    backdrop="dark"
+    [size]="140"
+    [speedSec]="1.4"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+</ion-content>
