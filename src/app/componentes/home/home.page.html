@@ -9,71 +9,73 @@
       <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" class="logo" />
     </div>
 
-    @if(auth.usuarioActual){
-    <strong>
-      Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!!!
-    </strong>
+    @if (auth.usuarioActual) {
+      <strong>
+        Bienvenido {{ auth.usuarioActual.nombre }} {{ auth.usuarioActual.apellido }} a saosaApp!!!
+      </strong>
 
-    <!-- Estado 1: aún no se escaneó nada -->
-    @if (!scanned() && !enFila()) {
-    <div class="ion-margin-top">
-      <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
-        <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-        {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
-        @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-      </ion-button>
-    </div>
-    }
-
-    <!-- Estado 2: QR válido leído, todavía NO en fila -> mostrar dos botones -->
-    @if (scanned() && !enFila()) {
-    <div class="ion-margin-top">
-      <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
-        {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
-        @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-      </ion-button>
-
-      <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-
-      <!-- (Opcional) botón para reintentar lectura -->
-      <!-- <ion-button fill="clear" size="small" (click)="resetEscaneo()">Escanear de nuevo</ion-button> -->
-    </div>
-    }
-
-    <!-- Estado 3: ya en fila -> ocultar "Entrar" y dejar encuesta + estado -->
-    @if (enFila()) {
-    <div class="ion-margin-top">
-      <p class="estado-fila">Estamos asignando tu mesa...</p>
-      <ion-button expand="block" fill="outline" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-    </div>
-    }
-
-    <!-- Para prueba ! -->
-      <!-- <div>  
-      <ion-button expand="block" fill="outline" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-    </div> -->
-    <!-- Para prueba ! -->
-
-
-    <div>
-      @if(auth.usuarioActual!.rol == "duenio" || auth.usuarioActual!.rol == "supervisor"){
-      <ion-button color="success" [routerLink]="['/registro']">
-                <ion-icon name="person-outline"></ion-icon>
-                Agregar usuario
-      </ion-button>
-      } @else {
-      <ion-button>no es duenio</ion-button>
+      <!-- Estado 1: aún no se escaneó nada -->
+      @if (!scanned() && !enFila()) {
+        <div class="ion-margin-top">
+          <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
+            <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+            {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
+            @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
+        </div>
       }
-    </div>
 
+      <!-- Estado 2: QR válido leído, todavía NO en fila -> mostrar dos botones -->
+      @if (scanned() && !enFila()) {
+        <div class="ion-margin-top">
+          <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
+            {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
+            @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
+
+          <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+
+          <!-- (Opcional) botón para reintentar lectura -->
+          <!-- <ion-button fill="clear" size="small" (click)="resetEscaneo()">Escanear de nuevo</ion-button> -->
+        </div>
+      }
+
+      <!-- Estado 3: ya en fila -> ocultar "Entrar" y dejar encuesta + estado -->
+      @if (enFila()) {
+        <div class="ion-margin-top">
+          <p class="estado-fila">Estamos asignando tu mesa...</p>
+          <ion-button expand="block" fill="outline" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+        </div>
+      }
+
+      <!-- Acciones por rol -->
+      <div class="ion-margin-top">
+        @if (auth.usuarioActual!.rol == 'duenio' || auth.usuarioActual!.rol == 'supervisor') {
+          <ion-button color="success" [routerLink]="['/registro']">
+            <ion-icon name="person-outline"></ion-icon>
+            Agregar usuario
+          </ion-button>
+        }
+        @else if (isCocinero) {
+          <ion-button [routerLink]="['/platos/alta']" class="ion-margin-top" expand="block">
+            Agregar plato
+          </ion-button>
+        }
+        @else if (esBartender) {
+          <ion-button [routerLink]="['/bebidas/alta']" class="ion-margin-top" expand="block">
+            Agregar bebida
+          </ion-button>
+        }
+        @else {
+          <ion-button>no es duenio</ion-button>
+        }
+      </div>
     } @else {
-    <strong>Bienvenido a saosaApp.</strong>
+      <strong>Bienvenido a saosaApp.</strong>
     }
   </div>
 </ion-content>

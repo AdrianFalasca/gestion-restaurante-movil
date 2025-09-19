@@ -22,10 +22,26 @@ export const routes: Routes = [
     path: 'registro',
     loadComponent: () =>
       import('./componentes/registro/registro.page').then(m => m.RegistroPage),
+
     // canActivate: [duenioSupervidorGuard]
   },
   {
     path: 'encuestas',
     loadComponent: () => import('./componentes/encuestas/encuestas.page').then( m => m.EncuestasPage)
-  }
+  
+  },
+
+{
+  path: 'platos/alta',
+  loadComponent: () =>
+    import('./componentes/platos/alta-plato/alta-plato.page').then(m => m.AltaPlatoPage),
+
+},
+
+{
+  path: 'bebidas/alta',
+  loadComponent: () =>
+    import('./componentes/bebidas/alta-bebidas/alta-bebida.page').then(m => m.AltaBebidaPage),
+}
+
 ];
