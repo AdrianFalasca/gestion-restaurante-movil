@@ -1,28 +1,29 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SAOSA_COLORS } from './constantes/colores';
+import { PushService } from './servicios/push-service'; // 👈 importa el servicio
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
   imports: [IonApp, IonRouterOutlet],
+  standalone: true,
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
+  private push = inject(PushService); //  inyecto el servicio
+
   constructor() {
     this.configureStatusBar();
   }
 
+  ngOnInit() {
+    this.push.init(); //  icnicio Push Notifications
+  }
+
   async configureStatusBar() {
-     // false -> Hace que la barra de estado NO tape el contenido
     await StatusBar.setOverlaysWebView({ overlay: false });
-
-    // // Cambia el color de fondo del notch
     await StatusBar.setBackgroundColor({ color: SAOSA_COLORS.saosaOrange });
-
-    // Cambia el color de los iconos 
-    // Dard = íconos claros (o-O?)
-    // Light = íconos oscuros
-    await StatusBar.setStyle({ style: Style.Light });      
+    await StatusBar.setStyle({ style: Style.Light });
   }
 }
