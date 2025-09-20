@@ -1,12 +1,12 @@
-// .foto {
-//   width: 150px;
-//   height: 150px;
-//   object-fit: cover; /* controla cómo se ajusta la imagen */
-//   border-radius: 8px; /* opcional */
-//   margin: 0 auto;  /*centrada horizontalmente*/
-//   border-radius: 50%; /* mientras más grande, más redondo */
-//   overflow: hidden;    /* importante para que no se desborde la imagen */
-// }
+.foto {
+  width: 150px;
+  height: 150px;
+  object-fit: cover; /* controla cómo se ajusta la imagen */
+  border-radius: 8px; /* opcional */
+  margin: 0 auto;  /*centrada horizontalmente*/
+  border-radius: 50%; /* mientras más grande, más redondo */
+  overflow: hidden;    /* importante para que no se desborde la imagen */
+}
 
 
 // /* ===== Overlay de carga con spinner (logo) ===== */
