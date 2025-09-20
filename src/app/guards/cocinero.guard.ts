@@ -6,11 +6,9 @@ import { Rol } from '../enums/enums';
 export const cocineroGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  const user = auth.usuarioActual; // ya lo manejás en AuthService
+  const user = auth.usuarioActual; 
 
   if (user?.rol === Rol.Cocinero) return true;
-
-  // Redirigí a home/login si no es cocinero
-  router.navigateByUrl('/home');
+  
   return false;
 };

@@ -1,17 +1,15 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../servicios/auth-service';
 import { Rol } from '../enums/enums';
 
-export const bartenderCanMatch: CanMatchFn = () => {
+export const bartenderGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  const user = auth.usuarioActual; // ya lo manejás en AuthService
+  const user = auth.usuarioActual; 
 
 
-  if (user?.rol === Rol.Cocinero) return true;
+  if (user?.rol === Rol.Bartender) return true;
   
-    // Redirigí a home/login si no es cocinero
-    router.navigateByUrl('/home');
     return false;
   };

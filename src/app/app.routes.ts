@@ -28,14 +28,14 @@ export const routes: Routes = [
   {
     path: 'encuestas',
     loadComponent: () => import('./componentes/encuestas/encuestas.page').then( m => m.EncuestasPage)
-  
+    //falta Guard
   },
 
 {
   path: 'platos/alta',
   loadComponent: () =>
     import('./componentes/platos/alta-plato/alta-plato.page').then(m => m.AltaPlatoPage),
-
+    //falta Guard
 },
 
 {
