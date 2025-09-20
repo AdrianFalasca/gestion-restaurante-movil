@@ -209,4 +209,23 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
   //   if (error) throw error;
   //   return (data ?? []) as MesaRow[];
   // }
+
+  async getMesaById(id: number): Promise<MesaRow | null> {
+    const { data, error } = await this.db
+      .from('mesas')
+      .select('id, numero_de_mesa, capacidad, tipo, estado, foto_url, creado_en, qr_mesa')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as MesaRow) ?? null;
+  }
+
+  async eliminarMesa(id: number): Promise<void> {
+    const { error } = await this.db.from('mesas').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+
 }
+

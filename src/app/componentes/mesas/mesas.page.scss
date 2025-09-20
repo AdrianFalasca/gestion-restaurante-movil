@@ -93,6 +93,15 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   display: block;
 }
 
+.qr-actions-modal {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  margin-top: .25rem;
+  flex-wrap: wrap;
+}
+
+
 .saosa-actions { display: flex; justify-content: flex-end; gap: .6rem; }
 
 .saosa-actions .btn-confirm {
@@ -102,4 +111,45 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
 
 @media (hover:hover) {
   .saosa-actions .btn-confirm:hover { filter: brightness(.95); }
+}
+
+
+.preview-wrap {
+  width: 120px;     
+  height: 120px;  
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 8px auto;  /* centrado */
+  background: rgba(0,0,0,.06);
+}
+
+.preview-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+//////////////////////////
+
+
+/* Botón interno (Chrome/Edge/Safari) */
+.botonFoto::-webkit-file-upload-button {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-medium); /* 👈 gris */
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Botón interno (Firefox) */
+.botonFoto::file-selector-button {
+  background: var(--ion-color-primary);
+  color: #000000;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 500;
+  cursor: pointer;
 }

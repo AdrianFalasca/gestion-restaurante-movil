@@ -41,9 +41,8 @@
 
     <!-- Foto -->
     <ion-item lines="none" class="file-item">
-      <input type="file" accept="image/*" capture="environment" (change)="onFileChange($event)" />
+      <input class="botonFoto" type="file" accept="image/*" capture="environment" (change)="onFileChange($event)" />
     </ion-item>
-    <ion-note *ngIf="!fotoFile" color="medium">La foto es obligatoria.</ion-note>
 
     <ion-item *ngIf="fotoPreview" lines="none">
       <div class="preview-wrap"><img [src]="fotoPreview" /></div>
@@ -98,23 +97,14 @@
             <p>Capacidad: {{ m.capacidad }} • Estado: {{ m.estado }}</p>
 
             <div class="qr-actions">
+              <ion-button size="small" (click)="verQr(m)">Ver QR</ion-button>
               <ion-button size="small" fill="outline"
-                          *ngIf="!m.qr_mesa"
-                          (click)="generarQr(m)"
-                          [disabled]="generandoQr()[m.id]">
-                {{ generandoQr()[m.id] ? 'Generando…' : 'Generar QR' }}
-              </ion-button>
-
-              <ion-button size="small" *ngIf="m.qr_mesa" (click)="verQr(m)">
-                Ver QR
-              </ion-button>
-              <ion-button size="small" fill="outline"
-                          *ngIf="m.qr_mesa"
                           (click)="generarQr(m)"
                           [disabled]="generandoQr()[m.id]">
                 {{ generandoQr()[m.id] ? 'Regenerando…' : 'Regenerar' }}
               </ion-button>
             </div>
+
           </ion-label>
         </ion-item>
       </ion-list>
@@ -136,6 +126,12 @@
           <div class="qr-preview">
             <img [src]="qrPreviewUrl()!" alt="QR de la mesa" />
           </div>
+
+          <!-- Acciones sobre el QR -->
+          <div class="qr-actions-modal">
+            <!-- <ion-button fill="outline" (click)="descargarQr()">Descargar</ion-button> -->
+            <ion-button (click)="compartirQr()">Compartir</ion-button>
+          </div>
         }
 
         <div class="saosa-actions">
@@ -144,6 +140,7 @@
       </div>
     </div>
   }
+
 
   <!-- Spinner overlay general -->
   <saosa-spinner
