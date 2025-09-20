@@ -1,59 +1,185 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { IonNote, IonContent, IonItem, IonInput, IonTextarea, IonButton, IonLabel } from '@ionic/angular/standalone';
-import { ToastController, LoadingController } from '@ionic/angular';
-import { ProductoService } from 'src/app/servicios/producto-service';
-import { FotoService } from 'src/app/servicios/foto-service';
-import { NavbarComponent } from '../../navbar/navbar.component'; 
-import { FotoGaleriaService } from 'src/app/servicios/foto-galeria.service';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {IonGrid, IonRow, IonCol, IonIcon, IonContent, IonItem, IonInput, IonTextarea, IonButton, IonImg, IonTitle, IonToolbar, IonToast
+} from '@ionic/angular/standalone';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
+import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
+import { ProductoService } from 'src/app/servicios/producto-service';
+import { FotoService } from 'src/app/servicios/foto-service';
+import { FotoGaleriaService } from 'src/app/servicios/foto-galeria.service';
+import { NavbarComponent } from '../../navbar/navbar.component';
+
+type FormBebida = {
+  nombre: string;
+  descripcion: string;
+  tiempo_prep_min: number;
+  precio: number;
+};
 
 @Component({
   selector: 'app-alta-bebida',
   standalone: true,
   templateUrl: './alta-bebida.page.html',
   styleUrls: ['./alta-bebida.page.scss'],
-  imports: [IonLabel, 
-    CommonModule, ReactiveFormsModule,
-    IonNote, IonContent, IonItem, IonInput, IonTextarea, IonButton,
-    NavbarComponent
+  imports: [
+    IonTitle, CommonModule, ReactiveFormsModule, NavbarComponent,
+    IonContent, IonItem, IonInput, IonTextarea,  IonButton, IonImg,
+    IonToolbar, SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon, IonToast
   ],
 })
-export class AltaBebidaPage {
+export class AltaBebidaPage implements OnInit {
+
   private fb = inject(FormBuilder);
   private productoSrv = inject(ProductoService);
-  private fotosSrv = inject(FotoService);
-  private toast = inject(ToastController);
-  private loading = inject(LoadingController);
+  private fotoSrv = inject(FotoService);
   private galeriaSrv = inject(FotoGaleriaService);
 
+  miFormulario!: FormGroup;
+
+  error = signal<string>('');
+  isProcesando = signal(false);
+  submitted = false;
+  spinnerText = signal<string | null>(null);
+
+  
+  toastOpen = signal(false);
+  toastMsg = signal('');
+  toastColor = signal<'danger' | 'success' | 'warning' | 'medium'>('danger');
+  toastIcon = signal('alert-circle-outline');
+
+  
   fotos: File[] = [];
   previews: string[] = [];
 
-  form = this.fb.group({
-    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
-    descripcion: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(300)]],
-    tiempo_prep_min: [5, [Validators.required, Validators.min(1), Validators.max(300)]],
-    precio: [0, [Validators.required, Validators.min(1)]],
-  });
+  ngOnInit(): void {
+    this.miFormulario = this.fb.group({
+      nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(60)]],
+      descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
+      tiempo_prep_min: [5, [Validators.required, Validators.min(5), Validators.max(150)]],
+      precio: [300, [Validators.required, Validators.min(300)]],
+    });
+  }
 
-  get f() { return this.form.controls; }
+  
+  isInvalid(ctrl: keyof FormBebida) {
+    const c = this.miFormulario.get(ctrl as string);
+    return !!c && c.invalid && (c.dirty || c.touched || this.submitted);
+  }
+  errorOf(ctrl: keyof FormBebida) {
+    return this.miFormulario.get(ctrl as string)?.errors || {};
+  }
 
+  private async showToast(
+    msg: string,
+    color: 'danger' | 'success' | 'warning' | 'medium' = 'danger',
+    icon: string = 'alert-circle-outline'
+  ) {
+    this.toastMsg.set(msg);
+    this.toastColor.set(color);
+    this.toastIcon.set(icon);
+    this.toastOpen.set(true);
+    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
+  }
+  private showError(msg: string) { this.showToast(msg, 'danger', 'alert-circle-outline'); }
+  private showOk(msg: string) { this.showToast(msg, 'success', 'checkmark-circle-outline'); }
+
+  
+
+  async guardar() {
+    this.submitted = true;
+    this.error.set('');
+    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
+
+
+    this.spinnerText.set('Guardando bebida…');
+    this.isProcesando.set(true);
+
+    try {
+      const { nombre, descripcion, tiempo_prep_min, precio } = this.miFormulario.value as FormBebida;
+      const nombreTrim = nombre.trim();
+
+      
+      // === Pre-chequeo de duplicado ===
+    const existe = await this.productoSrv.existeProducto(nombreTrim, 'bebida');
+    if (existe) {
+      this.showError('¡Ya existe esta bebida!');
+      return;
+    }
+
+
+      const payload = {
+        nombre: nombreTrim,
+        descripcion: descripcion.trim(),
+        tiempo_prep_min: +tiempo_prep_min,
+        precio: +precio,
+        tipo: 'bebida' as const
+      };
+
+      const idProd = await this.productoSrv.guardarProducto(payload);
+
+      // Subir fotos
+      for (let i = 0; i < this.fotos.length; i++) {
+        this.spinnerText.set(`Subiendo foto ${i + 1}/${this.fotos.length}…`);
+        const archivo = this.fotos[i];
+        const mime = (archivo.type || 'image/jpeg').toLowerCase();
+        const ext = mime.includes('png') ? 'png' : 'jpg';
+        const ruta = `bebida_${idProd}_${Date.now()}_${i + 1}.${ext}`;
+
+        const url = await this.productoSrv.subirFotoAStorage(archivo, ruta);
+        await this.productoSrv.guardarFotoBD({ id_producto: idProd, url, orden: i + 1 });
+      }
+
+      this.spinnerText.set('Finalizando…');
+      this.resetear();
+      this.showOk('Bebida creada correctamente.');
+    } catch (e: any) {
+      const msg = (e?.message || '').toLowerCase();
+      const status = e?.status ?? e?.code ?? e?.statusCode;
+      if (status === 409 || msg.includes('duplicate') || msg.includes('unique')) {
+        this.showError('¡Ya existe esta bebida!');
+      } else {
+        this.showError('Error inesperado guardando la bebida.');
+      }
+    } finally {
+      this.isProcesando.set(false);
+      this.spinnerText.set(null);
+    }
+  }
+
+  
   async tomarFotoCamara() {
-  if (this.fotos.length >= 3) return this.msg('Solo se permiten 3 fotos');
-  const file = await this.fotosSrv.tomarFoto();
-  this.fotos.push(file);
-  this.previews.push(URL.createObjectURL(file));
-}
+    if (this.fotos.length >= 3) { this.showToast('Solo se permiten 3 fotos', 'warning'); return; }
+    this.spinnerText.set('Abriendo cámara…');
+    this.isProcesando.set(true);
+    try {
+      const f = await this.fotoSrv.tomarFoto();
+      if (!f) { this.showError('No se pudo tomar la foto'); return; }
+      this.pushFoto(f);
+    } catch {
+      this.showError('Error accediendo a la cámara');
+    } finally {
+      this.isProcesando.set(false);
+      this.spinnerText.set(null);
+    }
+  }
 
-async tomarFotoGaleria() {
-  if (this.fotos.length >= 3) return this.msg('Solo se permiten 3 fotos');
-  const file = await this.galeriaSrv.tomarDeGaleria();
-  this.fotos.push(file);
-  this.previews.push(URL.createObjectURL(file));
-}
+  async tomarFotoGaleria() {
+    if (this.fotos.length >= 3) { this.showToast('Solo se permiten 3 fotos', 'warning'); return; }
+    this.spinnerText.set('Seleccionando imagen…');
+    this.isProcesando.set(true);
+    try {
+      const f = await this.galeriaSrv.tomarDeGaleria();
+      if (!f) { this.showError('No se pudo seleccionar la imagen'); return; }
+      this.pushFoto(f);
+    } catch {
+      this.showError('Error abriendo la galería');
+    } finally {
+      this.isProcesando.set(false);
+      this.spinnerText.set(null);
+    }
+  }
 
   quitarFoto(i: number) {
     try { URL.revokeObjectURL(this.previews[i]); } catch {}
@@ -61,61 +187,31 @@ async tomarFotoGaleria() {
     this.fotos.splice(i, 1);
   }
 
-  async guardar() {
-  if (this.form.invalid || this.fotos.length !== 3) {
-    await Haptics.impact({ style: ImpactStyle.Medium });
-    this.msg('Revisá los campos y agregá 3 fotos.');
-    return;
-  }
-
-  const tipo = 'plato'; // en AltaBebidaPage: 'bebida'
-  const nombre = this.form.value.nombre?.trim() ?? '';
-
-  if (await this.productoSrv.existeProducto(nombre, tipo)) {
-    this.msg(`Ya existe un ${tipo} con ese nombre en la carta.`);
-    return;
-  }
-
-  const loading = await this.loading.create({ message: 'Guardando...' });
-  await loading.present();
-  try {
-    const idProd = await this.productoSrv.guardarProducto({
-      nombre,
-      descripcion: this.form.value.descripcion?.trim() ?? '',
-      tiempo_prep_min: Number(this.form.value.tiempo_prep_min),
-      precio: Number(this.form.value.precio),
-      tipo,
-    });
-
-    // subir 3 fotos en orden 1..3
-    for (let i = 0; i < this.fotos.length; i++) {
-      const archivo = this.fotos[i];
-      const ruta = `${tipo}s/${idProd}_${Date.now()}_${i+1}.jpg`;
-      const url = await this.productoSrv.subirFotoAStorage(archivo, ruta);
-      await this.productoSrv.guardarFotoBD({ id_producto: idProd, url, orden: i + 1 });
+  private pushFoto(file: File) {
+    const allowed = ['image/jpeg','image/png'];
+    if (!allowed.includes((file.type || '').toLowerCase())) {
+      this.showError('Formato no soportado (solo JPG/PNG).');
+      return;
     }
-
-    this.msg(`${tipo.charAt(0).toUpperCase()+tipo.slice(1)} guardado con éxito`);
-    this.form.reset();
-    this.fotos = [];
-    this.previews.forEach(u => URL.revokeObjectURL(u));
-    this.previews = [];
-  } catch (e: any) {
-    await Haptics.impact({ style: ImpactStyle.Heavy });
-    this.msg(e.message ?? 'Error al guardar');
-  } finally {
-    loading.dismiss();
+    this.fotos.push(file);
+    this.previews.push(URL.createObjectURL(file));
   }
-}
 
-
-  ngOnDestroy() {
+  private resetear() {
+    this.miFormulario.reset({
+      nombre: '',
+      descripcion: '',
+      tiempo_prep_min: 5,
+      precio: 300
+    });
+    this.submitted = false;
+    this.fotos = [];
     for (const u of this.previews) { try { URL.revokeObjectURL(u); } catch {} }
     this.previews = [];
   }
 
-  private async msg(message: string) {
-    const t = await this.toast.create({ message, duration: 1800, position: 'top' });
-    t.present();
+  ngOnDestroy() {
+    for (const u of this.previews) { try { URL.revokeObjectURL(u); } catch {} }
+    this.previews = [];
   }
 }

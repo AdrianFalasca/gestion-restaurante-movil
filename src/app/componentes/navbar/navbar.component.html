@@ -3,13 +3,16 @@
     <ion-title>SaosaApp</ion-title>
 
     <ion-buttons slot="start">
-      <ion-button color="light" routerLink="/home">Home</ion-button>
+      <ion-button color="light" routerLink="/home">
+        <img src="assets/imgs/logo_negro.png" class="logo" alt="Logo SaosaApp" />
+      <!-- Home -->
+      </ion-button>
     </ion-buttons>
 
     @if (auth.usuarioActual) {
     <ion-buttons slot="end">
-      <ion-button shape="round" fill="solid" color="danger" (click)="pedirConfirmacionCerrarSesion()">Cerrar
-        Sesión</ion-button>
+      <ion-button shape="round" fill="solid" color="danger" (click)="pedirConfirmacionCerrarSesion()">
+        Cerrar Sesión</ion-button>
     </ion-buttons>
     } @else {
     <ion-buttons slot="end">

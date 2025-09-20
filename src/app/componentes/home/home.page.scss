@@ -1,7 +1,8 @@
 /* 1) Container SIN posicionamiento absoluto */
 #container {
   text-align: center;
-  padding-top: calc(72px + env(safe-area-inset-top)); /* espacio desde la barra */
+  padding-top: calc(72px + env(safe-area-inset-top));
+  /* espacio desde la barra */
 }
 
 /* Tipografías, links */
@@ -9,29 +10,39 @@
   font-size: 20px;
   line-height: 26px;
 }
+
 #container p {
   font-size: 16px;
   line-height: 22px;
   color: #8c8c8c;
   margin: 0;
 }
+
 #container a {
   text-decoration: none;
 }
 
 /* 2) Logo en flujo normal, con aire arriba y abajo */
 .logo-container {
-  margin: 8px 0 28px; /* separa del texto */
+  margin: 8px 0px 200px;
+  /* separa del texto */
+  width: auto;
+  height: 200px;
 }
+
 .logo {
-  width: 240px;   /* agrandalo si querés */
+  width: 240px;
+  /* agrandalo si querés */
   max-width: 80%;
   height: auto;
 }
 
 /* 3) (Opcional) si querés el logo aún más arriba sin tocar el header: */
 @media (min-width: 0px) {
-  #container { padding-top: calc(56px + 8px + env(safe-area-inset-top)); } 
+  #container {
+    padding-top: calc(5px + env(safe-area-inset-top));
+  }
+
   /* 56px ≈ alto del toolbar, 8px de respiro */
 }
 
@@ -40,4 +51,15 @@
   margin: 12px 0 16px;
   font-size: 16px;
   opacity: 0.9;
+}
+
+.logo-perfil {
+  width: 200px;
+  height: auto;
+  border-radius: 50%;
+  /* lo hace circular */
+  object-fit: contain;
+  /* recorta bien la imagen */
+  border: 2px solid var(--ion-color-primary);
+  /* opcional, borde con color global */
 }

@@ -1,0 +1,63 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+  <!-- <ion-button (click)="probarSpinner()">Probar spinner</ion-button> -->
+  <ion-toolbar>
+    <ion-title>Gestion de Clientes.</ion-title>
+  </ion-toolbar>
+
+  <ion-list>
+    <ion-list-header>
+      <ion-label> Clientes filtrados:</ion-label>
+    </ion-list-header>
+
+    <ion-item>
+      <ion-button fill="outline" [color]="filtro==='all' ? 'primary' : 'medium'" (click)="setFiltro('all')">
+        ✳️ Todos
+      </ion-button>
+      <ion-button fill="outline" [color]="filtro==='approved' ? 'primary' : 'medium'" (click)="setFiltro('approved')">
+        ✅ Aprobados
+      </ion-button>
+      <ion-button fill="outline" [color]="filtro==='rejected' ? 'primary' : 'medium'" (click)="setFiltro('rejected')">
+        ❌ Desaprobados
+      </ion-button>
+    </ion-item>
+    @for (cliente of clientesFiltrados; track cliente.id) {
+    <ion-item (click)="verDetalle(cliente)">
+      <ion-avatar slot="start">
+        <img [src]="cliente.foto_url != null ? cliente.foto_url : fotoDefault" alt="Foto perfil" />
+      </ion-avatar>
+      <ion-label>
+        <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
+        <p>{{ cliente.aprobado ? 'Aprobado ✅' : 'Pendiente ❌' }}</p>
+      </ion-label>
+      @if (cliente.aprobado){
+      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'"
+        (click)="setAprobado(cliente, false)">
+        ❌ Desaprobar
+      </ion-button>
+      } @else {
+      <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'" (click)="setAprobado(cliente, true)">
+        ✅ Aprobar
+      </ion-button>
+      }
+
+
+      <!-- <ion-toggle slot="end" [(ngModel)]="cliente.aprobado" (ionChange)="onToggleChange(cliente, $event)"></ion-toggle> -->
+    </ion-item>
+    } @empty {
+    <ion-item>
+      <ion-label>No hay clientes...</ion-label>
+    </ion-item>
+    }
+  </ion-list>
+
+  <!-- Overlay del spinner -->
+  @if (isProcesando()) {
+  <div class="saosa-loading-overlay" aria-live="polite">
+    <div class="spinner-wrap">
+      <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+    </div>
+  </div>
+  }
+</ion-content>

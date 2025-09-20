@@ -13,6 +13,7 @@ import { Usuario } from 'src/app/interfaces/interfaces';
 import { Rol } from 'src/app/enums/enums';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { AccesoRapido } from 'src/app/config/accesos-rapidos';
+import { IonicModule } from "@ionic/angular";
 
 @Component({
   selector: 'app-login',
@@ -21,13 +22,12 @@ import { AccesoRapido } from 'src/app/config/accesos-rapidos';
   standalone: true,
   imports: [
     // Ionic
-    IonContent, IonToolbar, IonTitle, IonItem, IonLabel, IonNote,
-    IonButton, IonInput, IonText, IonIcon, IonGrid, IonRow, IonCol,
+    
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
     NavbarComponent,
-  ],
+    IonicModule],
 })
 export class LoginPage implements OnInit {
   miFormulario!: FormGroup;
@@ -80,12 +80,14 @@ export class LoginPage implements OnInit {
       // await new Promise(r => setTimeout(r, 1500));
 
       const retorno = await this.usuario.traerUsuarioMail(mail);
-      console.log('usuario: ', retorno);
-
+      
       if (retorno.error == null && retorno.data.length > 0) {
         const usuarioEntrante = retorno.data[0] as Usuario;
+        console.log('----usuario: ', retorno);
 
         if (usuarioEntrante.rol === Rol.ClienteRegistrado) {
+          console.log("usuario: ", usuarioEntrante);
+          console.log("usuario aprobado: ", usuarioEntrante.aprobado);
           if (usuarioEntrante.aprobado) {
             const { data, error } = await this.auth.iniciarSesion(mail, contrasenia);
             console.log('data ', data, 'error ', error);
@@ -98,7 +100,7 @@ export class LoginPage implements OnInit {
               this.errorSignal.set(error ?? 'Error desconocido de autenticación');
             }
           } else {
-            this.errorSignal.set('Usuario no autorizado');
+            this.errorSignal.set('Necesita pedir aprobación para poder ingresar.');
           }
         } else {
           const { data, error } = await this.auth.iniciarSesion(mail, contrasenia);

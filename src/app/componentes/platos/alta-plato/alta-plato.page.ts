@@ -1,84 +1,170 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {
-  ReactiveFormsModule, FormBuilder, Validators,
-  FormGroup, FormControl
-} from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {IonGrid, IonRow, IonCol, IonIcon, IonContent, IonItem, IonInput, IonTextarea, IonButton, IonImg, IonTitle, IonToolbar, IonToast } from '@ionic/angular/standalone';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import {
-  IonContent, IonItem, IonInput, IonTextarea, IonButton, IonNote, IonLabel
-} from '@ionic/angular/standalone';
-import { ToastController } from '@ionic/angular';
+import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { FotoGaleriaService } from 'src/app/servicios/foto-galeria.service';
 import { NavbarComponent } from '../../navbar/navbar.component';
 
-type FormProducto = FormGroup<{
-  nombre: FormControl<string>;
-  descripcion: FormControl<string>;
-  tiempo_prep_min: FormControl<number>;
-  precio: FormControl<number>;
-}>;
-
-// ===== FLAGS DE PRUEBA =====
-const MODO_OFFLINE_TEST = false;  // <- poné false para usar Supabase real
-const TIMEOUT_OP = 9000;         // ms para cada op (insert/foto/bd)
-
-// Utils
-function withTimeout<T>(p: Promise<T>, ms: number, label = 'op'): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const id = setTimeout(() => reject(new Error(`${label} timeout (${ms}ms)`)), ms);
-    p.then(v => { clearTimeout(id); resolve(v); }, e => { clearTimeout(id); reject(e); });
-  });
-}
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+type FormPlato = {
+  nombre: string;
+  descripcion: string;
+  tiempo_prep_min: number;
+  precio: number;
+};
 
 @Component({
   selector: 'app-alta-plato',
   standalone: true,
   templateUrl: './alta-plato.page.html',
   styleUrls: ['./alta-plato.page.scss'],
-  imports: [
-    IonLabel, CommonModule, ReactiveFormsModule,
-    IonNote, IonContent, IonItem, IonInput, IonTextarea, IonButton,
-    NavbarComponent,
+  imports: [IonToast, IonTitle, 
+    CommonModule, ReactiveFormsModule, NavbarComponent,
+    IonContent, IonItem, IonInput, IonTextarea, IonToast, IonButton, IonImg, 
+    IonToolbar, SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon
   ],
 })
-export class AltaPlatoPage {
+export class AltaPlatoPage implements OnInit {
+
   private fb = inject(FormBuilder);
   private productoSrv = inject(ProductoService);
-  private fotosSrv = inject(FotoService);
+  private fotoSrv = inject(FotoService);
   private galeriaSrv = inject(FotoGaleriaService);
-  private toast = inject(ToastController);
 
+  miFormulario!: FormGroup;
+
+  
+  error = signal<string>('');
+  isProcesando = signal(false);
+  submitted = false;
+  spinnerText = signal<string | null>(null);
+
+  toastOpen = signal(false);
+  toastMsg = signal('');
+  toastColor = signal<'danger' | 'success' | 'warning' | 'medium'>('danger');
+  toastIcon = signal('alert-circle-outline');
+
+  // Fotos
   fotos: File[] = [];
   previews: string[] = [];
-  procesando = false;
 
-  form: FormProducto = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(60)]],
-    descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
-    tiempo_prep_min: [15, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(150)] }],
-    precio: [0,      { nonNullable: true, validators: [Validators.required, Validators.min(300)] }],
-  });
-
-  get f() { return this.form.controls; }
-
-  async tomarFotoCamara() {
-    if (this.fotos.length >= 3) return this.msg('Solo se permiten 3 fotos');
-    const file = await this.fotosSrv.tomarFoto();
-    this.fotos.push(file);
-    this.previews.push(URL.createObjectURL(file));
+  ngOnInit(): void {
+    this.miFormulario = this.fb.group({
+      nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(60)]],
+      descripcion: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
+      tiempo_prep_min: [15, [Validators.required, Validators.min(15), Validators.max(150)]],
+      precio: [300, [Validators.required, Validators.min(300)]],
+    });
   }
 
-  async tomarFotoGaleria() {
-    if (this.fotos.length >= 3) return this.msg('Solo se permiten 3 fotos');
-    const file = await this.galeriaSrv.tomarDeGaleria();
-    this.fotos.push(file);
-    this.previews.push(URL.createObjectURL(file));
+
+  isInvalid(ctrl: keyof FormPlato) {
+    const c = this.miFormulario.get(ctrl as string);
+    return !!c && c.invalid && (c.dirty || c.touched || this.submitted);
   }
+  errorOf(ctrl: keyof FormPlato) {
+    return this.miFormulario.get(ctrl as string)?.errors || {};
+  }
+
+  async guardar() {
+  this.submitted = true;
+  this.error.set('');
+  try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
+
+
+  this.spinnerText.set('Guardando plato…');
+  this.isProcesando.set(true);
+
+  try {
+    const { nombre, descripcion, tiempo_prep_min, precio } = this.miFormulario.value as FormPlato;
+    const nombreTrim = nombre.trim();
+
+    
+   // === Pre-chequeo de duplicado ===
+    const existe = await this.productoSrv.existeProducto(nombreTrim, 'plato');
+    if (existe) {
+      this.showError('¡Ya existe este plato!');
+      return;
+    }
+
+
+    const payload = {
+      nombre: nombreTrim,
+      descripcion: descripcion.trim(),
+      tiempo_prep_min: +tiempo_prep_min,
+      precio: +precio,
+      tipo: 'plato' as const
+    };
+
+    const idProd = await this.productoSrv.guardarProducto(payload);
+
+    for (let i = 0; i < this.fotos.length; i++) {
+      this.spinnerText.set(`Subiendo foto ${i + 1}/${this.fotos.length}…`);
+      const archivo = this.fotos[i];
+      const mime = (archivo.type || 'image/jpeg').toLowerCase();
+      const ext = mime.includes('png') ? 'png' : 'jpg';
+      const ruta = `plato_${idProd}_${Date.now()}_${i + 1}.${ext}`;
+
+      const url = await this.productoSrv.subirFotoAStorage(archivo, ruta);
+      await this.productoSrv.guardarFotoBD({ id_producto: idProd, url, orden: i + 1 });
+    }
+
+    this.spinnerText.set('Finalizando…');
+    this.resetear();
+    this.showOk('Plato creado correctamente.');
+  } catch (e: any) {
+   
+    const msg = (e?.message || '').toLowerCase();
+    const status = e?.status ?? e?.code ?? e?.statusCode;
+
+    if (status === 409 || msg.includes('duplicate') || msg.includes('unique')) {
+      this.showError('¡Ya existe este plato!');
+    } else {
+      this.showError('Error inesperado guardando el plato.');
+    }
+  } finally {
+    this.isProcesando.set(false);
+    this.spinnerText.set(null);
+  }
+}
+
+
+async tomarFotoCamara() {
+  if (this.fotos.length >= 3) { this.error.set('Solo se permiten 3 fotos'); return; }
+  this.spinnerText.set('Abriendo cámara…');
+  this.isProcesando.set(true);
+  try {
+    const f = await this.fotoSrv.tomarFoto();
+    if (!f) { this.error.set('No se pudo tomar la foto'); return; }
+    this.pushFoto(f);
+  } catch {
+    this.error.set('Error accediendo a la cámara');
+  } finally {
+    this.isProcesando.set(false);
+    this.spinnerText.set(null);
+  }
+}
+
+async tomarFotoGaleria() {
+  if (this.fotos.length >= 3) { this.error.set('Solo se permiten 3 fotos'); return; }
+  this.spinnerText.set('Seleccionando imagen…');
+  this.isProcesando.set(true);
+  try {
+    const f = await this.galeriaSrv.tomarDeGaleria();
+    if (!f) { this.error.set('No se pudo seleccionar la imagen'); return; }
+    this.pushFoto(f);
+  } catch {
+    this.error.set('Error abriendo la galería');
+  } finally {
+    this.isProcesando.set(false);
+    this.spinnerText.set(null);
+  }
+}
+
 
   quitarFoto(i: number) {
     try { URL.revokeObjectURL(this.previews[i]); } catch {}
@@ -86,103 +172,52 @@ export class AltaPlatoPage {
     this.fotos.splice(i, 1);
   }
 
-  async guardar() {
-    await Haptics.impact({ style: ImpactStyle.Medium });
-    this.msg('Paso 0: submit OK');
-
-    if (this.form.invalid) { this.msg('Formulario inválido'); return; }
-    if (this.fotos.length !== 3) { this.msg('Cargá exactamente 3 fotos'); return; }
-    if (this.procesando) return;
-
-    this.procesando = true;
-    // Watchdog para no quedar bloqueado
-    const wd = setTimeout(() => {
-      this.procesando = false;
-      this.msg('Watchdog: liberé el botón (demora excesiva)');
-    }, TIMEOUT_OP + 3000);
-
-    const { nombre, descripcion, tiempo_prep_min, precio } = this.form.getRawValue();
-    const tipo = 'plato';
-
-    try {
-      this.msg('Paso 1: Validaciones OK');
-
-      // ====== MODO OFFLINE (simula insert + fotos) ======
-      if (MODO_OFFLINE_TEST) {
-        this.msg('Paso 2: (OFFLINE) simulando insert…');
-        await sleep(600);
-        const idProd = Math.floor(Math.random()*100000);
-        this.msg(`Paso 3: (OFFLINE) producto id=${idProd}`);
-
-        for (let i = 0; i < this.fotos.length; i++) {
-          await sleep(400);
-          this.msg(`Paso 4.${i+1}: (OFFLINE) foto OK`);
-        }
-
-        this.msg('Paso 5: (OFFLINE) TODO OK 🎉');
-        this.resetear();
-        return;
-      }
-
-      // ====== FLUJO REAL con timeouts ======
-      this.msg('Paso 2: voy a insertar producto…');
-      const idProd = await withTimeout(
-        this.productoSrv.guardarProducto({
-          nombre: nombre.trim(),
-          descripcion: descripcion.trim(),
-          tiempo_prep_min: Number(tiempo_prep_min),
-          precio: Number(precio),
-          tipo,
-        }),
-        TIMEOUT_OP,
-        'insert producto'
-      );
-      this.msg(`Paso 3: producto id=${idProd}`);
-
-      for (let i = 0; i < this.fotos.length; i++) {
-        const archivo = this.fotos[i];
-        const mime = archivo.type || 'image/jpeg';
-        const ext = mime === 'image/png' ? 'png' : 'jpg';
-        const ruta = `${tipo}_${idProd}_${Date.now()}_${i + 1}.${ext}`;
-
-        const url = await withTimeout(
-          this.productoSrv.subirFotoAStorage(archivo, ruta),
-          TIMEOUT_OP,
-          `upload foto ${i+1}`
-        );
-        await withTimeout(
-          this.productoSrv.guardarFotoBD({ id_producto: idProd, url, orden: i + 1 }),
-          TIMEOUT_OP,
-          `insert foto ${i+1}`
-        );
-        this.msg(`Paso 4.${i+1}: foto OK`);
-      }
-
-      this.msg('Paso 5: TODO OK 🎉');
-      this.resetear();
-    } catch (e: any) {
-      await Haptics.impact({ style: ImpactStyle.Heavy });
-      this.msg('ERROR: ' + (e?.message ?? e));
-    } finally {
-      clearTimeout(wd);
-      this.procesando = false;
+  private pushFoto(file: File) {
+    const allowed = ['image/jpeg','image/png'];
+    if (!allowed.includes((file.type || '').toLowerCase())) {
+      this.error.set('Formato no soportado (solo JPG/PNG).');
+      return;
     }
+    this.fotos.push(file);
+    this.previews.push(URL.createObjectURL(file));
   }
 
   private resetear() {
-    this.form.reset();
+    this.miFormulario.reset({
+      nombre: '',
+      descripcion: '',
+      tiempo_prep_min: 15,
+      precio: 300
+    });
+    this.submitted = false;
     this.fotos = [];
-    this.previews.forEach(u => { try { URL.revokeObjectURL(u); } catch {} });
-    this.previews = [];
-  }
-
-  ngOnDestroy() {
     for (const u of this.previews) { try { URL.revokeObjectURL(u); } catch {} }
     this.previews = [];
   }
 
-  private async msg(message: string) {
-    const t = await this.toast.create({ message, duration: 1600, position: 'top' });
-    t.present();
+  private async showToast(
+    msg: string,
+    color: 'danger' | 'success' | 'warning' | 'medium' = 'danger',
+    icon: string = 'alert-circle-outline'
+  ) {
+    this.toastMsg.set(msg);
+    this.toastColor.set(color);
+    this.toastIcon.set(icon);
+    this.toastOpen.set(true);
+    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
+  }
+
+  private showError(msg: string) {
+    this.showToast(msg, 'danger', 'alert-circle-outline');
+  }
+
+  private showOk(msg: string) {
+    this.showToast(msg, 'success', 'checkmark-circle-outline');
+  }
+
+
+  ngOnDestroy() {
+    for (const u of this.previews) { try { URL.revokeObjectURL(u); } catch {} }
+    this.previews = [];
   }
 }

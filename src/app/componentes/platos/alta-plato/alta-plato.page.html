@@ -1,65 +1,131 @@
 <app-navbar></app-navbar>
 
-<ion-content class="ion-padding">
-  <form [formGroup]="form" (ngSubmit)="guardar()">
+<ion-content [fullscreen]="true">
+  <ion-toolbar class="ion-padding">
+    <ion-title size="large">Agregar Plato</ion-title>
+  </ion-toolbar>
+
+  <form [formGroup]="miFormulario" (ngSubmit)="guardar()">
 
     <ion-item>
-      <ion-label position="floating">Nombre del plato</ion-label>
-      <ion-input formControlName="nombre"></ion-input>
+      <ion-input
+        formControlName="nombre"
+        label="Nombre del plato"
+        fill="solid"
+        errorText="Obligatorio: 3 a 60 caracteres">
+      </ion-input>
     </ion-item>
-    @if (f.nombre.touched && f.nombre.invalid) {
-      <ion-note color="danger">Nombre obligatorio (mínimo 3 caracteres)</ion-note>
-    }
 
-    <ion-item class="ion-margin-top">
-      <ion-label position="floating">Descripción</ion-label>
-      <ion-textarea formControlName="descripcion" autoGrow="true"></ion-textarea>
+
+    <ion-item>
+      <ion-textarea
+        formControlName="descripcion"
+        label="Descripción"
+        fill="solid"
+        [autoGrow]="true"
+        errorText="Obligatoria: 10 a 500 caracteres">
+      </ion-textarea>
     </ion-item>
-    @if (f.descripcion.touched && f.descripcion.invalid) {
-      <ion-note color="danger">Descripción obligatoria (mínimo 10 caracteres)</ion-note>
-    }
 
-    <ion-item class="ion-margin-top">
-      <ion-label position="stacked">Tiempo de preparación (min)</ion-label>
-      <ion-input type="number" formControlName="tiempo_prep_min"></ion-input>
+
+    <ion-item>
+      <ion-input
+        type="number"
+        inputmode="numeric"
+        formControlName="tiempo_prep_min"
+        label="Tiempo de preparación"
+        fill="solid"
+        errorText="Debe estar entre 15 y 150 minutos">
+      </ion-input>
     </ion-item>
-    @if (f.tiempo_prep_min.touched && f.tiempo_prep_min.invalid) {
-      <ion-note color="danger">Entre 1 y 150 minutos</ion-note>
-    }
 
-    <ion-item class="ion-margin-top">
-      <ion-label position="stacked">Precio</ion-label>
-      <ion-input type="number" formControlName="precio"></ion-input>
+
+    <ion-item>
+      <ion-input
+        type="number"
+        inputmode="numeric"
+        formControlName="precio"
+        label="Precio ($)"
+        fill="solid"
+        errorText="Mínimo $300">
+      </ion-input>
     </ion-item>
-    @if (f.precio.touched && f.precio.invalid) {
-      <ion-note color="danger">Precio obligatorio y mayor que $300</ion-note>
-    }
 
-    <!-- Fotos -->
-    <div class="fotos ion-margin-top">
-      <div class="fila">
-        <ion-button size="small" (click)="tomarFotoCamara()" [disabled]="fotos.length>=3">📷 Cámara</ion-button>
-        <ion-button size="small" (click)="tomarFotoGaleria()" [disabled]="fotos.length>=3">🖼️ Galería</ion-button>
-        <span class="ion-margin-start">{{fotos.length}} / 3</span>
-      </div>
 
-      <div class="thumbs ion-margin-top">
-        <div class="thumb" *ngFor="let src of previews; index as i">
-          <img [src]="src" />
-          <button type="button" (click)="quitarFoto(i)">✖</button>
-        </div>
-      </div>
 
-      @if (fotos.length !== 3) {
-        <ion-note color="danger" class="ion-margin-top">Debés cargar exactamente 3 fotos</ion-note>
-      }
+<ion-grid class="btns-foto">
+  <ion-row class="ion-no-padding ion-align-items-stretch">
+    <ion-col size="6" class="ion-padding-end">
+      <ion-button
+        expand="block"
+        fill="solid"
+        class="btn-foto-match"
+        (click)="tomarFotoCamara()"
+        [disabled]="isProcesando() || fotos.length>=3">
+        📸 Foto
+      </ion-button>
+    </ion-col>
+
+    <ion-col size="6" class="ion-padding-start">
+      <ion-button
+        expand="block"
+        fill="solid"
+        class="btn-foto-match"
+        (click)="tomarFotoGaleria()"
+        [disabled]="isProcesando() || fotos.length>=3">
+        🖼️ galería
+      </ion-button>
+    </ion-col>
+  </ion-row>
+</ion-grid>
+
+
+@if (previews.length) {
+  <div class="fotos-grid">
+    <div class="foto-card" *ngFor="let p of previews; let i = index">
+      <ion-img [src]="p" alt="Foto {{ i + 1 }}"></ion-img>
+
+      <ion-button
+      class="btn-close"
+      fill="clear"
+      color="light"
+      size="small"
+      (click)="quitarFoto(i)"
+      aria-label="Quitar foto {{ i + 1 }}"> X
+    <ion-icon name="close"></ion-icon>
+    </ion-button>
     </div>
+  </div>
+}
 
-    <!-- IMPORTANTE: type="submit" + control de 'procesando' -->
-    <ion-button expand="block" class="ion-margin-top"
-                type="submit"
-                [disabled]="form.invalid || fotos.length !== 3 || procesando">
-      Guardar plato
+
+
+    <ion-button
+      expand="full"
+      type="submit"
+      class="ion-margin-top"
+      [disabled]="isProcesando() || miFormulario.invalid || fotos.length !== 3">
+      Guardar
     </ion-button>
   </form>
+
+  <saosa-spinner
+    [show]="isProcesando()"
+    [text]="spinnerText() ?? 'Procesando…'"
+    backdrop="dark"           
+    [size]="120"
+    [speedSec]="2.2"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+
+  <ion-toast
+    [isOpen]="toastOpen()"
+    [message]="toastMsg()"
+    [icon]="toastIcon()"
+    [color]="toastColor()"
+    duration="2400"
+    position="top"
+    (didDismiss)="toastOpen.set(false)">
+  </ion-toast>
+  
 </ion-content>

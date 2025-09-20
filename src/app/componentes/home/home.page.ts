@@ -11,7 +11,7 @@ import { EsperaService } from 'src/app/servicios/espera-service';
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink],
+  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink, RouterLink],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);
@@ -102,16 +102,5 @@ export class HomePage implements OnInit {
     this.lastScanText = null;
   }
 
-  // === Getters de rol para el template ===
-  get isCocinero(): boolean {
-    const rol = ((this.auth.usuarioActual?.rol ?? '') as string).toString().trim().toLowerCase();
-    return rol === 'cocinero';
-  }
 
-  get esBartender(): boolean {
-    return (this.auth.usuarioActual?.rol ?? '')
-      .toString()
-      .trim()
-      .toLowerCase() === 'bartender';
-  }
 }

@@ -1,0 +1,15 @@
+<ion-header>
+      <ion-toolbar>
+        <ion-title>Aprobación</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      <h2>¿Aprobar usuario {{ nombre }}?</h2>
+      <ion-button expand="block" color="success" (click)="cerrar(true)">
+        Aprobar
+      </ion-button>
+      <ion-button expand="block" fill="outline" color="medium" (click)="cerrar(false)">
+        Cancelar
+      </ion-button>
+    </ion-content>

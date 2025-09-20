@@ -25,7 +25,7 @@ addIcons({
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   standalone: true,
-  imports: [IonList, IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
+  imports: [IonList, IonImg, IonButton, IonNote, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption],
@@ -48,16 +48,16 @@ export class RegistroPage implements OnInit {
   fotoUrl: string | null = null;
   isProcesando = signal(false);
 
-
-
+  
   constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) {
   }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
-      nombre: ['', [Validators.required, Validators.minLength(3)]],
-      apellido: ['', [Validators.required, Validators.minLength(3)]],
-      documento: ['', [Validators.required, Validators.minLength(8)]],
+      // foto: ['', [Validators.required, Validators.minLength(3)]],
+      nombre: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
+      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]],
+      documento: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/) ]], // solo 8 dígitos exactos
       rol: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
@@ -260,6 +260,8 @@ export class RegistroPage implements OnInit {
         this.error.set('No se detectó un PDF417 válido');
         return;
       }
+      //para ver los datos de retorno de la lectura de QR DNI:
+      // this.error.set(`DNI data: ${data.nombre} ${data.apellido} ${data.raw}`);
       this.miFormulario.patchValue({
         documento: data.dni ?? '',
         nombre: data.nombre ?? '',

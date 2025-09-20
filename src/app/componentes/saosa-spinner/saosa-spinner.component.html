@@ -1,0 +1,23 @@
+<!-- Overlay centrado -->
+<div
+  class="loading-overlay"
+  *ngIf="show"
+  [class.dark]="backdrop === 'dark'"
+  [class.light]="backdrop === 'light'"
+  [class.none]="backdrop === 'none'"
+  role="status"
+  [attr.aria-busy]="ariaBusy"
+  aria-live="polite"
+>
+  <div class="spinner-wrap">
+    <img
+      class="spinner-logo"
+      [src]="logoSrc"
+      alt="Cargando…"
+      [style.width.px]="size"
+      [style.height.px]="size"
+      [style.animation-duration.s]="speedSec"
+    />
+    <div class="spinner-text" *ngIf="text">{{ text }}</div>
+  </div>
+</div>
