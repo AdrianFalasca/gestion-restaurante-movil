@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SAOSA_COLORS } from './constantes/colores';
-import { PushService } from './servicios/push-service'; // 👈 importa el servicio
+import { PushService } from './servicios/push-service'; // importar el servicio
 
 @Component({
   selector: 'app-root',
