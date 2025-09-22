@@ -34,6 +34,7 @@ usuarioService = inject(UsuarioService);
         // this.usuarioActual = session.user;
           console.log("inicio sesion! (constructor)");
         this.usuarioService.cargarUsuarioMail(session.user.email!).then(({data, error}) => {
+          console.log("cargarUsuarioMail");
           if (data && !error) {
             this.usuarioActual = (data![0]) as Usuario;
           }
@@ -45,9 +46,10 @@ usuarioService = inject(UsuarioService);
 
   //crear cuenta
   async crearCuenta(correo: string, contraseña: string) {
-    const { data, error } = await this.supabaseService.supabase.auth.signUp({
+    const { data, error } = await this.supabaseService.supabase.auth.admin.createUser({
       email: correo,
-      password: contraseña
+      password: contraseña,
+      email_confirm: true, // si querés saltear confirmación de correo
     });
     console.log("aunth, crear cuenta:", data, "error :", error, "status:  ", error?.status);
     return { data, error };

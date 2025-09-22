@@ -1,0 +1,13 @@
+<div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
+  <div class="saosa-modal">
+    <h2 id="dlg-title"> {{ titulo() }}</h2>
+
+    <p>{{ mensaje() }}</p>
+
+    <div class="saosa-actions">
+      <!-- <ion-button class="btn-cancel" fill="outline"> cancelar </ion-button> -->
+      <ion-button class="btn-confirm" (click)="onCerrar()">{{ botonAceptar() }}</ion-button>
+    </div>
+  </div>
+</div>
+

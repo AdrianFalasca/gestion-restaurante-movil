@@ -32,8 +32,8 @@
         <p>{{ cliente.aprobado ? 'Aprobado ✅' : 'Pendiente ❌' }}</p>
       </ion-label>
       @if (cliente.aprobado){
-      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'"
-        (click)="setAprobado(cliente, false)">
+      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" 
+      (click)="setAprobado(cliente, false)">
         ❌ Desaprobar
       </ion-button>
       } @else {

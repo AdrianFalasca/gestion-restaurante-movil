@@ -1,3 +1,10 @@
+:host {
+  --saosa-brown: #8b5e34;
+  --saosa-brown-700: #6f4522;
+  --saosa-black: #0f0f0f;
+  --saosa-text-on-dark: #f5f5f5;
+}
+
 /* 1) Container SIN posicionamiento absoluto */
 #container {
   text-align: center;
@@ -55,11 +62,16 @@
 
 .logo-perfil {
   width: 200px;
-  height: auto;
+  height: 200px;
   border-radius: 50%;
   /* lo hace circular */
-  object-fit: contain;
+  object-fit: cover;
   /* recorta bien la imagen */
   border: 2px solid var(--ion-color-primary);
   /* opcional, borde con color global */
+}
+
+.texto-boton {
+font-size: larger;
+color: var(--saosa-black);
 }

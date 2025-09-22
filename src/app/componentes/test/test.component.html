@@ -1,3 +1,36 @@
-<p>
-  Lorem ipsum dolor, sit amet consectetur adipisicing elit. Ipsa repellat mollitia adipisci modi quam temporibus dolorem deserunt accusamus eaque dolores qui alias, molestiae perspiciatis sunt iure praesentium labore unde consectetur!
-</p>
+<app-navbar></app-navbar>
+
+<ion-content>
+
+  <div class="ion-padding">
+    <ion-button (click)="abrirModalOk('Listo', 'Esto es un modal...')" expand="block"> Modal ok
+    </ion-button>
+
+    <!------------------------ Muestra modal ok ------------------------>
+    @if (mostrarModalOk) {
+    <app-ok-modal titulo="Mensaje" mensaje="Esto es un modal de aviso." botonAceptar="Aceptar asd"
+      (cerrar)="cerrarModalOk()" />
+    }
+
+    <ion-button (click)="abrirModalConfirm('Confirmacion', 'Esto es un modal de confirmacion.')"
+      expand="block"> Modal Confirmacion</ion-button>
+
+    <!------------------------ Muestra modal confirmacion ------------------------>
+    @if (mostrarModalConfirm) {
+    <app-confirmacion-modal titulo="Confirmar" mensaje="Esto es un modal de confirmación."
+      botonAceptar="Aceptar" botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+    }
+  </div>
+
+  <div class="ion-padding">
+    <ion-button (click)="mostrarToast('Guardado con éxito', 'success')" expand="block">Toast éxito</ion-button>
+    <ion-button (click)="mostrarToast('Hubo un error', 'danger')" expand="block">Toast error</ion-button>
+    <ion-button (click)="mostrarToast('Info', 'info')" expand="block">Toast info</ion-button>
+    
+    <!------------------------ Muestra toasts ------------------------>
+    @for (t of toasts; track t.id) {
+      <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+    }
+  </div>
+
+</ion-content>

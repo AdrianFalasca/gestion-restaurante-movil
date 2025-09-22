@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonLabel, IonNote, IonButton, IonImg, IonList, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonNote, IonButton, IonImg, IonList, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { Rol } from 'src/app/enums/enums';
 import { Usuario } from 'src/app/interfaces/interfaces';
@@ -25,7 +25,7 @@ addIcons({
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   standalone: true,
-  imports: [IonList, IonImg, IonButton, IonNote, IonLabel, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
+  imports: [IonList, IonImg, IonButton, IonNote, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
     IonInput,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption],
@@ -47,7 +47,6 @@ export class RegistroPage implements OnInit {
   foto: File | null = null;
   fotoUrl: string | null = null;
   isProcesando = signal(false);
-
   
   constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) {
   }
@@ -56,12 +55,14 @@ export class RegistroPage implements OnInit {
     this.miFormulario = this.fb.group({
       // foto: ['', [Validators.required, Validators.minLength(3)]],
       nombre: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
-      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]],
+      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
       documento: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/) ]], // solo 8 dígitos exactos
       rol: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
     });
+
+    this.error.set("");
 
     // Escuchar cambios en el select de rol
     this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
@@ -174,7 +175,7 @@ export class RegistroPage implements OnInit {
       }
 
       this.miFormulario.reset();
-      this.router.navigate(['/login']);
+      this.router.navigate(['/home']);
     } else {
       this.hayError = true;
       switch (respuesta.error.status) {
@@ -275,8 +276,4 @@ export class RegistroPage implements OnInit {
       this.isProcesando.set(false);
     }
   }
-
-
-
-
 }

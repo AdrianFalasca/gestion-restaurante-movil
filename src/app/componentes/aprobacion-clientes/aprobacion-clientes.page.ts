@@ -35,21 +35,35 @@ export class AprobacionClientesPage implements OnInit {
   constructor() { }
 
   ngOnInit() {
-    this.traerClientesNoAprobados();
+    this.traerClientes();
   }
 
-  setAprobado(cliente: any, valor: boolean) {
-  cliente.aprobado = valor;
-  this.onToggleChange(cliente, valor); // tu función de actualización
-}
+  setAprobado(clienteSeleccionado: Usuario, valor: boolean) {
+    this.abrirModalConfirm(`${valor ? "Aprobar" : "Desaprobar"}`, `¿Desea ${valor ? "Aprobar" : "Desaprobar"} al cliente ${clienteSeleccionado.nombre + " " + clienteSeleccionado.apellido} ?`)
+    this.proximoEstado = valor;
+    // clienteSeleccionado.aprobado = valor;
+    this.cliente = {...clienteSeleccionado};
+    this.cliente.aprobado = this.proximoEstado;
+    this.clienteEnMemoria = clienteSeleccionado;
+  }
 
-  onToggleChange(cliente: any, valor: boolean) {
+  cambiarEsatdoAprobacion(cliente: any, valor: boolean) {
     cliente.aprobado = valor;
     console.log(`Cliente ${cliente.nombre} aprobado:`, cliente.aprobado);
     this.isProcesando.set(true);
     try {
       this.us.modificarUsuario(cliente).then(({ data, error, count, status, statusText }) => {
-        setTimeout(() => this.isProcesando.set(false), 500);
+        console.log("data: ", data, error, count, status, statusText);
+
+        setTimeout(() => {
+          if (error == null) {
+            this.clienteEnMemoria!.aprobado = valor;
+            this.mostrarToast(`Se ${valor ? "aprobó" : "desaprobó"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'success');
+          } else {
+            this.mostrarToast(`Error, no se pudo ${valor ? "aprobar" : "desaprobar"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'danger');
+          }
+          this.isProcesando.set(false);
+        }, 500);
       })
     } finally {
       console.log(`Cliente ${cliente.nombre} aprobado:`, cliente.aprobado);
@@ -57,10 +71,10 @@ export class AprobacionClientesPage implements OnInit {
   }
 
   verDetalle(cliente: Usuario) {
-    console.log('Cliente seleccionado:', cliente);
+    // console.log('Cliente seleccionado:', cliente);
   }
 
-  traerClientesNoAprobados() {
+  traerClientes() {
     this.us.traerClientes().then(({ data, error }) => {
       if (data?.length! > 0) {
         this.clientes = data as Usuario[];
@@ -95,15 +109,34 @@ export class AprobacionClientesPage implements OnInit {
     setTimeout(() => this.isProcesando.set(false), 1500);
   }
 
+  // MODAL CONFIRMACION
+  abrirModalConfirm(titulo: string, mensaje: string) {
+    this.miTituloModal = titulo;
+    this.miMensajeModal = mensaje;
+    this.mostrarModalConfirm = true;
+  }
+
+  cerrarModalConfirm(respuesta: boolean) {
+    if (respuesta) {
+      this.cambiarEsatdoAprobacion(this.cliente, this.proximoEstado); // tu función de actualización
+      // this.mostrarToast('modal confirmado', 'success');
+    } else {
+      this.mostrarToast('accion cancelada', 'info');
+    }
+    this.mostrarModalConfirm = false;
+  }
+
+  // TOAST
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 5000 });
+
+    // limpiar cuando desaparezca
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
 
 }
-// 10 varillas 3/8
-// 100 tuerca
-// 100 areandelas
-// 10 cinta cinta sin pegamento
-// 10 con pegamento
-
-
-
 
 
