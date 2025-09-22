@@ -7,51 +7,6 @@
 //   padding: 0 16px;
 // }
 
-/* Título "Acceso rápido" */
-.acceso-rapido-title {
-  display: block;
-  font-weight: 600;
-  opacity: .9;
-  text-align: center;
-  margin-top: 16px;
-}
-
-/* Botones redondos */
-.btn-circle-wrap {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: .4rem;
-  text-align: center;
-  cursor: pointer;
-}
-
-.btn-circle {
-  --border-radius: 50%;
-  --size: 45px;
-  width: var(--size);
-  height: var(--size);
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-circle ion-icon {
-  font-size: 28px;
-}
-
-.btn-circle:focus-visible {
-  outline: 2px solid var(--ion-color-primary);
-  outline-offset: 2px;
-}
-
-.btn-caption {
-  font-size: .85rem;
-  line-height: 1.1;
-  max-width: 8rem;
-  opacity: .95;
-}
 
 /* Overlay de carga */
 .loading-overlay {
@@ -109,3 +64,109 @@
     opacity: 1;
   }
 }
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////
+
+
+/* ===== Fondo de login ===== */
+.bg-login {
+  --background:
+    linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.75)),
+    url('../../../assets/imgs/fondo.jpg') center center / cover no-repeat;
+}
+
+/* ===== Botón “Accesos rápidos” centrado ===== */
+.centered { 
+    display: flex;
+    justify-content: center;
+    margin-top: 10px; 
+  }
+
+.quick-access-basic {
+  --background: transparent;
+  --border-radius: 9999px;
+  color: #fff;
+  border: 1.5px solid rgba(255,255,255,.75);
+  height: 44px;
+  padding: 0 18px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  box-shadow: none;
+}
+.quick-access-basic:hover  { 
+  background: rgba(255,255,255,.06);
+ }
+.quick-access-basic:active { 
+  background: rgba(255,255,255,.10);
+ }
+
+/* ===== Modal de perfiles (overlay) ===== */
+ion-modal.modal-perfiles { 
+  --backdrop-opacity: .5; 
+}
+
+ion-modal.modal-perfiles::part(content) {
+  width: min(90vw, 420px);
+  background: rgba(10,10,12,.88);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 18px 14px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
+  margin-top: 20vh;
+  margin-bottom: 2vh;
+  max-height: calc(100vh - 14vh);
+}
+
+/* ===== Contenido del modal ===== */
+.modal-wrap { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 12px; 
+}
+
+.modal-title {
+  color: #fff;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: .3px;
+  margin: 4px 0 6px;
+}
+
+/* Lista de perfiles */
+.perfiles-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.perfil-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px;
+  color: #e9eaee;
+  font-weight: 600;
+  letter-spacing: .2px;
+  cursor: pointer;
+  text-align: center;
+}
+.perfil-btn:hover  { 
+  background: rgba(255,255,255,.10); 
+}
+.perfil-btn:active { 
+  background: rgba(255,255,255,.14); 
+}
+
+.perfil-btn .nombre {
+  color: var(--ion-color-warning);
+  font-weight: 800;
+}
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////

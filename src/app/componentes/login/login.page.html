@@ -1,6 +1,6 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="bg-login">
   <!-- Título comprimido al hacer scroll -->
   <ion-toolbar class="ion-padding">
     <ion-title size="large">Login</ion-title>
@@ -43,24 +43,34 @@
   <ion-note class="ion-padding" color="danger" class="ion-margin-top">{{ errorSignal() }}</ion-note>
   }
 
-  <!-- Acceso rápido -->
-  <ion-text class="ion-margin-top acceso-rapido-title">
-    Acceso rápido por perfil
-  </ion-text>
 
-  <ion-grid class="ion-no-padding" [style.pointer-events]="isLoading() ? 'none' : 'auto'">
-    <ion-row class="ion-margin-top">
-      <ion-col size="6" size-sm="4" size-md="3" size-lg="2" *ngFor="let a of accesosRapidos()">
-        <div class="btn-circle-wrap" (click)="ingresarRapido(a)" tabindex="0" role="button"
-          [attr.aria-label]="'Acceso rápido: ' + a.label">
-          <ion-button class="btn-circle" fill="outline">
-            <ion-icon name="person-outline"></ion-icon>
-          </ion-button>
-          <div class="btn-caption">{{ a.label }}</div>
-        </div>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+<!-- Accesos rápidos centrado -->
+<div class="centered">
+  <ion-button class="quick-access-basic" type="button"
+              (click)="abrirAccesosRapidos()">
+    Accesos rápidos
+  </ion-button>
+</div>
+
+<!-- MODAL de perfiles -->
+<ion-modal [isOpen]="modalAccesos()"
+           (didDismiss)="modalAccesos.set(false)"
+           cssClass="modal-perfiles"
+           backdropDismiss="true">
+  <ng-template>
+    <div class="modal-wrap">
+      <h2 class="modal-title">Elegí un perfil</h2>
+      <div class="perfiles-wrap">
+        @for (a of accesosRapidos(); track a.label) {
+          <button type="button" class="perfil-btn" (click)="seleccionarPerfil(a)">
+            <span class="nombre">{{ a.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
 
 
   <!-- Spinner centrado con overlay -->
