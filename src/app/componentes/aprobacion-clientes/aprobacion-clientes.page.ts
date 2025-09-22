@@ -90,7 +90,7 @@ export class AprobacionClientesPage implements OnInit {
 
   setFiltro(valor: string) {
     this.filtro = valor;
-    this.onFiltroChange(valor); // llama a tu función de filtrado
+    // this.onFiltroChange(valor); // llama a tu función de filtrado
   }
 
   get clientesFiltrados() {

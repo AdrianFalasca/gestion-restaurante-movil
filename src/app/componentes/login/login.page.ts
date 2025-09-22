@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonNote,IonModal,
+  IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonNote,
   IonButton, IonInput, IonText, IonIcon, IonSpinner, IonGrid, IonRow, IonCol
 } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
@@ -23,7 +23,7 @@ import { IonicModule } from "@ionic/angular";
   standalone: true,
   imports: [
     // Ionic
-    IonModal,
+
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
