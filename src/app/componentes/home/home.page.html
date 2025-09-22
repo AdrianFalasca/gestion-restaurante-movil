@@ -87,13 +87,32 @@
         Aprobar Clientes
       </ion-button>
       }
+
+      <!--usuarios cocinero y bartender-->
+      @else if (auth.usuarioActual!.rol == "cocinero") {
+        <ion-button color="success" [routerLink]="['/platos/alta']" class="ion-margin-top" >
+        🍽️ Agregar plato
+        </ion-button>
+      }
+      @else if (auth.usuarioActual!.rol == 'bartender') {
+        <ion-button color="success" [routerLink]="['/bebidas/alta']" class="ion-margin-top" >
+        🍹Agregar bebida
+        </ion-button>
+      }
     </div>
-    } @else {
+    }
+       <!--Fin usuarios cocinero y bartender -->
+
+    
+    
+    
+    @else {
     <!-- Logo -->
     <div class="logo-container">
       <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" />
     </div>
     <strong>Bienvenido a saosaApp.</strong>
+
     }
   </div>
 </ion-content>

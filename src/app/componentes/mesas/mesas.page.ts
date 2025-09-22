@@ -97,7 +97,7 @@ export class MesasPage {
     if (!okMime || !okSize) {
       this.fotoFile = undefined;
       this.fotoPreview = undefined;
-      this.swalError('La foto debe ser JPG/PNG/WEBP y pesar hasta 2MB.');
+      this.swalError('La foto debe ser JPG/PNG/WEBP y pesar hasta 5MB.');
       input.value = '';
       return;
     }
@@ -131,28 +131,51 @@ export class MesasPage {
     }
 
     this.isEnviando.set(true);
+    let mesaIdCreada: number | null = null;
+
     try {
       const { numero_de_mesa, capacidad, tipo } = this.form.value;
-      await this.mesasSvc.crearMesaConFoto({
+
+      // 1) Crear mesa (devuelve id)
+      mesaIdCreada = await this.mesasSvc.crearMesaConFoto({
         numero_de_mesa: Number(numero_de_mesa),
         capacidad: Number(capacidad),
         tipo: tipo as TipoMesa,
         foto: this.fotoFile!,
       });
 
+      // 2) Buscar la mesa recién creada
+      const creada = await this.mesasSvc.getMesaById(mesaIdCreada);
+      if (!creada) throw new Error('No se pudo recuperar la mesa recién creada.');
+
+      // 3) Generar QR inmediatamente (si falla, vamos al catch y hacemos rollback)
+      const qrUrl = await this.mesasSvc.generarQrParaMesa(creada);
+
+      // 4) Reset de UI
       this.form.reset({ tipo: 'standard' });
       this.fotoFile = undefined;
       this.fotoPreview = undefined;
 
-      this.abrirOk('Mesa creada correctamente.');
+      // 5) OK con preview del QR
+      this.okMsg.set(`Mesa ${creada.numero_de_mesa} creada y QR generado.`);
+      this.selectedMesa.set({ ...creada, qr_mesa: qrUrl });
+      this.qrPreviewUrl.set(qrUrl);
+      this.mostrarOk.set(true);
+
+      // 6) Refrescar listado si está visible
       if (this.mostrandoLista()) await this.refrescarLista();
     } catch (e: any) {
+      // ROLLBACK si ya existe la mesa pero falló algo (típicamente el QR)
+      if (mesaIdCreada) {
+        try { await this.mesasSvc.eliminarMesa(mesaIdCreada); } catch {}
+      }
       console.error(e);
-      this.swalError(e?.message || 'No se pudo crear la mesa.');
+      this.swalError(e?.message || 'No se pudo crear la mesa con su QR.');
     } finally {
       this.isEnviando.set(false);
     }
   }
+
 
   // ========= LISTADO =========
   async toggleLista() {

@@ -22,12 +22,29 @@ export const routes: Routes = [
     path: 'registro',
     loadComponent: () =>
       import('./componentes/registro/registro.page').then(m => m.RegistroPage),
+
     // canActivate: [duenioSupervidorGuard]
   },
   {
     path: 'encuestas',
     loadComponent: () => import('./componentes/encuestas/encuestas.page').then(m => m.EncuestasPage)
+    //falta Guard
   },
+
+  {
+    path: 'platos/alta',
+    loadComponent: () =>
+      import('./componentes/platos/alta-plato/alta-plato.page').then(m => m.AltaPlatoPage),
+    //falta Guard
+  },
+
+  {
+    path: 'bebidas/alta',
+    loadComponent: () =>
+      import('./componentes/bebidas/alta-bebidas/alta-bebida.page').then(m => m.AltaBebidaPage),
+  },
+
+
   {
     path: 'mesas',
     loadComponent: () => import('./componentes/mesas/mesas.page').then(m => m.MesasPage)
@@ -40,5 +57,6 @@ export const routes: Routes = [
     path: 'test',
     loadComponent: () => import('./componentes/test/test.component').then(m => m.TestComponent)
   },
+
 
 ];

@@ -19,15 +19,17 @@ export class HomePage implements OnInit {
   private espera = inject(EsperaService);
   private toast = inject(ToastController);
 
+  // Estado de UI (signals)
   isScanning = signal(false);
-  isJoining  = signal(false);   // 👈 spinner/lock para "Entrar a la fila"
-  scanned    = signal(false);   // 👈 QR válido leído (pero aún no en fila)
-  enFila     = signal(false);   // 👈 ya anotado en la lista
+  isJoining  = signal(false);   // spinner/lock para "Entrar a la fila"
+  scanned    = signal(false);   // QR válido leído (pero aún no en fila)
+  enFila     = signal(false);   // ya anotado en la lista
   private lastScanText: string | null = null;
 
   constructor(private router: Router) {}
   ngOnInit() {}
 
+  // === Flujo de QR / Lista de espera ===
   async escanearListaEspera() {
     if (this.isScanning()) return;
     this.isScanning.set(true);
@@ -94,10 +96,11 @@ export class HomePage implements OnInit {
     this.router.navigateByUrl('/encuestas');
   }
 
-
   // (Opcional) Si querés permitir reintentar escaneo
   resetEscaneo() {
     this.scanned.set(false);
     this.lastScanText = null;
   }
+
+
 }

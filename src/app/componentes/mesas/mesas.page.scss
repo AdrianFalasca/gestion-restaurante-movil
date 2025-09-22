@@ -113,3 +113,43 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   .saosa-actions .btn-confirm:hover { filter: brightness(.95); }
 }
 
+
+.preview-wrap {
+  width: 120px;     
+  height: 120px;  
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 8px auto;  /* centrado */
+  background: rgba(0,0,0,.06);
+}
+
+.preview-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+//////////////////////////
+
+
+/* Botón interno (Chrome/Edge/Safari) */
+.botonFoto::-webkit-file-upload-button {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-medium); /* 👈 gris */
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Botón interno (Firefox) */
+.botonFoto::file-selector-button {
+  background: var(--ion-color-primary);
+  color: #000000;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
