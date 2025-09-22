@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonNote,
+  IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonNote,IonModal,
   IonButton, IonInput, IonText, IonIcon, IonSpinner, IonGrid, IonRow, IonCol
 } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
@@ -15,6 +15,7 @@ import { NavbarComponent } from '../navbar/navbar.component';
 import { AccesoRapido } from 'src/app/config/accesos-rapidos';
 import { IonicModule } from "@ionic/angular";
 
+
 @Component({
   selector: 'app-login',
   templateUrl: './login.page.html',
@@ -22,7 +23,7 @@ import { IonicModule } from "@ionic/angular";
   standalone: true,
   imports: [
     // Ionic
-    
+    IonModal,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
@@ -42,6 +43,7 @@ export class LoginPage implements OnInit {
 
   // Accesos rápidos
   accesosRapidos = signal<AccesoRapido[]>([]);
+  modalAccesos = signal(false);   
 
   constructor(private fb: FormBuilder, private router: Router) {}
 
@@ -142,23 +144,24 @@ export class LoginPage implements OnInit {
     }
   }
 
-  // Acceso rápido
-  async ingresarRapido(a: AccesoRapido) {
-    if (this.isLoading()) return;
-
-    this.isLoading.set(true);
-    try {
-      const { error } = await this.auth.loginRapido(a);
-      if (!error) {
+    ///////////// Acceso rápido////////////////////
+    ingresarRapido(a: AccesoRapido) {
+      if (!a) return;
+      try {
+        this.miFormulario.patchValue({
+          email: a.email ?? '',
+          contrasenia: a.password ?? ''
+        });
         this.errorSignal.set(null);
-        this.router.navigate(['home']);
-      } else {
-        this.errorSignal.set(error);
-      }
-    } catch (e: any) {
-      this.errorSignal.set(e?.message ?? 'Error inesperado');
-    } finally {
-      this.isLoading.set(false);
+      } catch {}
     }
-  }
+
+
+    abrirAccesosRapidos() {
+        this.modalAccesos.set(true);
+      }
+      seleccionarPerfil(a: AccesoRapido) {
+        this.ingresarRapido(a);       
+        this.modalAccesos.set(false); 
+    }
 }
