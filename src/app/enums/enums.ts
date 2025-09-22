@@ -9,6 +9,9 @@ export enum Rol {
     ClienteAnonimo = "cliente_anonimo",
 }
 
+// domingo minuscula ?
+// domingo minuscula ?
+
 export enum DiaSemana {
     domingo = "domingo",
     Lunes = "lunes",
@@ -18,3 +21,16 @@ export enum DiaSemana {
     Viernes = "viernes",
     Sabado = "sabado"
 }
+
+
+/** (Opcional) Lista de roles utiles para selects / checks rápidos */
+export const ROLES_ALL: Rol[] = [
+  Rol.Duenio,
+  Rol.Supervisor,
+  Rol.Maitre,
+  Rol.Mozo,
+  Rol.Cocinero,
+  Rol.Bartender,
+  Rol.ClienteRegistrado,
+  Rol.ClienteAnonimo,
+];

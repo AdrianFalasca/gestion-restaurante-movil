@@ -3,3 +3,9 @@ ionic build
 npx cap sync android
 
 npx cap open android
+
+
+// Para que quede instalada en el celu, sin Live Reload del Androir studio.
+ionic build
+npx cap sync android
+ionic capacitor run android --no-open --device
