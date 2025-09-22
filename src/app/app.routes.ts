@@ -26,16 +26,19 @@ export const routes: Routes = [
   },
   {
     path: 'encuestas',
-    loadComponent: () => import('./componentes/encuestas/encuestas.page').then( m => m.EncuestasPage)
+    loadComponent: () => import('./componentes/encuestas/encuestas.page').then(m => m.EncuestasPage)
   },
   {
     path: 'mesas',
-    loadComponent: () => import('./componentes/mesas/mesas.page').then( m => m.MesasPage)
+    loadComponent: () => import('./componentes/mesas/mesas.page').then(m => m.MesasPage)
   },
   {
     path: 'aprobacion-clientes',
-    loadComponent: () => import('./componentes/aprobacion-clientes/aprobacion-clientes.page').then( m => m.AprobacionClientesPage)
-  }
-
+    loadComponent: () => import('./componentes/aprobacion-clientes/aprobacion-clientes.page').then(m => m.AprobacionClientesPage)
+  },
+  {
+    path: 'test',
+    loadComponent: () => import('./componentes/test/test.component').then(m => m.TestComponent)
+  },
 
 ];

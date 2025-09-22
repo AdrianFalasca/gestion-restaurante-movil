@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 import { Usuario } from '../interfaces/interfaces';
+import { Rol } from '../enums/enums';
 
 @Injectable({
   providedIn: 'root'
@@ -43,7 +44,8 @@ export class UsuarioService {
     return await this.db.supabase.from("usuarios").insert(usuario).select("*").then(({ data, error }) => {
       if (error == null) {
         if (data && data.length > 0) {
-          this.usuarioActual = data![0];
+          //hace que cuando un duenio o supervisor crea un nuevo usuario, este automaticamente inicia sesion
+          // this.usuarioActual = data![0];
         }
       } else {
         console.log('cargarUsuario error!!!');
@@ -54,7 +56,7 @@ export class UsuarioService {
   }
 
     async traerClientes() {
-    const {data, error} = await this.db.supabase.from("usuarios").select("*").order("id");
+    const {data, error} = await this.db.supabase.from("usuarios").select("*").eq("rol", Rol.ClienteRegistrado).order("id");
     return { data, error };
   }
 

@@ -1,25 +1,36 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonList, IonItem, IonLabel, IonAvatar, IonButton, IonListHeader } from '@ionic/angular/standalone';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { IonicModule } from '@ionic/angular';
+import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
+import { ToastComponent } from '../toast/toast.component';
 
 @Component({
   selector: 'app-aprobacion-clientes',
   templateUrl: './aprobacion-clientes.page.html',
   styleUrls: ['./aprobacion-clientes.page.scss'],
   standalone: true,
-  imports: [NavbarComponent, IonicModule, FormsModule]
+  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent]
 })
 export class AprobacionClientesPage implements OnInit {
   us = inject(UsuarioService);
   clientes: Usuario[] = [];
   fotoDefault = "assets/imgs/userAnon.png";
   clienteActivo = false;
+  proximoEstado = false;
+  cliente: Usuario | null = null;
+  clienteEnMemoria: Usuario | null = null;
   isProcesando = signal(false);
   filtro: string = 'all';
+
+  toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
+  private nextId = 0;
+
+  miTituloModal = '';
+  miMensajeModal = '';
+  mostrarModalConfirm = false;
 
   constructor() { }
 

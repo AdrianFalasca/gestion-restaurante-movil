@@ -37,7 +37,8 @@
         ❌ Desaprobar
       </ion-button>
       } @else {
-      <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'" (click)="setAprobado(cliente, true)">
+      <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
+        (click)="setAprobado(cliente, true)">
         ✅ Aprobar
       </ion-button>
       }
@@ -51,6 +52,16 @@
     </ion-item>
     }
   </ion-list>
+
+  @for (t of toasts; track t.id) {
+  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
+
+  <!-- Muestra modal confirmacion -->
+  @if (mostrarModalConfirm) {
+  <app-confirmacion-modal [titulo]="miTituloModal" [mensaje]="miMensajeModal" botonAceptar="Aceptar"
+    botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+  }
 
   <!-- Overlay del spinner -->
   @if (isProcesando()) {

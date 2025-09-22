@@ -21,20 +21,52 @@ Integrantes:
 
 #### Listado preliminar de tareas asignadas a cada integrante del grupo.
 
-|  Tarea                    | Inicio      | Finalización | Branch             | Responsable      |
-| :--:                      | :--:        |  :--:        | :--:               | :--              |
-| splash screen y logo      |             |              |                    | Donati Matias    |
-| acceso directo login      |             |              |                    | Adrián Falasca   |
-| login y registro          | 10/09/2025  |  10/09/2025  | fea_login_fer      | F. Malinowski    |
-| sonido inicio y cierre    |             |              |                    |                  |
-| lector QR dni             |             |              |                    |                  |
-| spinner                   | 14/09/2025  | 14/09/2025   |      ---           | Donati Matias    |
-|                           |             |              |                    |                  |
-|                           |             |              |                    |                  |
-|                           |             |              |                    |                  |
-|                           |             |              |                    |                  |
-|                           |             |              |                    |                  |
-|                           |             |              |                    |                  |
+## Semana 1 (06/09/2025 – 13/09/2025)
+
+| ✅  | TAREA                              | FECHA FIN      | FECHA FIN        | RESPONSABLE |
+|-----|------------------------------------|-------------|------------|-------------|
+| ✔   | pantalla de bienvenida y login     | 08/09/2025  | 13/09/2025 | Fernando    |
+| ✔   | página de registro                 |             |            | Fernando    |
+| ✔   | crear BBDD supabase                |             |            | Fernando    |
+| ✔   | crear storage supabase             |             |            | Fernando    |
+| ✔   | splash-screen                      |             |            | Matías      |
+| ✔   | creación de ícono                  |             |            | Matías      |
+| ✔   | función de registro nuevo usuario  |             |            | Fernando    |
+| ✔   | carga de foto de perfil            |             |            | Fernando    |
+| ✔   | acceso rápido login                |             |            | Adrián      |
+| ✔   | validador con lector QR del DNI    |             |            | Adrián      |
+
+## Semana 2 (13/09/2025 – 20/09/2025)
+
+| ✅ | TAREA                                                                 | FECHA INICIO | FECHA FIN   | RESPONSABLE |
+|----|----------------------------------------------------------------------|--------------|-------------|-------------|
+| ✔  | validador con lector QR del DNI                                      | 13/09/2025   | 14/09/2025  | Adrián      |
+| ✔  | formularios por cada rol y selector de rol                           | 14/09/2025   | 14/09/2025  | Fernando    |
+| ✔  | cliente de alta cliente registrado                                   | 13/09/2025   | 16/09/2025  | Fernando    |
+| ✔  | ingreso al local con cliente anónimo (como hacemos)                  | 13/09/2025   | 16/09/2025  | Fernando    |
+| ✔  | tabla de bebidas y platos                                            | 15/09/2025   | 15/09/2025  | Adrián      |
+| ✔  | tabla mesas BBDD                                                     | 15/09/2025   | 19/09/2025  | Matías      |
+| ✔  | Tabla lista de espera BBDD                                           | 13-14/09/25  | 13-14/09/25 | Matías      |
+| ✔  | Lectura QR agrega usuario a lista de espera                          | 13-14/09/25  | 13-14/09/25 | Matías      |
+| ✔  | Sonido Ingreso y al Cerrar Sesión                                    | 13-14/09/25  | 13-14/09/25 | Matías      |
+| ✔  | Spinner                                                              | 13-14/09/25  | 13-14/09/25 | Matías      |
+| ✔  | Guards para bartender y cocinero                                     | 15/09/2025   | 15/09/2025  | Adrián      |
+| ✔  | Form de alta para plato y bebida                                     | 16/09/2025   | 19/09/2025  | Adrián      |
+| ✔  | tabla encuestas BBDD                                                 | 15/09/2025   | 15/09/2025  | Matías      |
+| ✔  | Agregar acceso Encuesta en QR lista Espera - Mostrarla               | 15/09/2025   | 15/09/2025  | Matías      |
+| ✔  | punto 1 Guards para dueño o supervisor                               | 15/09/2025   | 16/09/2025  | Fernando    |
+| ✔  | dar de alta mesa (dueño o supervisor)                                | 15/09/2025   | 19/09/2025  | Matías      |
+| ✔  | generar el QR desde listado de mesas para cada mesa                  | 18/09/2025   | 19/09/2025  | Matías      |
+| ✔  | Crear un cliente registrado Perfiles: cliente o maître               | 17/09/2025   | 18/09/2025  | Fernando    |
+| ✔  | aprobación cliente registrado                                        | 17/09/2025   | 18/09/2025  | Fernando    |
+| ⬜  | notificar por mail el cambio de estado aprobación cliente registrado | 18/09/2025   | 18/09/2025  | Fernando    |
+| ⬜  | Corrección 1, 4, 5, 6 en proceso                                     |              | 19/09/2025  | Fernando    |
+| ⬜  | Corrección 2, 3 en proceso                                           |              | 19/09/2025  | Adrián      |
+| ⬜  | Corrección 7 - Pusheada                                              |              | 19/09/2025  | Matías      |                |
+
+
+
+
 
 
 
