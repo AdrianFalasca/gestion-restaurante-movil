@@ -1,19 +1,25 @@
-// src/app/servicios/push-service.ts
 import { Injectable, inject } from '@angular/core';
 import {
   PushNotifications,
   PushNotificationSchema,
   ActionPerformed,
 } from '@capacitor/push-notifications';
-import { ToastController } from '@ionic/angular'; // 👈 NUEVO
+import { ToastController } from '@ionic/angular';
+import { HttpClient, HttpHeaders } from '@angular/common/http';           // 👈 NUEVO
+import { environment } from 'src/environments/environment';                // 👈 NUEVO
 
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private _token: string | null = null;
   get token() { return this._token; }
 
-  // helper para mostrar toast
+  // helpers UI
   private toast = inject(ToastController);
+  private http = inject(HttpClient);                                       // 👈 NUEVO
+
+  // URL de la Edge Function y anon key
+  private functionUrl = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role'; // 👈 NUEVO
+  private anonKey = environment.supabaseKey;                               // 👈 NUEVO (frontend-safe)
 
   private async presentToast(title: string, body: string) {
     const t = await this.toast.create({
@@ -50,16 +56,26 @@ export class PushService {
       console.error('[Push] registrationError:', err);
     });
 
-    //  ESTE es el cambio clave: mostrar algo en FOREGROUND
+    // Foreground: mostrar algo cuando llega push
     PushNotifications.addListener('pushNotificationReceived', async (notif: PushNotificationSchema) => {
       console.log('[Push] pushNotificationReceived:', notif);
       const title = notif.title ?? 'Notificación';
       const body  = notif.body  ?? '';
-      await this.presentToast(title, body); // aparece aunque la app esté ABIERTA
+      await this.presentToast(title, body);
     });
 
     PushNotifications.addListener('pushNotificationActionPerformed', (action: ActionPerformed) => {
       console.log('[Push] pushNotificationActionPerformed:', action);
     });
+  }
+
+  /** 👇 NUEVO: invoca la Edge Function para enviar push a roles */
+  enviarPushPorRol(roles: string[], title: string, body: string) {
+    const headers = new HttpHeaders({
+      'Authorization': `Bearer ${this.anonKey}`,
+      'apikey': this.anonKey,
+      'Content-Type': 'application/json',
+    });
+    return this.http.post(this.functionUrl, { roles, title, body }, { headers });
   }
 }

@@ -1,24 +1,33 @@
+<!-- src/app/test/test.component.html -->
 <app-navbar></app-navbar>
 
 <ion-content>
 
   <div class="ion-padding">
-    <ion-button (click)="abrirModalOk('Listo', 'Esto es un modal...')" expand="block"> Modal ok
+    <ion-button (click)="abrirModalOk('Listo', 'Esto es un modal...')" expand="block">
+      Modal ok
     </ion-button>
 
-    <!------------------------ Muestra modal ok ------------------------>
+    <!-- Muestra modal ok -->
     @if (mostrarModalOk) {
-    <app-ok-modal titulo="Mensaje" mensaje="Esto es un modal de aviso." botonAceptar="Aceptar asd"
-      (cerrar)="cerrarModalOk()" />
+      <app-ok-modal
+        titulo="Mensaje"
+        mensaje="Esto es un modal de aviso."
+        botonAceptar="Aceptar asd"
+        (cerrar)="cerrarModalOk()" />
     }
 
     <ion-button (click)="abrirModalConfirm('Confirmacion', 'Esto es un modal de confirmacion.')"
       expand="block"> Modal Confirmacion</ion-button>
 
-    <!------------------------ Muestra modal confirmacion ------------------------>
+    <!-- Muestra modal confirmacion -->
     @if (mostrarModalConfirm) {
-    <app-confirmacion-modal titulo="Confirmar" mensaje="Esto es un modal de confirmación."
-      botonAceptar="Aceptar" botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+      <app-confirmacion-modal
+        titulo="Confirmar"
+        mensaje="Esto es un modal de confirmación."
+        botonAceptar="Aceptar"
+        botonCancelar="Cancelar"
+        (cerrar)="cerrarModalConfirm($event)" />
     }
   </div>
 
@@ -27,15 +36,14 @@
     <ion-button (click)="mostrarToast('Hubo un error', 'danger')" expand="block">Toast error</ion-button>
     <ion-button (click)="mostrarToast('Info', 'info')" expand="block">Toast info</ion-button>
     
-    <!------------------------ Muestra toasts ------------------------>
+    <!-- Muestra toasts -->
     @for (t of toasts; track t.id) {
       <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
     }
   </div>
 
-
   <div class="ion-padding">
-    <div class="mi-borde " >
+    <div class="mi-borde">
       <ion-item>
         <ion-input label="Destinatario" type="email" placeholder="ejemplo@gmail.com" [(ngModel)]="emailDestinatario"></ion-input>
       </ion-item>
@@ -43,13 +51,23 @@
         <ion-input label="Asunto" placeholder="SaosaApp" [(ngModel)]="emailAsunto"></ion-input>
       </ion-item>
       <ion-item>
-        <ion-input label="Mensaje" placeholder="Mail enviadod esde saosaApp" [(ngModel)]="emailMensaje"></ion-input>
+        <ion-input label="Mensaje" placeholder="Mail enviado desde saosaApp" [(ngModel)]="emailMensaje"></ion-input>
       </ion-item>
     </div>
     <ion-button (click)="enviar()" expand="block">📨 Enviar correo!!!</ion-button>
-      <!-- <ion-item>
-      <ion-button (click)="imprimir()">ver</ion-button>
-    </ion-item> -->
+  </div>
+
+  <!-- 👇 NUEVO: botones de prueba para push -->
+  <div class="ion-padding">
+    <ion-button expand="block" color="primary" (click)="enviarNotiDuenio()">
+      Notificar Dueño
+    </ion-button>
+    <ion-button expand="block" color="secondary" (click)="enviarNotiSupervisor()">
+     Notificar Supervisor
+    </ion-button>
+    <ion-button expand="block" color="tertiary" (click)="enviarNotiAmbos()">
+     Notificar Ambos
+    </ion-button>
   </div>
 
 </ion-content>
