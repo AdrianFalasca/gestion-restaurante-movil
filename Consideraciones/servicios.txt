@@ -1,3 +1,12 @@
 -supabase-service: instancia el cliente y tiene un metodo que sube la foto de perfil al bucket, 
 -auth-service: tiene la parte de autentificacion (logueo, cierre de sesion, inicio sesion anonimo, registro, etc).
 -usuario-service: hace todas las consultas de la tabla usuarios (select, insert, alter, etc)
+
+
+gmail-service@saosaapp.iam.gserviceaccount.com
+key=API_KEY
+AQ.Ab8RN6LNWOMfLzOHz3GT0EsIvE13nsxrRJaOT4eM0TxvDgLr9w
+
+
+npm install nodemailer
+npm install -D @types/nodemailer

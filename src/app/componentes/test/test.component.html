@@ -33,4 +33,23 @@
     }
   </div>
 
+
+  <div class="ion-padding">
+    <div class="mi-borde " >
+      <ion-item>
+        <ion-input label="Destinatario" type="email" placeholder="ejemplo@gmail.com" [(ngModel)]="emailDestinatario"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Asunto" placeholder="SaosaApp" [(ngModel)]="emailAsunto"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Mensaje" placeholder="Mail enviadod esde saosaApp" [(ngModel)]="emailMensaje"></ion-input>
+      </ion-item>
+    </div>
+    <ion-button (click)="enviar()" expand="block">📨 Enviar correo!!!</ion-button>
+      <!-- <ion-item>
+      <ion-button (click)="imprimir()">ver</ion-button>
+    </ion-item> -->
+  </div>
+
 </ion-content>

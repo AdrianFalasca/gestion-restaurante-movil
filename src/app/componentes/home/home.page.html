@@ -6,7 +6,7 @@
   <div id="container">
 
     <!-- ------------------- TEST ------------------- -->
-    <ion-button color="secondary" class="ion-margin-top texto-boton" [routerLink]="['/test']">
+    <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
     </ion-button>
     <!-- ------------------- TEST ------------------- -->
@@ -72,17 +72,17 @@
 
     <div>
       @if(auth.usuarioActual!.rol == "duenio" || auth.usuarioActual!.rol == "supervisor"){
-      <ion-button expand="block" class="ion-margin-top texto-boton" [routerLink]="['/registro']">
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
         <ion-icon name="person-outline"></ion-icon>
         Agregar usuario
       </ion-button>
 
-      <ion-button expand="block" class="ion-margin-top texto-boton" [routerLink]="['/mesas']">
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
         <ion-icon name="restaurant-outline" slot="start"></ion-icon>
         🪑 Cargar Nueva Mesa
       </ion-button>
 
-      <ion-button expand="block" class="ion-margin-top texto-boton" [routerLink]="['/aprobacion-clientes']">
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
         <ion-icon name="person-outline"></ion-icon>
         Aprobar Clientes
       </ion-button>

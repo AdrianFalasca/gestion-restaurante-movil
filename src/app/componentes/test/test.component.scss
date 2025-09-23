@@ -12,3 +12,8 @@ ion-button{
   color: var(--saosa-black);
   font-size: larger;
 }
+
+.mi-borde {
+  border: 2px solid var(--ion-color-primary);
+  border-radius: 5px;
+}
