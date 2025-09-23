@@ -55,7 +55,7 @@ export class PushService {
       console.log('[Push] pushNotificationReceived:', notif);
       const title = notif.title ?? 'Notificación';
       const body  = notif.body  ?? '';
-      await this.presentToast(title, body); // 👈 aparece aunque la app esté ABIERTA
+      await this.presentToast(title, body); // aparece aunque la app esté ABIERTA
     });
 
     PushNotifications.addListener('pushNotificationActionPerformed', (action: ActionPerformed) => {
