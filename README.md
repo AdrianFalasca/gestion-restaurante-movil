@@ -35,7 +35,7 @@ Integrantes:
 | G   | QR de la Mesa                                          | Matias Donati        | ✔️ |
 | H   | QR de la propina                                       |                      | ❌ |
 | **Encuestas** |                                              |                      |        |
-| I   | Encuesta Clientes                                      |                      | ❌ |
+| I   | Encuesta Clientes                                      | Matias Donati        | ✔️ |
 | J   | Encuesta Empleados                                     |                      | ❌ |
 | K   | Encuesta Supervisor                                    |                      | ❌ |
 | **Gestión** |                                                |                      |        |
