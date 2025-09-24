@@ -1,4 +1,3 @@
-<!-- src/app/test/test.component.html -->
 <app-navbar></app-navbar>
 
 <ion-content>
@@ -57,7 +56,7 @@
     <ion-button (click)="enviarMailTest()" expand="block">📨 Enviar correo!!!</ion-button>
   </div>
 
-  <!-- 👇 NUEVO: botones de prueba para push -->
+  <!-- 👇 PRUEBAS DE PUSH -->
   <div class="ion-padding">
     <ion-button expand="block" color="primary" (click)="enviarNotiDuenio()">
       Notificar Dueño
@@ -70,6 +69,16 @@
     </ion-button>
   </div>
 
+  <!-- 👇 NUEVO: MAITRE -->
+  <div class="ion-padding">
+    <ion-button expand="block" color="warning" (click)="enviarNotiMaitre()">
+      Notificar Maitre
+    </ion-button>
+    <ion-button expand="block" color="success" (click)="enviarNotiMaitreConBoton()">
+      Notificar Maitre (con botón)
+    </ion-button>
+  </div>
+
   <div class="ion-padding">
     <ion-button (click)="vib.error()" color="" expand="block">📳 Vibrar error</ion-button>
   </div>
@@ -79,6 +88,5 @@
   <div class="ion-padding">
     <ion-button (click)="vib.vibrar1000()" color="" expand="block">📳 vibrar 1000</ion-button>
   </div>
-
 
 </ion-content>

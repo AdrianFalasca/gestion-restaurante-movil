@@ -1,4 +1,3 @@
-// src/app/test/test.component.ts
 import { Component, inject } from '@angular/core';
 import { NavbarComponent } from '../navbar/navbar.component';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
@@ -9,9 +8,7 @@ import { IonicModule } from "@ionic/angular";
 import { FormsModule } from "@angular/forms";
 import { VibrationService } from 'src/app/servicios/vibracion.service';
 
-
-
-// 👇 NUEVO
+// 👇 Push
 import { PushService } from 'src/app/servicios/push-service';
 
 @Component({
@@ -32,7 +29,7 @@ export class TestComponent {
 
   constructor(
     private emailService: EmailService,
-    private pushService: PushService   // 👈 NUEVO
+    private pushService: PushService
   ) { }
 
   // Modal: inicializacion
@@ -50,7 +47,6 @@ export class TestComponent {
   private nextId = 0;
 
   public vib = inject(VibrationService);
-
 
   imprimir() {
     console.log("destinatario: ", this.emailDestinatario);
@@ -102,7 +98,6 @@ export class TestComponent {
     }, 3000);
   }
 
-
   // ---------------------- EMAIL ----------------------
   enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
     this.emailService
@@ -123,7 +118,7 @@ export class TestComponent {
       });
   }
 
-  // ---------------------- PUSH (NUEVO) ----------------------
+  // ---------------------- PUSH: PRUEBAS ----------------------
   enviarNotiDuenio() {
     this.pushService.enviarPushPorRol(['duenio'], 'Noti de prueba', 'Hola dueño!')
       .subscribe({
@@ -162,6 +157,44 @@ export class TestComponent {
         error: (err) => {
           console.error('Error push ambos:', err);
           this.mostrarToast('Error push ambos', 'danger');
+        }
+      });
+  }
+
+  // === NUEVO: MAITRE ===
+  // simple (sin botón en el toast)
+  enviarNotiMaitre() {
+    this.pushService
+      .enviarPushPorRol(['maitre'], 'Asignar Mesa a Cliente', 'Cliente en sala listo para asignación.')
+      .subscribe({
+        next: (res) => {
+          console.log('Push maitre (simple):', res);
+          this.mostrarToast('Push enviada a MAITRE', 'success');
+        },
+        error: (err) => {
+          console.error('Error push maitre:', err);
+          this.mostrarToast('Error push maitre', 'danger');
+        }
+      });
+  }
+
+  // con botón (usa data.route para que el toast muestre el botón en foreground)
+  enviarNotiMaitreConBoton() {
+    this.pushService
+      .enviarPushPorRolConLink(
+        ['maitre'],
+        'Asignar Mesa a Cliente',
+        'Cliente en sala listo para asignación.',
+        '/maitre/asignar' // placeholder; luego poné la ruta real
+      )
+      .subscribe({
+        next: (res) => {
+          console.log('Push maitre (con link):', res);
+          this.mostrarToast('Push con botón enviada a MAITRE', 'success');
+        },
+        error: (err) => {
+          console.error('Error push maitre (con link):', err);
+          this.mostrarToast('Error push maitre (con link)', 'danger');
         }
       });
   }

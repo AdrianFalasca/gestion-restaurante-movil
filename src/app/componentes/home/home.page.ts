@@ -7,6 +7,9 @@ import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol } from 'src/app/enums/enums';
 
+// Push
+import { PushService } from 'src/app/servicios/push-service';
+import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -20,6 +23,7 @@ export class HomePage implements OnInit {
   private qr = inject(QrScannerService);
   private espera = inject(EsperaService);
   private toast = inject(ToastController);
+  private push = inject(PushService);
   protected readonly Rol = Rol;
 
   // Estado de UI (signals)
@@ -55,11 +59,28 @@ export class HomePage implements OnInit {
       this.lastScanText = txtRaw;
       this.scanned.set(true);
 
+      // === AVISO LOCAL ===
       (await this.toast.create({
         message: 'QR válido ✔️ Elegí una opción: Entrar a la fila o Ver encuestas.',
         duration: 2200,
         color: 'tertiary',
       })).present();
+
+      // === ENVÍO DE PUSH AL MAITRE (estado "PL": el cliente ya puede ver encuestas) ===
+      // Texto pedido: "Asignar Mesa a Cliente". Enviamos una ruta placeholder para que el toast tenga botón.
+      try {
+        await lastValueFrom(
+          this.push.enviarPushPorRolConLink(
+            ['maitre'],
+            'Asignar Mesa a Cliente',
+            'Cliente en sala listo para asignación.',
+            '/maitre/asignar' // placeholder: luego lo cambiás a la ruta real
+          )
+        );
+        console.log('[Push] enviado a maitre (PL)');
+      } catch (e) {
+        console.warn('[Push] error enviando notificación a maitre:', e);
+      }
 
     } catch (e: any) {
       (await this.toast.create({
@@ -104,6 +125,4 @@ export class HomePage implements OnInit {
     this.scanned.set(false);
     this.lastScanText = null;
   }
-
-
 }
