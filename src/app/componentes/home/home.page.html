@@ -90,12 +90,12 @@
 
       <!--usuarios cocinero y bartender-->
       @else if (auth.usuarioActual!.rol == "cocinero") {
-        <ion-button color="success" [routerLink]="['/platos/alta']" class="ion-margin-top" >
+        <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top" >
         🍽️ Agregar plato
         </ion-button>
       }
       @else if (auth.usuarioActual!.rol == 'bartender') {
-        <ion-button color="success" [routerLink]="['/bebidas/alta']" class="ion-margin-top" >
+        <ion-button expand="block"  [routerLink]="['/bebidas/alta']" class="ion-margin-top" >
         🍹Agregar bebida
         </ion-button>
       }
