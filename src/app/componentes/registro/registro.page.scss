@@ -8,6 +8,13 @@
   overflow: hidden;    /* importante para que no se desborde la imagen */
 }
 
+:host {
+  --saosa-brown: #8b5e34;
+  --saosa-brown-700: #6f4522;
+  --saosa-black: #0f0f0f;
+  --saosa-text-on-dark: #f5f5f5;
+}
+
 
 // /* ===== Overlay de carga con spinner (logo) ===== */
 // .saosa-loading-overlay {

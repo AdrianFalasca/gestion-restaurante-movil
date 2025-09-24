@@ -47,7 +47,7 @@ export class LoginPage implements OnInit {
   // Para no duplicar listeners
   private pushListenersReady = false;
 
-  constructor(private fb: FormBuilder, private router: Router) {}
+  constructor(private fb: FormBuilder, private router: Router) { }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
@@ -86,25 +86,32 @@ export class LoginPage implements OnInit {
         console.log('----usuario: ', retorno);
 
         if (usuarioEntrante.rol === Rol.ClienteRegistrado) {
-          if (usuarioEntrante.aprobado) {
-            const { data, error } = await this.auth.iniciarSesion(mail, contrasenia);
-            console.log('[Login] iniciarSesion (cliente registrado) ->', { data, error });
+          // Si esta activo => no esta en espera de aprobacion
+          if (usuarioEntrante.activo) {
+            if (usuarioEntrante.aprobado) {
+              const { data, error } = await this.auth.iniciarSesion(mail, contrasenia);
+              console.log('[Login] iniciarSesion (cliente registrado) ->', { data, error });
 
-            if (data) {
-              this.errorSignal.set(null);
+              if (data) {
+                this.errorSignal.set(null);
 
-              // guardar (rol, token) tras login OK
-              console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
-              await this.guardarPushToken(usuarioEntrante.rol).catch(e => {
-                console.error('[DEBUG] ERROR guardarPushToken:', e);
-              });
+                // guardar (rol, token) tras login OK
+                console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
+                await this.guardarPushToken(usuarioEntrante.rol).catch(e => {
+                  console.error('[DEBUG] ERROR guardarPushToken:', e);
+                });
 
-              await this.router.navigate(['home']);
+                await this.router.navigate(['home']);
+                
+              } else { //si esta desaprovado
+                this.errorSignal.set(error ?? 'Error desconocido de autenticación');
+                console.error('[DEBUG] Error auth:', error ?? 'desconocido');
+              }
             } else {
-              this.errorSignal.set(error ?? 'Error desconocido de autenticación');
-              console.error('[DEBUG] Error auth:', error ?? 'desconocido');
+              this.errorSignal.set('acceso restringido.');
+              console.error('[DEBUG] Error auth:', 'desconocido');
             }
-          } else {
+          } else { // Esta en espera de ser aprobado o rechazado
             this.errorSignal.set('Necesita pedir aprobación para poder ingresar.');
             console.warn('[DEBUG] ClienteRegistrado NO aprobado.');
           }
@@ -180,10 +187,10 @@ export class LoginPage implements OnInit {
         try {
           // Guardar en Preferences
           await Preferences.set({ key: 'push_token', value: token.value });
-          await Preferences.set({ key: 'push_rol',   value: rol as unknown as string });
+          await Preferences.set({ key: 'push_rol', value: rol as unknown as string });
 
           const storedToken = await Preferences.get({ key: 'push_token' });
-          const storedRol   = await Preferences.get({ key: 'push_rol' });
+          const storedRol = await Preferences.get({ key: 'push_rol' });
           console.log('[DEBUG] Preferences -> token=', storedToken.value?.substring(0, 20), '..., rol=', storedRol.value);
 
           // Guardar en Supabase
@@ -231,7 +238,7 @@ export class LoginPage implements OnInit {
         contrasenia: a.password ?? ''
       });
       this.errorSignal.set(null);
-    } catch {}
+    } catch { }
   }
 
   abrirAccesosRapidos() {

@@ -20,10 +20,10 @@ export class AprobacionClientesPage implements OnInit {
   fotoDefault = "assets/imgs/userAnon.png";
   clienteActivo = false;
   proximoEstado = false;
-  cliente: Usuario | null = null;
-  clienteEnMemoria: Usuario | null = null;
+  clienteSeleccionadoCopia: Usuario | null = null;
+  clienteSeleccionadoEnMemoria: Usuario | null = null;
   isProcesando = signal(false);
-  filtro: string = 'all';
+  filtro: string = 'pending';
 
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
@@ -42,13 +42,15 @@ export class AprobacionClientesPage implements OnInit {
     this.abrirModalConfirm(`${valor ? "Aprobar" : "Desaprobar"}`, `¿Desea ${valor ? "Aprobar" : "Desaprobar"} al cliente ${clienteSeleccionado.nombre + " " + clienteSeleccionado.apellido} ?`)
     this.proximoEstado = valor;
     // clienteSeleccionado.aprobado = valor;
-    this.cliente = {...clienteSeleccionado};
-    this.cliente.aprobado = this.proximoEstado;
-    this.clienteEnMemoria = clienteSeleccionado;
+    this.clienteSeleccionadoCopia = {...clienteSeleccionado};
+    this.clienteSeleccionadoCopia.aprobado = this.proximoEstado;
+    this.clienteSeleccionadoEnMemoria = clienteSeleccionado;
   }
 
-  cambiarEsatdoAprobacion(cliente: any, valor: boolean) {
-    cliente.aprobado = valor;
+  cambiarEstadoAprobacion(cliente: any, nuevoEstadoAprobacion: boolean) {
+    cliente.aprobado = nuevoEstadoAprobacion;
+    const estadoActivoAnterior =  cliente.activo;
+    cliente.activo = true;
     console.log(`Cliente ${cliente.nombre} aprobado:`, cliente.aprobado);
     this.isProcesando.set(true);
     try {
@@ -57,10 +59,11 @@ export class AprobacionClientesPage implements OnInit {
 
         setTimeout(() => {
           if (error == null) {
-            this.clienteEnMemoria!.aprobado = valor;
-            this.mostrarToast(`Se ${valor ? "aprobó" : "desaprobó"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'success');
+            this.clienteSeleccionadoEnMemoria!.aprobado = nuevoEstadoAprobacion;
+            this.clienteSeleccionadoEnMemoria!.activo = cliente.activo;
+            this.mostrarToast(`Se ${nuevoEstadoAprobacion ? "aprobó" : "desaprobó"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'success');
           } else {
-            this.mostrarToast(`Error, no se pudo ${valor ? "aprobar" : "desaprobar"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'danger');
+            this.mostrarToast(`Error, no se pudo ${nuevoEstadoAprobacion ? "aprobar" : "desaprobar"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'danger');
           }
           this.isProcesando.set(false);
         }, 500);
@@ -96,11 +99,11 @@ export class AprobacionClientesPage implements OnInit {
   get clientesFiltrados() {
     switch (this.filtro) {
       case 'approved':
-        return this.clientes.filter(c => c.aprobado);
+        return this.clientes.filter(c => c.aprobado && c.activo);
       case 'rejected':
-        return this.clientes.filter(c => !c.aprobado);
+        return this.clientes.filter(c => !c.aprobado && c.activo);
       default:
-        return this.clientes;
+        return this.clientes.filter(c => !c.activo);
     }
   }
 
@@ -118,7 +121,7 @@ export class AprobacionClientesPage implements OnInit {
 
   cerrarModalConfirm(respuesta: boolean) {
     if (respuesta) {
-      this.cambiarEsatdoAprobacion(this.cliente, this.proximoEstado); // tu función de actualización
+      this.cambiarEstadoAprobacion(this.clienteSeleccionadoCopia, this.proximoEstado); // tu función de actualización
       // this.mostrarToast('modal confirmado', 'success');
     } else {
       this.mostrarToast('accion cancelada', 'info');

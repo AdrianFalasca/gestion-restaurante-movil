@@ -124,8 +124,8 @@ export class RegistroPage implements OnInit {
           documento: this.miFormulario.get('documento')?.value,
           rol: this.miFormulario.get('rol')?.value,
           foto_url: fotoPublica,
-          activo: true,
-          aprobado: this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado ? false : true,
+          activo: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
+          aprobado: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
         };
 
         if (this.miFormulario.get("rol")?.value === Rol.ClienteAnonimo) {

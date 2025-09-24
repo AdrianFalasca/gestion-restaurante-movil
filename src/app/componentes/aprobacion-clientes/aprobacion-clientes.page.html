@@ -12,14 +12,14 @@
     </ion-list-header>
 
     <ion-item>
-      <ion-button fill="outline" [color]="filtro==='all' ? 'primary' : 'medium'" (click)="setFiltro('all')">
-        ✳️ Todos
+      <ion-button fill="outline" [color]="filtro==='pending' ? 'primary' : 'medium'" (click)="setFiltro('pending')">
+        ❔ Pendientes
       </ion-button>
       <ion-button fill="outline" [color]="filtro==='approved' ? 'primary' : 'medium'" (click)="setFiltro('approved')">
         ✅ Aprobados
       </ion-button>
       <ion-button fill="outline" [color]="filtro==='rejected' ? 'primary' : 'medium'" (click)="setFiltro('rejected')">
-        ❌ Desaprobados
+        ❌ Rechazados
       </ion-button>
     </ion-item>
     @for (cliente of clientesFiltrados; track cliente.id) {
@@ -29,11 +29,21 @@
       </ion-avatar>
       <ion-label>
         <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
-        <p>{{ cliente.aprobado ? 'Aprobado ✅' : 'Pendiente ❌' }}</p>
       </ion-label>
+      @if (filtro === "pending"){
+      <!-- <p>{{ '❔ Pendiente' }}</p> -->
+
+      <ion-button fill="outline" [color]="'medium'" (click)="setAprobado(cliente, true)">
+        ✅ Aprobar
+      </ion-button>
+
+      <ion-button fill="outline" [color]="'medium'" (click)="setAprobado(cliente, false)">
+        ❌ Desaprobar
+      </ion-button>
+
+      } @else {
       @if (cliente.aprobado){
-      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" 
-      (click)="setAprobado(cliente, false)">
+      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
         ❌ Desaprobar
       </ion-button>
       } @else {
@@ -42,13 +52,14 @@
         ✅ Aprobar
       </ion-button>
       }
-
+      }
+      <!-- <p>{{ cliente.aprobado ? '✅ Aprobado' : '❌ Rechazado ' }}</p> -->
 
       <!-- <ion-toggle slot="end" [(ngModel)]="cliente.aprobado" (ionChange)="onToggleChange(cliente, $event)"></ion-toggle> -->
     </ion-item>
     } @empty {
     <ion-item>
-      <ion-label>No hay clientes...</ion-label>
+      <ion-label>No hay clientes pendientes de aprobación.</ion-label>
     </ion-item>
     }
   </ion-list>
