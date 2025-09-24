@@ -37,14 +37,11 @@ export const routes: Routes = [
       import('./componentes/platos/alta-plato/alta-plato.page').then(m => m.AltaPlatoPage),
     //falta Guard
   },
-
   {
     path: 'bebidas/alta',
     loadComponent: () =>
       import('./componentes/bebidas/alta-bebidas/alta-bebida.page').then(m => m.AltaBebidaPage),
   },
-
-
   {
     path: 'mesas',
     loadComponent: () => import('./componentes/mesas/mesas.page').then(m => m.MesasPage)
@@ -57,6 +54,8 @@ export const routes: Routes = [
     path: 'test',
     loadComponent: () => import('./componentes/test/test.component').then(m => m.TestComponent)
   },
-
-
+  {
+    path: 'encuesta-cliente',
+    loadComponent: () => import('./componentes/encuesta-cliente/encuesta-cliente.page').then(m => m.EncuestaClientePage)
+  }
 ];

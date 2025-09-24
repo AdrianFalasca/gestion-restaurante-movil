@@ -1,0 +1,106 @@
+.form-wrap { 
+  padding: 12px; 
+}
+
+.err { 
+  --highlight-color-focused: var(--ion-color-danger); 
+}
+
+/* Acciones generales (botones centrados) */
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center; /* Centra los botones */
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* Mensaje helper centrado */
+.helper {
+  margin-top: 12px;
+  color: var(--ion-color-medium);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Mensajes inline */
+.msg {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 6px 0 10px;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+.msg.ok { 
+  background: rgba(76,217,100,.15); 
+  color: #36b24e; 
+  border: 1px solid rgba(76,217,100,.35); 
+}
+.msg.err { 
+  background: rgba(255,59,48,.12); 
+  color: #ff3b30; 
+  border: 1px solid rgba(255,59,48,.35); 
+}
+
+/* Título de satisfacción */
+.satisfaccion-label {
+  width: 100%;
+  text-align: center;
+  font-size: 1.2rem;   /* Más discreto que antes */
+  font-weight: 600;
+  color: #f2f2f2;   /* gris casi blanco */
+  margin: 12px 0;
+}
+
+/* Lista de opciones (satisfacción) */
+.rate-list { 
+  display: grid; 
+  gap: 8px; 
+  margin: 6px 0 8px; 
+}
+
+.rate-list ion-item {
+  --background: rgba(255,255,255,.04);
+  --padding-start: 12px; 
+  --inner-padding-end: 12px;
+  border-radius: 14px; 
+  min-height: 68px; 
+  align-items: center;
+}
+
+.rate-list ion-item .num { 
+  font-size: 1.4rem; 
+  font-weight: 800; 
+  margin-right: 10px; 
+  line-height: 1; 
+}
+.rate-list ion-item .txt { 
+  font-size: .95rem; 
+  opacity: .9; 
+}
+
+.rate-list ion-item.checked { 
+  --background: rgba(244,140,43,.18); 
+  box-shadow: inset 0 0 0 1px rgba(244,140,43,.45); 
+}
+.rate-list ion-item.checked .num { 
+  transform: scale(1.08); 
+  text-shadow: 0 0 1px rgba(0,0,0,.25); 
+}
+
+/* Pista textual debajo de la lista */
+.rate-hint { 
+  margin: 6px 2px 8px; 
+  color: var(--ion-color-medium); 
+}
+
+/* Forzar scroll del ion-content */
+:host { 
+  display: block; 
+  block-size: 100%; 
+}
+ion-content::part(scroll) { 
+  overflow-y: auto !important; 
+  padding-bottom: 24px; 
+}

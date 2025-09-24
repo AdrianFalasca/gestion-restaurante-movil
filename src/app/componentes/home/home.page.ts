@@ -5,6 +5,8 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from "../navbar/navbar.component";
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
+import { Rol } from 'src/app/enums/enums';
+
 
 @Component({
   selector: 'app-home',
@@ -18,6 +20,7 @@ export class HomePage implements OnInit {
   private qr = inject(QrScannerService);
   private espera = inject(EsperaService);
   private toast = inject(ToastController);
+  protected readonly Rol = Rol;
 
   // Estado de UI (signals)
   isScanning = signal(false);

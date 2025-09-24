@@ -1,0 +1,99 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
+    <div *ngIf="msgOk()" class="msg ok">{{ msgOk() }}</div>
+    <div *ngIf="msgErr()" class="msg err">{{ msgErr() }}</div>
+
+    <!-- Título satisfacción -->
+    <h2 class="satisfaccion-label">Satisfacción (1 a 5)</h2>
+
+    <ion-radio-group
+      class="rate-list"
+      [value]="f.satisfaccion.value ?? undefined"
+      (ionChange)="onRadioChange($event)"
+    >
+      <ion-item button detail="false"
+                [class.checked]="f.satisfaccion.value === 1"
+                (click)="setSatisfaccion(1)">
+        <div class="num">1</div>
+        <div class="txt">Muy mal</div>
+        <ion-radio slot="end" [value]="1"></ion-radio>
+      </ion-item>
+
+      <ion-item button detail="false"
+                [class.checked]="f.satisfaccion.value === 2"
+                (click)="setSatisfaccion(2)">
+        <div class="num">2</div>
+        <div class="txt">Mal</div>
+        <ion-radio slot="end" [value]="2"></ion-radio>
+      </ion-item>
+
+      <ion-item button detail="false"
+                [class.checked]="f.satisfaccion.value === 3"
+                (click)="setSatisfaccion(3)">
+        <div class="num">3</div>
+        <div class="txt">Normal</div>
+        <ion-radio slot="end" [value]="3"></ion-radio>
+      </ion-item>
+
+      <ion-item button detail="false"
+                [class.checked]="f.satisfaccion.value === 4"
+                (click)="setSatisfaccion(4)">
+        <div class="num">4</div>
+        <div class="txt">Bien</div>
+        <ion-radio slot="end" [value]="4"></ion-radio>
+      </ion-item>
+
+      <ion-item button detail="false"
+                [class.checked]="f.satisfaccion.value === 5"
+                (click)="setSatisfaccion(5)">
+        <div class="num">5</div>
+        <div class="txt">Excelente</div>
+        <ion-radio slot="end" [value]="5"></ion-radio>
+      </ion-item>
+    </ion-radio-group>
+
+    <div class="rate-hint" *ngIf="f.satisfaccion.value as s">
+      Elegiste: <strong>{{ s }}</strong> — {{ labels[s] }}
+    </div>
+
+    <ion-note *ngIf="f.satisfaccion.errors && (f.satisfaccion.dirty || f.satisfaccion.touched)" color="danger">
+      Elegí un valor entre 1 y 5.
+    </ion-note>
+
+    <!-- Comentario -->
+    <ion-item>
+      <ion-label position="floating">Comentario (opcional)</ion-label>
+      <ion-textarea auto-grow="true" [counter]="true" [maxlength]="500" formControlName="comentario"></ion-textarea>
+    </ion-item>
+    <ion-note *ngIf="f.comentario.errors?.['maxlength']" color="danger">
+      Máximo 500 caracteres.
+    </ion-note>
+
+    <!-- Botones -->
+    <div class="actions">
+      <ion-button type="submit" [disabled]="isEnviando() || form.invalid">
+        {{ isEnviando() ? 'Enviando…' : 'Enviar' }}
+      </ion-button>
+
+      <ion-button fill="outline" color="medium" (click)="volver()">
+        Volver
+      </ion-button>
+    </div>
+
+    <!-- Nota -->
+    <p class="helper">
+      Solo podés enviar <strong>una encuesta por día</strong>.
+    </p>
+  </form>
+
+  <!-- Spinner overlay -->
+  <saosa-spinner
+    [show]="isEnviando()"
+    backdrop="dark"
+    [size]="140"
+    [speedSec]="1.4"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+</ion-content>

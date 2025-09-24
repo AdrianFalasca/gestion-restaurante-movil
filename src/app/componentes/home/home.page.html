@@ -23,16 +23,25 @@
       Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!.
     </strong>
 
-    <!-- Estado 1: aún no se escaneó nada -->
-    @if (!scanned() && !enFila()) {
+  <!-- Estado 1: aún no se escaneó nada -->
+  @if (!scanned() && !enFila()) {
     <div class="ion-margin-top">
       <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
         <ion-icon name="qr-code-outline" slot="start"></ion-icon>
         {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
         @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
       </ion-button>
+
+      <!-- 👇 Botón extra solo para clientes -->
+      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+        <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
+          Completar Encuesta (test)
+        </ion-button>
+      }
+
     </div>
-    }
+  }
+
 
     <!-- Estado 2: QR válido leído, todavía NO en fila -> mostrar dos botones -->
     @if (scanned() && !enFila()) {
