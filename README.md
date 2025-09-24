@@ -45,7 +45,7 @@ Integrantes:
 | O   | Confirmar Pedidos                                      |                      | ❌ |
 | P   | Generar reservas agendadas                             |                      | ❌ |
 | **Push Notification** |                                      |                      |        |
-| Q   | Push - Agregar cliente nuevo                           |                      | ❌ |
+| Q   | Push - Agregar cliente nuevo                           | Matias Donati        | ✔️ |
 | R   | Push - Ingreso al local                                |                      | ❌ |
 | S   | Push - Consultar al mozo                               |                      | ❌ |
 | T   | Push - Confirmar pedido (parte del mozo)               |                      | ❌ |
