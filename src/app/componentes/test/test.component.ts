@@ -49,7 +49,7 @@ export class TestComponent {
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
-  private vib = inject(VibrationService);
+  public vib = inject(VibrationService);
 
 
   imprimir() {
@@ -166,7 +166,7 @@ export class TestComponent {
       });
   }
 
-  vibrar(){
-    this.vib.error();
-  }
+  // vibrar(){
+  //   this.vib.error();
+  // }
 }

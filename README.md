@@ -61,7 +61,7 @@ Integrantes:
 ### QR de ingreso al local 
 
 <p  align="center">
-<img src= "https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/qr%20lista_espera.jpeg" alt="QR de ingreso" width="550"/>
+<img src= "https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/qr%20lista_espera.jpeg" alt="QR de ingreso" width="250"/>
 </p>
 
 ### QR de ingreso al local 
@@ -69,8 +69,8 @@ Integrantes:
 
 | Mesa 1 | Mesa 2 | Mesa 3 |  Mesa 4 |
 |--------|--------|--------|--------|
-| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-4-1758331129554.png" width="150"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-1-1758331226391.png" width="150"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-2-1758214945160.png" width="150"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-3-1758331122931.png" width="150"/> |
+| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-4-1758331129554.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-1-1758331226391.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-2-1758214945160.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-3-1758331122931.png" width="190"/> |
 
 | Mesa 5 | Mesa 6 | Mesa 7 |
 |--------|--------|--------|
-| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-5-1758331134741.png" width="150"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-6-1758221729347.png" width="150"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-7-1758331065409.png" width="150"/> |
+| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-5-1758331134741.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-6-1758221729347.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-7-1758331065409.png" width="190"/> |
