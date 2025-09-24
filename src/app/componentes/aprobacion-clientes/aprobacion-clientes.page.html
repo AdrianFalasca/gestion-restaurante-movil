@@ -29,30 +29,30 @@
       </ion-avatar>
       <ion-label>
         <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
-      </ion-label>
-      @if (filtro === "pending"){
-      <!-- <p>{{ '❔ Pendiente' }}</p> -->
-
-      <ion-button fill="outline" [color]="'medium'" (click)="setAprobado(cliente, true)">
-        ✅ Aprobar
-      </ion-button>
-
-      <ion-button fill="outline" [color]="'medium'" (click)="setAprobado(cliente, false)">
-        ❌ Desaprobar
-      </ion-button>
-
-      } @else {
-      @if (cliente.aprobado){
-      <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
-        ❌ Desaprobar
-      </ion-button>
-      } @else {
-      <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
-        (click)="setAprobado(cliente, true)">
-        ✅ Aprobar
-      </ion-button>
+        <p>{{ cliente.mail }}</p> 
+        @if (filtro === "pending"){
+          
+          <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
+            ✅ Aprobar
+          </ion-button>
+          
+          <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
+            ❌ Rechazar
+          </ion-button>
+          
+        } @else {
+          @if (cliente.aprobado){
+            <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
+              ❌ Rechazar
+            </ion-button>
+          } @else {
+            <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
+            (click)="setAprobado(cliente, true)">
+            ✅ Aprobar
+          </ion-button>
+        }
       }
-      }
+    </ion-label>
       <!-- <p>{{ cliente.aprobado ? '✅ Aprobado' : '❌ Rechazado ' }}</p> -->
 
       <!-- <ion-toggle slot="end" [(ngModel)]="cliente.aprobado" (ionChange)="onToggleChange(cliente, $event)"></ion-toggle> -->

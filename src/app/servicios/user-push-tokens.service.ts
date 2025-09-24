@@ -9,7 +9,7 @@ export class UserPushTokensService {
   async upsert(rol: string, token: string) {
     const { error } = await this.db
       .from('user_push_tokens')
-      .upsert({ rol, token }, { onConflict: 'rol, token' });
+      .upsert({ rol, token }, { onConflict: 'rol,token' });
     if (error) throw error;
   }
 

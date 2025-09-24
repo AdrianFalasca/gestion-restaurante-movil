@@ -10,3 +10,16 @@ AQ.Ab8RN6LNWOMfLzOHz3GT0EsIvE13nsxrRJaOT4eM0TxvDgLr9w
 
 npm install nodemailer
 npm install -D @types/nodemailer
+
+
+
+vibracion.service:
+
+    import { VibrationService } from 'src/app/servicios/vibracion.service';
+
+    Dentro de la clase:
+    private vib = inject(VibrationService);
+
+    Llamar al método para que vibre junto a un error
+    this.vib.error(); 
+    

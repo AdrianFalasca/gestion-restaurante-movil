@@ -1,8 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular/standalone';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SAOSA_COLORS } from './constantes/colores';
-import { PushService } from './servicios/push-service'; // importar el servicio
+import { PushService } from './servicios/push-service';
 
 @Component({
   selector: 'app-root',
@@ -11,29 +11,34 @@ import { PushService } from './servicios/push-service'; // importar el servicio
   imports: [IonApp, IonRouterOutlet],
 })
 export class AppComponent implements OnInit {
-  private push = inject(PushService); //  inyecto el servicio
+  private push = inject(PushService);
+  private platform = inject(Platform);
 
   constructor() {
     this.configureStatusBar();
   }
 
-  ngOnInit() {
-    this.push.init(); //  icnicio Push Notifications
+  async ngOnInit() {
+    // Esperar a que la plataforma esté lista (plugins y router)
+    await this.platform.ready();
+
+    // Inicializar listeners de push (registration, received, actionPerformed)
+    await this.push.init();
+
+    // MUY IMPORTANTE: marcar que la app ya puede navegar.
+    // Si la abriste tocando una notificación (cold start), esto dispara la navegación pendiente.
+    this.push.markAppReady();
   }
 
-  async configureStatusBar() {
-
-    // Evita error en web
-    if (typeof StatusBar.setOverlaysWebView === 'function') {
-      // false -> Hace que la barra de estado NO tape el contenido
+  private async configureStatusBar() {
+    try {
+      // Evitar romper en web
+      // (en web no está implementado StatusBar, por eso el try-catch)
       await StatusBar.setOverlaysWebView({ overlay: false });
-      // Cambia el color de fondo del notch
       await StatusBar.setBackgroundColor({ color: SAOSA_COLORS.saosaOrange });
-      // Cambia el color de los iconos 
-      // Dard = íconos claros (o-O?)
       await StatusBar.setStyle({ style: Style.Light });
-    } else {
-      console.warn('StatusBar plugin no está disponible en esta plataforma');
+    } catch {
+      console.warn('StatusBar no disponible (web o plataforma sin plugin)');
     }
   }
 }

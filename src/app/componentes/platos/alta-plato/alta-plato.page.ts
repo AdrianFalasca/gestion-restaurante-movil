@@ -2,9 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {IonGrid, IonRow, IonCol, IonIcon, IonContent, IonItem, IonInput, IonTextarea, IonButton, IonImg, IonTitle, IonToolbar, IonToast } from '@ionic/angular/standalone';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
-
+import { VibrationService } from 'src/app/servicios/vibracion.service';
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { FotoGaleriaService } from 'src/app/servicios/foto-galeria.service';
@@ -34,7 +33,7 @@ export class AltaPlatoPage implements OnInit {
   private productoSrv = inject(ProductoService);
   private fotoSrv = inject(FotoService);
   private galeriaSrv = inject(FotoGaleriaService);
-
+  private vib = inject(VibrationService);
   miFormulario!: FormGroup;
 
   
@@ -71,13 +70,12 @@ export class AltaPlatoPage implements OnInit {
   }
 
   async guardar() {
-  this.submitted = true;
-  this.error.set('');
-  try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
+    this.submitted = true;
+    this.error.set('');
 
+    this.spinnerText.set('Guardando plato…');
+    this.isProcesando.set(true);
 
-  this.spinnerText.set('Guardando plato…');
-  this.isProcesando.set(true);
 
   try {
     const { nombre, descripcion, tiempo_prep_min, precio } = this.miFormulario.value as FormPlato;
@@ -204,10 +202,10 @@ async tomarFotoGaleria() {
     this.toastColor.set(color);
     this.toastIcon.set(icon);
     this.toastOpen.set(true);
-    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
   }
 
   private showError(msg: string) {
+    this.vib.error();
     this.showToast(msg, 'danger', 'alert-circle-outline');
   }
 

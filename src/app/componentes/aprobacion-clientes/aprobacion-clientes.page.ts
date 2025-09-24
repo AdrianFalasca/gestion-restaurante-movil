@@ -6,6 +6,7 @@ import { NavbarComponent } from '../navbar/navbar.component';
 import { IonicModule } from '@ionic/angular';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { ToastComponent } from '../toast/toast.component';
+import { EmailService } from 'src/app/servicios/email-service';
 
 @Component({
   selector: 'app-aprobacion-clientes',
@@ -32,24 +33,30 @@ export class AprobacionClientesPage implements OnInit {
   miMensajeModal = '';
   mostrarModalConfirm = false;
 
-  constructor() { }
+  nuevoClienteRegistrado: boolean = false;
+
+  emailAsunto: string = "saosaApp";
+  emailMensaje: string = "Mail enviado desde saosaApp";
+
+  constructor(private emailService: EmailService) { }
 
   ngOnInit() {
     this.traerClientes();
   }
 
-  setAprobado(clienteSeleccionado: Usuario, valor: boolean) {
-    this.abrirModalConfirm(`${valor ? "Aprobar" : "Desaprobar"}`, `¿Desea ${valor ? "Aprobar" : "Desaprobar"} al cliente ${clienteSeleccionado.nombre + " " + clienteSeleccionado.apellido} ?`)
-    this.proximoEstado = valor;
+  setAprobado(clienteSeleccionado: Usuario, aprobado: boolean, cuentaNueva: boolean = false) {
+    this.abrirModalConfirm(`${aprobado ? "Aprobar" : "Desaprobar"}`, `¿Desea ${aprobado ? "Aprobar" : "Desaprobar"} al cliente ${clienteSeleccionado.nombre + " " + clienteSeleccionado.apellido} ?`)
+    this.proximoEstado = aprobado;
     // clienteSeleccionado.aprobado = valor;
-    this.clienteSeleccionadoCopia = {...clienteSeleccionado};
+    this.clienteSeleccionadoCopia = { ...clienteSeleccionado };
     this.clienteSeleccionadoCopia.aprobado = this.proximoEstado;
     this.clienteSeleccionadoEnMemoria = clienteSeleccionado;
+    this.nuevoClienteRegistrado = cuentaNueva;
   }
 
-  cambiarEstadoAprobacion(cliente: any, nuevoEstadoAprobacion: boolean) {
+  cambiarEstadoAprobacion(cliente: Usuario, nuevoEstadoAprobacion: boolean, nuevoClienteRegistrado: boolean) {
     cliente.aprobado = nuevoEstadoAprobacion;
-    const estadoActivoAnterior =  cliente.activo;
+    const estadoActivoAnterior = cliente.activo;
     cliente.activo = true;
     console.log(`Cliente ${cliente.nombre} aprobado:`, cliente.aprobado);
     this.isProcesando.set(true);
@@ -62,6 +69,9 @@ export class AprobacionClientesPage implements OnInit {
             this.clienteSeleccionadoEnMemoria!.aprobado = nuevoEstadoAprobacion;
             this.clienteSeleccionadoEnMemoria!.activo = cliente.activo;
             this.mostrarToast(`Se ${nuevoEstadoAprobacion ? "aprobó" : "desaprobó"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'success');
+            if (nuevoClienteRegistrado) {
+              this.enviarMail(cliente.mail!, "Cambio de estado de cuenta cliente", `Su cuenta ha sido ${nuevoEstadoAprobacion ? "aprobada" : "rechazada"}`);
+            }
           } else {
             this.mostrarToast(`Error, no se pudo ${nuevoEstadoAprobacion ? "aprobar" : "desaprobar"} al cliente ${cliente.nombre + " " + cliente.apellido}`, 'danger');
           }
@@ -121,7 +131,7 @@ export class AprobacionClientesPage implements OnInit {
 
   cerrarModalConfirm(respuesta: boolean) {
     if (respuesta) {
-      this.cambiarEstadoAprobacion(this.clienteSeleccionadoCopia, this.proximoEstado); // tu función de actualización
+      this.cambiarEstadoAprobacion(this.clienteSeleccionadoCopia!, this.proximoEstado, this.nuevoClienteRegistrado); // tu función de actualización
       // this.mostrarToast('modal confirmado', 'success');
     } else {
       this.mostrarToast('accion cancelada', 'info');
@@ -138,6 +148,26 @@ export class AprobacionClientesPage implements OnInit {
     setTimeout(() => {
       this.toasts = this.toasts.filter(t => t.id !== id);
     }, 3000);
+  }
+
+  // ---------------------- EMAIL ----------------------
+  enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
+    this.emailService
+      .enviarEmail(
+        `${emailDestinatario}`,
+        `${emailAsunto}`,
+        `${emailMensaje}`
+      )
+      .subscribe({
+        next: (res) => {
+          console.log('Correo enviado:', res);
+          this.mostrarToast(`${(res as any).message}`, 'success')
+        },
+        error: (err) => {
+          console.error('Error al enviar correo:', err);
+          this.mostrarToast(`${(err as any).error.message}`, 'danger');
+        },
+      });
   }
 
 }

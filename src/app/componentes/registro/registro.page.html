@@ -29,24 +29,10 @@
       }
     </ion-item>
 
-    <ion-item>
-      <!-- <ion-label position="floating">Nombre</ion-label> -->
-      <ion-input formControlName="nombre" label="Nombre" fill="solid"
-        errorText="Nombre obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
-    </ion-item>
-    <!-- @if (miFormulario.get('nombre')!.touched && miFormulario.get('nombre')!.invalid) {
-    <ion-note color="danger">Nombre obligatorio (mínimo 3 caracteres)</ion-note>
-    } -->
-
-
-
-    <!-- <ion-label position="floating">Rol</ion-label> -->
-    <!-- <ion-input formControlName="rol"></ion-input> -->
     <ion-list>
       <ion-item>
         <ion-select label="Tipo de cliente" label-placement="stacked" aria-label="Fruit" formControlName="rol"
-          interface="popover" placeholder="Seleccionar rol" label="Rol" fill="solid"
-          errorText="Rol obligatorio">
+          interface="popover" placeholder="Seleccionar rol" label="Rol" fill="solid" errorText="Rol obligatorio">
           @if(auth.usuarioActual?.rol == "duenio"){
           <ion-select-option value="duenio">Dueño</ion-select-option>
           <ion-select-option value="supervisor">Supervisor</ion-select-option>
@@ -72,21 +58,16 @@
       </ion-item>
     </ion-list>
 
-    <!-- @if (miFormulario.get('rol')!.touched && miFormulario.get('rol')!.invalid) {
-    <ion-note color="danger">Rol obligatorio (mínimo 3 caracteres)</ion-note>
-    } -->
+    <ion-item>
+      <ion-input formControlName="nombre" label="Nombre" fill="solid"
+        errorText="Nombre obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
+    </ion-item>
 
-
-    <!-- Solo muestra si el rol es registrado -->
     @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
     <ion-item>
-      <!-- <ion-label position="floating">Apellido</ion-label> -->
       <ion-input formControlName="apellido" label="Apellido" fill="solid"
         errorText="Apellido obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
     </ion-item>
-    <!-- @if (miFormulario.get('apellido')!.touched && miFormulario.get('apellido')!.invalid) {
-    <ion-note color="danger">Apellido obligatorio (mínimo 3 caracteres)</ion-note>
-    } -->
 
     <ion-item>
       <ion-button expand="full" (click)="usarEscanerDni()" [disabled]="isProcesando()">
@@ -95,39 +76,24 @@
     </ion-item>
 
     <ion-item>
-      <!-- <ion-label position="floating">N° Documento</ion-label> -->
       <ion-input formControlName="documento" type="numeber" label="N° Documento" fill="solid"
         errorText="Tienen que ser 8 números."></ion-input>
     </ion-item>
-    <!-- @if (miFormulario.get('documento')!.touched && miFormulario.get('documento')!.invalid) {
-    <ion-note color="danger">Número de documento obligatorio (mínimo 8 caracteres)</ion-note>
-    } -->
 
     <ion-item>
-      <!-- <ion-label position="floating">Email</ion-label> -->
       <ion-input type="email" formControlName="email" label="Mail" fill="solid"
         errorText="Email inválido (ejemplo: mimail@gmail.com)"></ion-input>
     </ion-item>
-    <!-- @if (miFormulario.get('email')!.touched && miFormulario.get('email')!.invalid){
-    <ion-note color="danger">Email inválido</ion-note>
-    } -->
 
     <ion-item>
-      <!-- <ion-label position="floating">Contraseña</ion-label> -->
+
       <ion-input type="password" formControlName="contrasenia" label="Contraña" fill="solid"
         errorText="Contrasenia obligatoria (mínimo 6 caracteres)"></ion-input>
     </ion-item>
-    <!-- @if (miFormulario.get('contrasenia')!.touched && miFormulario.get('contrasenia')!.invalid) {
-    <ion-note color="danger">Password obligatorio (mínimo 6 caracteres)</ion-note>
-    } -->
     }
-
 
     @if (error()){
     <ion-note color="danger">Error: {{error()}}</ion-note>
-    <!-- <ion-content>
-      <ion-note color="danger">{{error()}}</ion-note>
-    </ion-content> -->
     }
 
     <!-- Botón de enviar -->
@@ -143,5 +109,10 @@
       <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
     </div>
   </div>
+  }
+
+  <!-- Muestra toasts -->
+  @for (t of toasts; track t.id) {
+  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   }
 </ion-content>

@@ -1,84 +1,109 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonInput, IonItem, IonNote, IonButton, IonImg, IonList, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
+import {
+  IonContent, IonTitle, IonToolbar, IonInput, IonItem, IonNote, IonButton,
+  IonImg, IonList, IonSelect, IonSelectOption
+} from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { Rol } from 'src/app/enums/enums';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { FotoService } from 'src/app/servicios/foto-service';
-import { NavbarComponent } from "../navbar/navbar.component";
 import { DniScannerService } from 'src/app/servicios/dni-scanner.service';
+import { NavbarComponent } from '../navbar/navbar.component';
+
+import { PushService } from 'src/app/servicios/push-service';
+import { lastValueFrom } from 'rxjs';
+
 import { addIcons } from 'ionicons';
-import { personOutline, homeOutline, settingsOutline } from 'ionicons/icons';
+import { personOutline, homeOutline, settingsOutline, cameraOutline, scanOutline, saveOutline, logInOutline } from 'ionicons/icons';
+import { ToastComponent } from '../toast/toast.component';
+import { EmailService } from 'src/app/servicios/email-service';
 
 // Registrar los íconos que vas a usar
 addIcons({
   'person-outline': personOutline,
   'home-outline': homeOutline,
-  'settings-outline': settingsOutline
+  'settings-outline': settingsOutline,
+  'camera-outline': cameraOutline,
+  'scan-outline': scanOutline,
+  'save-outline': saveOutline,
+  'log-in-outline': logInOutline
 });
 
 @Component({
   selector: 'app-registro',
+  standalone: true,
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
-  standalone: true,
-  imports: [IonList, IonImg, IonButton, IonNote, IonItem, IonContent, IonTitle, IonToolbar, CommonModule, FormsModule,
-    IonInput,
+  imports: [
+    // Ionic
+    IonList, IonImg, IonButton, IonNote, IonItem, IonContent, IonTitle, IonToolbar,
+    IonInput, IonSelect, IonSelectOption,
     // Angular
-    CommonModule, FormsModule, ReactiveFormsModule, NavbarComponent, IonSelect, IonSelectOption],
-
+    CommonModule, FormsModule, ReactiveFormsModule,
+    // Componentes propios
+    NavbarComponent,
+    ToastComponent
+  ],
 })
 export class RegistroPage implements OnInit {
 
   miFormulario!: FormGroup;
-  // contrasenia: string = "";
-  // mail: string = "";
   rol: Rol | null = null;
-  mensajeError = '';
+
   auth = inject(AuthService);
-  fotoService = inject(FotoService);
   us = inject(UsuarioService);
-  error = signal<string>("");
-  hayError: boolean = false;
+  fotoService = inject(FotoService);
+  dniScanner = inject(DniScannerService);
+  push = inject(PushService);
+
+  error = signal<string>('');
+  hayError = false;
+  isProcesando = signal(false);
+
   nuevoUsuario: Usuario | null = null;
   foto: File | null = null;
   fotoUrl: string | null = null;
-  isProcesando = signal(false);
-  
-  constructor(private fb: FormBuilder, private router: Router, private dniScanner: DniScannerService) {
-  }
+
+  //--------------MAIL-----------------------
+  emailDestinatario: string = "";
+  emailAsunto: string = "Bienvenido a Saosa App";
+  emailMensaje: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
+
+  // Toast:
+  toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
+  private nextId = 0;
+
+  constructor(private fb: FormBuilder, private router: Router, private emailService: EmailService,) { }
 
   ngOnInit() {
+    // (Opcional) inicializar push si no lo hacés en app.component.ts
+    this.push.init().catch(err => console.warn('[Push] init error:', err));
+
     this.miFormulario = this.fb.group({
-      // foto: ['', [Validators.required, Validators.minLength(3)]],
-      nombre: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
-      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/) , Validators.minLength(3)]],
-      documento: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/) ]], // solo 8 dígitos exactos
-      rol: ['', [Validators.required, Validators.minLength(3)]],
+      nombre: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]],
+      apellido: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]],
+      documento: ['', [Validators.required, Validators.pattern(/^[0-9]{8}$/)]], // 8 dígitos exactos
+      rol: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
     });
 
-    this.error.set("");
-
-    // Escuchar cambios en el select de rol
+    // Alternar validaciones según rol
     this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
       if (value === Rol.ClienteAnonimo) {
-        // Si es anónimo, quitamos validaciones de email y contraseña
         this.miFormulario.get('email')?.clearValidators();
         this.miFormulario.get('contrasenia')?.clearValidators();
         this.miFormulario.get('apellido')?.clearValidators();
         this.miFormulario.get('documento')?.clearValidators();
       } else {
-        // Si es registrado, volvemos a poner las validaciones
-        console.log(value);
         this.miFormulario.get('email')?.setValidators([Validators.required, Validators.email]);
         this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
-        this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.minLength(3)]);
-        this.miFormulario.get('documento')?.setValidators([Validators.required, Validators.minLength(8)]);
+        this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]);
+        this.miFormulario.get('documento')?.setValidators([Validators.required, Validators.pattern(/^[0-9]{8}$/)]);
       }
       this.miFormulario.get('email')?.updateValueAndValidity();
       this.miFormulario.get('contrasenia')?.updateValueAndValidity();
@@ -87,70 +112,71 @@ export class RegistroPage implements OnInit {
     });
   }
 
+  // ===================== UI helpers =====================
+  get f() { return this.miFormulario.controls; }
+  mostrarError(ctrl: string, msg: string) {
+    return this.f[ctrl].invalid && (this.f[ctrl].dirty || this.f[ctrl].touched) ? msg : '';
+  }
 
+  // ===================== Acciones ======================
   async enviarFormulario() {
     if (this.miFormulario.invalid) {
-      this.error.set("Formulario inválido, por favor revice los datos solicitados.");
+      this.error.set('Formulario inválido, por favor revisá los datos solicitados.');
       this.miFormulario.markAllAsTouched();
       return;
     }
 
-    this.error.set("");
-    this.isProcesando.set(true);            // 🔹 mostrar spinner
+    this.error.set('');
+    this.isProcesando.set(true);
 
     try {
-      const email = this.miFormulario.get("email")?.value;
-      const respuesta = await this.us.traerUsuarioMail(email);
+      const email = (this.f['email']?.value || '').toLowerCase();
+      const existe = await this.us.traerUsuarioMail(email);
 
-      if ((respuesta.data?.length ?? 0) === 0) {
-        const nombreUsuario = `${this.miFormulario.get('nombre')?.value}_${this.miFormulario.get('apellido')?.value}`;
-
-        // 🔹 Subir foto SOLO si existe
-        let fotoPublica: string | undefined = undefined;
-        if (this.foto) {
-          const imagenUno = await this.us.db.subirFotoPerfil(this.foto, nombreUsuario);
-          if (imagenUno instanceof Error) {
-            this.error.set(`Error al subir imagen: ${imagenUno.message}`);
-            return; // salgo y oculto spinner en finally
-          }
-          fotoPublica = imagenUno!.linkPublico!.data!.publicUrl;
-        }
-
-        this.nuevoUsuario = {
-          mail: this.miFormulario.get('email')?.value.toLowerCase(),
-          contrasenia: this.miFormulario.get('contrasenia')?.value,
-          nombre: this.miFormulario.get('nombre')?.value.toLowerCase(),
-          apellido: this.miFormulario.get('apellido')?.value.toLowerCase(),
-          documento: this.miFormulario.get('documento')?.value,
-          rol: this.miFormulario.get('rol')?.value,
-          foto_url: fotoPublica,
-          activo: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
-          aprobado: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
-        };
-
-        if (this.miFormulario.get("rol")?.value === Rol.ClienteAnonimo) {
-          console.log("es cliente Anonimo!!");
-          await this.registrarUsuarioAnonimo(this.nuevoUsuario);
-        } else {
-          await this.registrarUsuario(this.nuevoUsuario);
-        }
-
-      } else {
-        this.error.set("Email ingresado no disponible");
+      if ((existe.data?.length ?? 0) > 0) {
+        this.error.set('Email ingresado no disponible');
+        return;
       }
+
+      const nombreUsuario = `${(this.f['nombre']?.value || '').toLowerCase()}_${(this.f['apellido']?.value || '').toLowerCase()}`;
+
+      // Subir foto (opcional)
+      let fotoPublica: string | undefined = undefined;
+      if (this.foto) {
+        const res = await this.us.db.subirFotoPerfil(this.foto, nombreUsuario);
+        if (res instanceof Error) {
+          this.error.set(`Error al subir imagen: ${res.message}`);
+          return;
+        }
+        fotoPublica = res!.linkPublico!.data!.publicUrl;
+      }
+
+      this.nuevoUsuario = {
+        mail: email || undefined,
+        contrasenia: this.f['contrasenia']?.value || undefined,
+        nombre: (this.f['nombre']?.value || '').toLowerCase(),
+        apellido: (this.f['apellido']?.value || '').toLowerCase(),
+        documento: this.f['documento']?.value || undefined,
+        rol: this.f['rol']?.value,
+        foto_url: fotoPublica,
+        activo: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
+        aprobado: (this.f['rol']?.value === Rol.ClienteRegistrado) ? false : true,
+      };
+
+      if (this.f['rol']?.value === Rol.ClienteAnonimo) {
+        await this.registrarUsuarioAnonimo(this.nuevoUsuario);
+      } else {
+        await this.registrarUsuario(this.nuevoUsuario);
+      }
+
     } catch (e: any) {
-      this.error.set(e?.message ?? "Error inesperado");
+      this.error.set(e?.message ?? 'Error inesperado');
     } finally {
-      // (opcional) dejarlo visible un toque para que se note:
-      // await new Promise(r => setTimeout(r, 800));
-      this.isProcesando.set(false);        // 🔹 ocultar spinner
+      this.isProcesando.set(false);
     }
   }
 
-
   private async registrarUsuario(nuevoUsuario: Usuario) {
-    // 🔹 El spinner ya está activo desde enviarFormulario()
-    console.log("usuario a registrar: ", nuevoUsuario);
     const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
 
     if (respuesta.error === null) {
@@ -160,12 +186,13 @@ export class RegistroPage implements OnInit {
       }
 
       nuevoUsuario.auth_user_id = respuesta.data.user?.id;
-      if (nuevoUsuario.rol! === Rol.ClienteRegistrado) {
-        console.log("es cliente registrado! 1");
+
+      if (nuevoUsuario.rol === Rol.ClienteRegistrado) {
         nuevoUsuario.aprobado = false;
       }
 
-      const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
+      // ===-------------------------------- Insert en tabla Usuarios ------------------------ ===
+      const { data, error } = await this.us.cargarUsuario(nuevoUsuario); 
       if (error) {
         this.error.set(`Error al cargar usuario: ${error.message}`);
         return;
@@ -174,23 +201,50 @@ export class RegistroPage implements OnInit {
         nuevoUsuario.id = data[0]!.id;
       }
 
+      // ===-------------------------------- Enviar push si es ClienteRegistrado------------------------ ===
+      if (nuevoUsuario.rol === Rol.ClienteRegistrado) {
+        try {
+          const rolesDestino = ['duenio', 'supervisor'];
+          const titulo = 'Cliente Nuevo!';
+          const mensaje = `Revisar y aprobar a ${nuevoUsuario.nombre} ${nuevoUsuario.apellido}.`;
+
+          // Usar el método con link
+          await lastValueFrom(
+            this.push.enviarPushPorRolConLink(
+              rolesDestino,
+              titulo,
+              mensaje,
+              '/aprobacion-clientes'
+            )
+          );
+
+          console.log('[Push] enviado a roles:', rolesDestino);
+        } catch (e) {
+          console.warn('[Push] error enviando notificación:', e);
+        }
+
+        // ------------------------------------------ ENVIO DE MAIL ------------------------------------
+        this.enviarMail(nuevoUsuario.mail!, this.emailAsunto, this.emailMensaje);
+
+      }
+
+
       this.miFormulario.reset();
-      this.router.navigate(['/home']);
+      this.mostrarToast("! Éxito, nuevo usuario creado ¡", "success");
+      // this.router.navigate(['/home']);
     } else {
       this.hayError = true;
       switch (respuesta.error.status) {
-        case 400: this.error.set("Se requiere una contraseña válida."); break;
-        case 401: this.error.set("Solicitud inválida"); break;
-        case 403: this.error.set("Prohibido: No tenés permiso"); break;
-        case 422: this.error.set("El usuario ya existe"); break;
-        default: this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
+        case 400: this.error.set('Se requiere una contraseña válida.'); break;
+        case 401: this.error.set('Solicitud inválida'); break;
+        case 403: this.error.set('Prohibido: No tenés permiso'); break;
+        case 422: this.error.set('El usuario ya existe'); break;
+        default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
       }
     }
   }
 
   private async registrarUsuarioAnonimo(nuevoUsuarioAnonimo: Usuario) {
-    // 🔹 El spinner ya está activo desde enviarFormulario()
-    console.log("usuario anonimo a registrar: ", nuevoUsuarioAnonimo);
     const respuesta = await this.auth.iniciarSesionAnonimo(nuevoUsuarioAnonimo.nombre!);
 
     if (respuesta.error === null) {
@@ -200,8 +254,7 @@ export class RegistroPage implements OnInit {
       }
 
       nuevoUsuarioAnonimo.auth_user_id = respuesta.data.user?.id;
-      if (nuevoUsuarioAnonimo.rol! === Rol.ClienteAnonimo) {
-        console.log("es cliente anonimo!");
+      if (nuevoUsuarioAnonimo.rol === Rol.ClienteAnonimo) {
         nuevoUsuarioAnonimo.aprobado = true;
       }
 
@@ -219,39 +272,36 @@ export class RegistroPage implements OnInit {
     } else {
       this.hayError = true;
       switch (respuesta.error.status) {
-        case 400: this.error.set("Se requiere una contraseña válida."); break;
-        case 401: this.error.set("Solicitud inválida"); break;
-        case 403: this.error.set("Prohibido: No tenés permiso"); break;
-        case 422: this.error.set("El usuario ya existe"); break;
-        default: this.error.set("🔄 Error desconocido. Error Status: " + respuesta.error?.status);
+        case 400: this.error.set('Se requiere una contraseña válida.'); break;
+        case 401: this.error.set('Solicitud inválida'); break;
+        case 403: this.error.set('Prohibido: No tenés permiso'); break;
+        case 422: this.error.set('El usuario ya existe'); break;
+        default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
       }
     }
   }
 
-
   async tomarFoto() {
-    this.isProcesando.set(true);          // 🔹 mostrar spinner
+    this.isProcesando.set(true);
     try {
       const data = await this.fotoService.tomarFoto();
       if (data) {
         this.foto = data;
         this.fotoUrl = URL.createObjectURL(data);
       } else {
-        this.error.set("No se pudo tomar la foto");
+        this.error.set('No se pudo tomar la foto');
       }
     } catch {
-      this.error.set("Error al acceder a la cámara");
+      this.error.set('Error al acceder a la cámara');
     } finally {
-      this.isProcesando.set(false);       // 🔹 ocultar spinner
+      this.isProcesando.set(false);
     }
   }
 
-
   probarSpinner() {
     this.isProcesando.set(true);
-    setTimeout(() => this.isProcesando.set(false), 1500);
+    setTimeout(() => this.isProcesando.set(false), 1200);
   }
-
 
   async usarEscanerDni() {
     this.isProcesando.set(true);
@@ -261,19 +311,46 @@ export class RegistroPage implements OnInit {
         this.error.set('No se detectó un PDF417 válido');
         return;
       }
-      //para ver los datos de retorno de la lectura de QR DNI:
-      // this.error.set(`DNI data: ${data.nombre} ${data.apellido} ${data.raw}`);
       this.miFormulario.patchValue({
         documento: data.dni ?? '',
         nombre: data.nombre ?? '',
         apellido: data.apellido ?? ''
       });
-
     } catch (e: any) {
       this.error.set(e?.message ?? 'Error escaneando DNI');
-
     } finally {
       this.isProcesando.set(false);
     }
+  }
+
+  // ---------------------- TOAST ----------------------
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
+
+    // limpiar cuando desaparezca
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
+
+  // ---------------------- EMAIL ----------------------
+  enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
+    this.emailService
+      .enviarEmail(
+        `${emailDestinatario}`,
+        `${emailAsunto}`,
+        `${emailMensaje}`
+      )
+      .subscribe({
+        next: (res) => {
+          console.log('Correo enviado:', res);
+          this.mostrarToast(`${(res as any).message}`, 'success')
+        },
+        error: (err) => {
+          console.error('Error al enviar correo:', err);
+          this.mostrarToast(`${(err as any).error.message}`, 'danger');
+        },
+      });
   }
 }
