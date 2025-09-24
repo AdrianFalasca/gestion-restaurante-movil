@@ -9,14 +9,13 @@ import { Rol } from 'src/app/enums/enums';
 
 // Push
 import { PushService } from 'src/app/servicios/push-service';
-import { lastValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
   standalone: true,
-  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink, RouterLink],
+  imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink],
 })
 export class HomePage implements OnInit {
   auth = inject(AuthService);
@@ -59,28 +58,15 @@ export class HomePage implements OnInit {
       this.lastScanText = txtRaw;
       this.scanned.set(true);
 
-      // === AVISO LOCAL ===
+      // Aviso local
       (await this.toast.create({
         message: 'QR válido ✔️ Elegí una opción: Entrar a la fila o Ver encuestas.',
         duration: 2200,
         color: 'tertiary',
       })).present();
 
-      // === ENVÍO DE PUSH AL MAITRE (estado "PL": el cliente ya puede ver encuestas) ===
-      // Texto pedido: "Asignar Mesa a Cliente". Enviamos una ruta placeholder para que el toast tenga botón.
-      try {
-        await lastValueFrom(
-          this.push.enviarPushPorRolConLink(
-            ['maitre'],
-            'Asignar Mesa a Cliente',
-            'Cliente en sala listo para asignación.',
-            '/maitre/asignar' // placeholder: luego lo cambiás a la ruta real
-          )
-        );
-        console.log('[Push] enviado a maitre (PL)');
-      } catch (e) {
-        console.warn('[Push] error enviando notificación a maitre:', e);
-      }
+      // 👇 IMPORTANTE: ya NO se envía push acá.
+      // La push se envía únicamente cuando realmente entra a la fila (entrarAFila()).
 
     } catch (e: any) {
       (await this.toast.create({
@@ -105,6 +91,18 @@ export class HomePage implements OnInit {
         duration: 2000,
         color: 'success',
       })).present();
+
+      // 👉 Enviar push al MAITRE (con botón; ruta placeholder por ahora)
+      this.push.enviarPushPorRolConLink(
+        ['maitre'],
+        'Asignar Mesa a Cliente',
+        'Nuevo cliente se registró en la lista de espera.',
+        '/maitre/asignar'            // TODO: cambiar por la ruta real cuando exista
+      ).subscribe({
+        next: (res) => console.log('[Push] enviada al maitre:', res),
+        error: (err) => console.warn('[Push] error al maitre:', err),
+      });
+
     } catch (e: any) {
       (await this.toast.create({
         message: e?.message || 'No se pudo anotar en la lista',
