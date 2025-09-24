@@ -39,11 +39,26 @@ export class PushService {
     }
   }
 
-  private async presentToast(title: string, body: string, duration = 6000) {
+  // Toast con botón opcional de navegación
+  private async presentToast(
+    title: string,
+    body: string,
+    duration = 6000,
+    route?: string,
+    buttonText: string = 'Abrir'
+  ) {
     const t = await this.toast.create({
       message: `${title}${body ? ' — ' + body : ''}`,
       duration,
-      position: 'top'
+      position: 'top',
+      buttons: route ? [{
+        text: buttonText,
+        handler: () => {
+          this.zone.run(() => {
+            this.router.navigateByUrl(route!).catch(err => console.warn('[Push][toast] nav error:', err));
+          });
+        }
+      }] : []
     });
     await t.present();
   }
@@ -91,12 +106,13 @@ export class PushService {
       console.log('[Push] pushNotificationReceived (FG):', notif);
       const title = notif.title ?? 'Notificación';
       const body  = notif.body  ?? '';
-      await this.presentToast(title, body, 4000);
-
-      // Generar notificación local "tappable"
       const route = (notif?.data as any)?.route || (notif?.data as any)?.url || '';
-      const id = Date.now() % 100000;
 
+      // Toast con botón “Abrir” si hay ruta
+      await this.presentToast(title, body, 4000, route, 'Abrir');
+
+      // También generar notificación local "tappable"
+      const id = Date.now() % 100000;
       await LocalNotifications.schedule({
         notifications: [{
           id,
@@ -156,8 +172,8 @@ export class PushService {
   ) {
     const headers = new HttpHeaders({
       'Authorization': `Bearer ${this.anonKey}`,
-      'apikey': this.anonKey},
-    ).set('Content-Type', 'application/json');
+      'apikey': this.anonKey
+    }).set('Content-Type', 'application/json');
 
     return this.http.post(this.functionUrl, {
       roles,
