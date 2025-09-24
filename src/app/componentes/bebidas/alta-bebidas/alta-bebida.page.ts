@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {IonGrid, IonRow, IonCol, IonIcon, IonContent, IonItem, IonInput, IonTextarea, IonButton, IonImg, IonTitle, IonToolbar, IonToast
 } from '@ionic/angular/standalone';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
-
+import { VibrationService } from 'src/app/servicios/vibracion.service';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { FotoService } from 'src/app/servicios/foto-service';
@@ -35,7 +34,7 @@ export class AltaBebidaPage implements OnInit {
   private productoSrv = inject(ProductoService);
   private fotoSrv = inject(FotoService);
   private galeriaSrv = inject(FotoGaleriaService);
-
+  private vib = inject(VibrationService);
   miFormulario!: FormGroup;
 
   error = signal<string>('');
@@ -52,6 +51,7 @@ export class AltaBebidaPage implements OnInit {
   
   fotos: File[] = [];
   previews: string[] = [];
+
 
   ngOnInit(): void {
     this.miFormulario = this.fb.group({
@@ -80,9 +80,11 @@ export class AltaBebidaPage implements OnInit {
     this.toastColor.set(color);
     this.toastIcon.set(icon);
     this.toastOpen.set(true);
-    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
   }
-  private showError(msg: string) { this.showToast(msg, 'danger', 'alert-circle-outline'); }
+  private showError(msg: string) { 
+    this.vib.error();
+    this.showToast(msg, 'danger', 'alert-circle-outline');
+   }
   private showOk(msg: string) { this.showToast(msg, 'success', 'checkmark-circle-outline'); }
 
   
@@ -90,8 +92,7 @@ export class AltaBebidaPage implements OnInit {
   async guardar() {
     this.submitted = true;
     this.error.set('');
-    try { await Haptics.impact({ style: ImpactStyle.Medium }); } catch {}
-
+    
 
     this.spinnerText.set('Guardando bebida…');
     this.isProcesando.set(true);
