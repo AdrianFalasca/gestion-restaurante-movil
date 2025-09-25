@@ -50,9 +50,6 @@ export class LoginPage implements OnInit {
   accesosRapidos = signal<AccesoRapido[]>([]);
   modalAccesos = signal(false);
 
-  // Para no duplicar listeners
-  private pushListenersReady = false;
-
   constructor(private fb: FormBuilder, private router: Router) {}
 
   ngOnInit() {
@@ -95,7 +92,7 @@ export class LoginPage implements OnInit {
           this.errorSignal.set(null);
 
           console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
-          await this.guardarPushToken(usuarioEntrante.rol).catch(e => {
+          await this.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
             console.error('[DEBUG] ERROR guardarPushToken:', e);
           });
 
@@ -115,12 +112,12 @@ export class LoginPage implements OnInit {
 
   /**
    * Garantiza 1 fila por token:
-   * - Si ya hay token => upsert con rol actual (y actualizo push_rol).
-   * - Si no hay => pide permiso + register.
+   * - Si ya hay token => upsert con rol + usuario_id actuales (y actualizo push_rol).
+   * - Si no hay => pide permiso + register y guarda (rol, token, usuario_id).
    */
-  private async guardarPushToken(rol?: Rol) {
+  private async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
-    if (!rk) return;
+    if (!rk || !usuarioId) return;
 
     const isNative =
       typeof (Capacitor as any).isNativePlatform === 'function'
@@ -136,7 +133,7 @@ export class LoginPage implements OnInit {
     if (storedToken) {
       try {
         await Preferences.set({ key: 'push_rol', value: rk });
-        await this.pushSvc.upsert(rk, storedToken);
+        await this.pushSvc.upsert(rk, storedToken, usuarioId);
         console.log('[Push] upsert con token existente OK');
       } catch (e) {
         console.error('[Push] upsert existente error:', e);
@@ -149,12 +146,11 @@ export class LoginPage implements OnInit {
       await PushNotifications.removeAllListeners();
     } catch {}
 
-    // 👉 RE-AGREGAR LISTENERS SIEMPRE (sin check de pushListenersReady)
     PushNotifications.addListener('registration', async ({ value }) => {
       try {
         await Preferences.set({ key: 'push_token', value });
         await Preferences.set({ key: 'push_rol', value: rk });
-        await this.pushSvc.upsert(rk, value);
+        await this.pushSvc.upsert(rk, value, usuarioId);
         console.log('[Push] registration + upsert OK');
       } catch (e) {
         console.error('[Push] registration handler error:', e);
@@ -175,8 +171,7 @@ export class LoginPage implements OnInit {
     await PushNotifications.register();
   }
 
-
-  ///////////// Acceso rápido////////////////////
+  ///////////// Acceso rápido ////////////////////
   ingresarRapido(a: AccesoRapido) {
     if (!a) return;
     this.miFormulario.patchValue({
