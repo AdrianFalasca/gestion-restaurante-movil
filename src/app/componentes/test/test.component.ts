@@ -10,6 +10,7 @@ import { VibrationService } from 'src/app/servicios/vibracion.service';
 
 // 👇 Push
 import { PushService } from 'src/app/servicios/push-service';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 @Component({
   selector: 'app-test',
@@ -198,6 +199,19 @@ export class TestComponent {
         }
       });
   }
+
+      // en TestComponent
+    testLocalNoti() {
+      LocalNotifications.schedule({
+        notifications: [{
+          id: Date.now() % 100000,
+          title: 'Local test',
+          body: 'Validando canal y permisos',
+          channelId: 'saosa_default',
+          extra: { route: '/test' }
+        }]
+      });
+    }
 
   // vibrar(){
   //   this.vib.error();

@@ -19,21 +19,18 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
-    // Esperar a que la plataforma esté lista (plugins y router)
+    // Esperar a que la plataforma y los plugins estén listos
     await this.platform.ready();
 
-    // Inicializar listeners de push (registration, received, actionPerformed)
+    // Inicializa permisos, registro FCM y canal local
     await this.push.init();
 
-    // MUY IMPORTANTE: marcar que la app ya puede navegar.
-    // Si la abriste tocando una notificación (cold start), esto dispara la navegación pendiente.
+    // Habilita navegación diferida (taps en noti con la app cerrada)
     this.push.markAppReady();
   }
 
   private async configureStatusBar() {
     try {
-      // Evitar romper en web
-      // (en web no está implementado StatusBar, por eso el try-catch)
       await StatusBar.setOverlaysWebView({ overlay: false });
       await StatusBar.setBackgroundColor({ color: SAOSA_COLORS.saosaOrange });
       await StatusBar.setStyle({ style: Style.Light });
