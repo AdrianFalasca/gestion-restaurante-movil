@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular/standalone';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { App as CapacitorApp } from '@capacitor/app';
 import { SAOSA_COLORS } from './constantes/colores';
 import { PushService } from './servicios/push-service';
 
@@ -15,18 +16,27 @@ export class AppComponent implements OnInit {
   private platform = inject(Platform);
 
   constructor() {
-    this.configureStatusBar();
+    this.push.ensureListeners();
+    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) this.push.ensureListeners();
+    });
   }
 
   async ngOnInit() {
-    // Esperar a que la plataforma y los plugins estén listos
+    // 1) Esperar a que la plataforma y los plugins estén listos
     await this.platform.ready();
 
-    // Inicializa permisos, registro FCM y canal local
+    // 2) Status bar (ya con plataforma lista)
+    await this.configureStatusBar();
+
+    // 3) Inicializa permisos, registro FCM y canal local
     await this.push.init();
 
-    // Habilita navegación diferida (taps en noti con la app cerrada)
+    // 4) Habilita navegación diferida (taps en noti con la app cerrada)
     this.push.markAppReady();
+
+    // 5) Por si hubo un reload/login y la push llegó en el medio
+    this.push.ensureListeners();
   }
 
   private async configureStatusBar() {

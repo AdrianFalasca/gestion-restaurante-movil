@@ -5,6 +5,8 @@ import { Howl } from 'howler';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { Preferences } from '@capacitor/preferences';
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
+import { PushService } from 'src/app/servicios/push-service';
+
 
 @Component({
   selector: 'app-navbar',
@@ -22,6 +24,9 @@ export class NavbarComponent implements OnInit {
   isCerrandoSesion = signal(false);
 
   private readonly EXIT_SOUND_MS = 1200;
+
+  private push = inject(PushService); 
+
 
   ngOnInit() {}
 
@@ -60,6 +65,11 @@ export class NavbarComponent implements OnInit {
 
       await this.auth.cerrarSesion();
       await this.router.navigateByUrl('/login', { replaceUrl: true });
+
+      this.push.ensureListeners();
+
+
+
     } catch (e) {
       console.error(e);
     } finally {

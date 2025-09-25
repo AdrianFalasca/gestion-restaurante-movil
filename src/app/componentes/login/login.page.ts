@@ -23,6 +23,8 @@ import { Capacitor } from '@capacitor/core';
 // Tokens service + helper
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { rolKey } from 'src/app/utils/roles';
+import { PushService } from 'src/app/servicios/push-service';
+
 
 @Component({
   selector: 'app-login',
@@ -46,9 +48,15 @@ export class LoginPage implements OnInit {
   usuario = inject(UsuarioService);
   private pushSvc = inject(UserPushTokensService);
 
+  private push = inject(PushService);   //  agregado
+
+  private registrationHooked = false;
+
   // Accesos rápidos
   accesosRapidos = signal<AccesoRapido[]>([]);
   modalAccesos = signal(false);
+
+  
 
   constructor(private fb: FormBuilder, private router: Router) {}
 
@@ -97,6 +105,10 @@ export class LoginPage implements OnInit {
           });
 
           await this.router.navigate(['home']);
+
+          this.push.ensureListeners();
+
+
         } else {
           this.errorSignal.set(error ?? 'Error desconocido de autenticación');
           console.error('[DEBUG] Error auth:', error ?? 'desconocido');
@@ -115,6 +127,8 @@ export class LoginPage implements OnInit {
    * - Si ya hay token => upsert con rol + usuario_id actuales (y actualizo push_rol).
    * - Si no hay => pide permiso + register y guarda (rol, token, usuario_id).
    */
+// En LoginPage
+
   private async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
     if (!rk || !usuarioId) return;
@@ -123,53 +137,50 @@ export class LoginPage implements OnInit {
       typeof (Capacitor as any).isNativePlatform === 'function'
         ? (Capacitor as any).isNativePlatform()
         : Capacitor.getPlatform() !== 'web';
-    if (!isNative) {
-      console.warn('[Push] Web detectado: omito registro.');
-      return;
-    }
+    if (!isNative) return;
 
-    // 1) ¿Ya existe token? -> SIEMPRE upsert + actualizar rol en Preferences
+    // 1) Token existente → upsert y listo
     const storedToken = (await Preferences.get({ key: 'push_token' })).value;
     if (storedToken) {
-      try {
-        await Preferences.set({ key: 'push_rol', value: rk });
-        await this.pushSvc.upsert(rk, storedToken, usuarioId);
-        console.log('[Push] upsert con token existente OK');
-      } catch (e) {
-        console.error('[Push] upsert existente error:', e);
-      }
-      return; // no re-registrar
-    }
-
-    // 2) No hay token -> registrar: limpiar y volver a agregar listeners SIEMPRE
-    try {
-      await PushNotifications.removeAllListeners();
-    } catch {}
-
-    PushNotifications.addListener('registration', async ({ value }) => {
-      try {
-        await Preferences.set({ key: 'push_token', value });
-        await Preferences.set({ key: 'push_rol', value: rk });
-        await this.pushSvc.upsert(rk, value, usuarioId);
-        console.log('[Push] registration + upsert OK');
-      } catch (e) {
-        console.error('[Push] registration handler error:', e);
-      }
-    });
-
-    PushNotifications.addListener('registrationError', (err) => {
-      console.error('[Push] registrationError:', err);
-    });
-
-    const perm = await PushNotifications.requestPermissions();
-    if (perm.receive !== 'granted') {
-      console.warn('[Push] Permiso NO concedido');
+      await Preferences.set({ key: 'push_rol', value: rk });
+      await this.pushSvc.upsert(rk, storedToken, usuarioId);
       return;
     }
+
+    // 2) NO borrar listeners globales; solo asegurar los del PushService
+    this.push.ensureListeners(); // foreground/background listeners
+
+    // 3) Adjuntar listeners de registration solo una vez
+    if (!this.registrationHooked) {
+      PushNotifications.addListener('registration', async ({ value }) => {
+        try {
+          await Preferences.set({ key: 'push_token', value });
+          await Preferences.set({ key: 'push_rol', value: rk });
+          await this.pushSvc.upsert(rk, value, usuarioId);
+          console.log('[Push] registration + upsert OK');
+        } catch (e) {
+          console.error('[Push] registration handler error:', e);
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        console.error('[Push] registrationError:', err);
+      });
+
+      this.registrationHooked = true;
+    }
+
+    const perm = await PushNotifications.requestPermissions();
+    if (perm.receive !== 'granted') return;
 
     await Preferences.set({ key: 'push_rol', value: rk });
     await PushNotifications.register();
+
+    // Por si el WebView cambió de estado durante register()
+    this.push.ensureListeners();
   }
+
+
 
   ///////////// Acceso rápido ////////////////////
   ingresarRapido(a: AccesoRapido) {
