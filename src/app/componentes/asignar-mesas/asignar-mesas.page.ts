@@ -5,12 +5,17 @@ import {
   IonButton, IonGrid, IonRow, IonCol, IonImg
 } from '@ionic/angular/standalone';
 
+import { lastValueFrom } from 'rxjs';
+
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { EsperaService, EsperaItem } from 'src/app/servicios/espera-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { NavbarComponent } from "../navbar/navbar.component";
 import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component";
-import { OkModalComponent } from "../modales/ok-modal/ok-modal.component"; // 👈 modal OK
+import { OkModalComponent } from "../modales/ok-modal/ok-modal.component";
+
+// ⬇️ IMPORTAR el servicio de push
+import { PushService } from 'src/app/servicios/push-service';
 
 interface EsperaUI extends EsperaItem {}
 
@@ -30,6 +35,8 @@ export class AsignarMesasPage implements OnInit {
   private mesasSvc  = inject(MesasService);
   private esperaSvc = inject(EsperaService);
   private usuarios  = inject(UsuarioService);
+  // ⬇️ INYECTAR PushService
+  private push      = inject(PushService);
 
   cargando = signal<boolean>(false);
 
@@ -98,16 +105,33 @@ export class AsignarMesasPage implements OnInit {
 
     this.cargando.set(true);
     try {
+      // 1) Asignar y cerrar espera
       await this.mesasSvc.asignarMesa(mesa.id as number, cliente.usuario_id as number);
       await this.esperaSvc.marcarAtendido(cliente.id as number);
 
-      // Mensaje modal
+      // 2) Enviar PUSH al usuario asignado (por usuario_id)
+      try {
+        const resp: any = await lastValueFrom(
+          this.push.enviarPushAUsuario(
+            cliente.usuario_id as number,
+            '¡Tu mesa está lista!',
+            `Te asignamos la mesa #${mesa.numero_de_mesa}.`,
+            { route: '/mis-reservas' } // opcional
+          )
+        );
+        console.log('[Push] response:', resp); // debería tener ok/sent/pruned/total
+      } catch (e) {
+        console.error('[Push] HTTP error:', e);
+      }
+
+      // 3) Modal de feedback
       const userName = this.nombreDeUsuario(cliente.usuario_id);
       this.okTitulo.set('Mesa asignada');
       this.okMensaje.set(`La mesa #${mesa.numero_de_mesa} fue asignada a ${userName}.`);
       this.okBoton.set('Aceptar');
       this.okShow.set(true);
 
+      // 4) Refresco UI
       await this.refrescar();
       this.seleccion.set(null);
     } finally {
@@ -118,7 +142,7 @@ export class AsignarMesasPage implements OnInit {
   cerrarOkModal() {
     this.okShow.set(false);
   }
-    
+
   tipoMesaLabel(tipo: string): string {
     switch (tipo) {
       case 'vip': return 'VIP';
@@ -130,6 +154,4 @@ export class AsignarMesasPage implements OnInit {
 
   // trackBy genérico
   trackById = (_: number, x: { id: number | string }) => x.id;
-
-  
 }

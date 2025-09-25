@@ -21,8 +21,11 @@ export class PushService {
   private router = inject(Router);
   private zone   = inject(NgZone);
 
-  // Edge Function + anon key
-  private functionUrl = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
+  // Edge Functions + anon key
+  // (1) existente: envío por rol
+  private functionUrlPorRol = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
+  // (2) nueva: envío por usuario(s) — debe aceptar { userIds, title, body, data? }
+  private functionUrlPorUsuario = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
   private anonKey = environment.supabaseKey;
 
   // Cold start support
@@ -153,33 +156,68 @@ export class PushService {
     });
   }
 
-  /** simple: solo título y body */
-  enviarPushPorRol(roles: string[], title: string, body: string) {
-    const headers = new HttpHeaders({
+  // ======= ENVÍOS =======
+
+  /** Headers comunes para invocar Edge Functions protegidas con anon key */
+  private buildHeaders(): HttpHeaders {
+    return new HttpHeaders({
       'Authorization': `Bearer ${this.anonKey}`,
       'apikey': this.anonKey,
       'Content-Type': 'application/json',
     });
-    return this.http.post(this.functionUrl, { roles, title, body }, { headers });
   }
 
-  /** extendida: incluye un link/ruta en data */
+  /** simple: solo título y body — por ROL (lo que ya tenías) */
+  enviarPushPorRol(roles: string[], title: string, body: string) {
+    const headers = this.buildHeaders();
+    return this.http.post(this.functionUrlPorRol, { roles, title, body }, { headers });
+  }
+
+  /** extendida: incluye un link/ruta en data — por ROL */
   enviarPushPorRolConLink(
     roles: string[],
     title: string,
     body: string,
     link: string
   ) {
-    const headers = new HttpHeaders({
-      'Authorization': `Bearer ${this.anonKey}`,
-      'apikey': this.anonKey
-    }).set('Content-Type', 'application/json');
-
-    return this.http.post(this.functionUrl, {
+    const headers = this.buildHeaders();
+    return this.http.post(this.functionUrlPorRol, {
       roles,
       title,
       body,
       data: { route: link } // el backend debe reenviar esto como data plano a FCM
+    }, { headers });
+  }
+
+  /** NUEVO: enviar a UN usuario específico (por usuario_id de tu tabla usuarios) */
+  enviarPushAUsuario(
+    userId: number,
+    title: string,
+    body: string,
+    data?: Record<string,string>
+  ) {
+    const headers = this.buildHeaders();
+    return this.http.post(this.functionUrlPorUsuario, {
+      userIds: [userId],
+      title,
+      body,
+      data: data ?? {}
+    }, { headers });
+  }
+
+  /** NUEVO: enviar a VARIOS usuarios específicos */
+  enviarPushAUsuarios(
+    userIds: number[],
+    title: string,
+    body: string,
+    data?: Record<string,string>
+  ) {
+    const headers = this.buildHeaders();
+    return this.http.post(this.functionUrlPorUsuario, {
+      userIds,
+      title,
+      body,
+      data: data ?? {}
     }, { headers });
   }
 }
