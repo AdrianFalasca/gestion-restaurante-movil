@@ -59,6 +59,9 @@ export class NavbarComponent implements OnInit {
 
         await Preferences.remove({ key: 'push_token' });
         await Preferences.remove({ key: 'push_rol' });
+
+        await Preferences.remove({ key: 'push_uid' }); // agregar
+
       } catch (e) {
         console.error('[Push] error limpiando token en logout:', e);
       }

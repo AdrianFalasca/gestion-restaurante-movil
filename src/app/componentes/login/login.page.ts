@@ -129,35 +129,50 @@ export class LoginPage implements OnInit {
    */
 // En LoginPage
 
+// En LoginPage:
+
+// ...
+
   private async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
     if (!rk || !usuarioId) return;
 
+    // Solo nativo (Android/iOS)
     const isNative =
       typeof (Capacitor as any).isNativePlatform === 'function'
         ? (Capacitor as any).isNativePlatform()
         : Capacitor.getPlatform() !== 'web';
     if (!isNative) return;
 
-    // 1) Token existente → upsert y listo
+    // 0) Guardar SIEMPRE el estado actual para que el listener lo lea “fresco”
+    await Preferences.set({ key: 'push_rol', value: rk });
+    await Preferences.set({ key: 'push_uid', value: String(usuarioId) });
+
+    // 1) Si ya hay token en el device → reemplazar fila por token (delete+insert)
     const storedToken = (await Preferences.get({ key: 'push_token' })).value;
     if (storedToken) {
-      await Preferences.set({ key: 'push_rol', value: rk });
-      await this.pushSvc.upsert(rk, storedToken, usuarioId);
+      await this.pushSvc.replaceByToken(rk, storedToken, usuarioId);
+      console.log('[Push] replaceByToken con token existente OK');
       return;
     }
 
-    // 2) NO borrar listeners globales; solo asegurar los del PushService
-    this.push.ensureListeners(); // foreground/background listeners
+    // 2) No hay token → registrarse y, cuando llegue, reemplazar por token
+    this.push.ensureListeners(); // garantía de listeners de FG/BG
 
-    // 3) Adjuntar listeners de registration solo una vez
     if (!this.registrationHooked) {
       PushNotifications.addListener('registration', async ({ value }) => {
         try {
+          // 🔑 LEER SIEMPRE LOS VALORES ACTUALES (evita rol/uid viejos por closure)
+          const rkNow = (await Preferences.get({ key: 'push_rol' })).value ?? '';
+          const uidRaw = (await Preferences.get({ key: 'push_uid' })).value ?? '';
+          const uidNow = Number(uidRaw);
+
+          // Guardar token para próximos logins
           await Preferences.set({ key: 'push_token', value });
-          await Preferences.set({ key: 'push_rol', value: rk });
-          await this.pushSvc.upsert(rk, value, usuarioId);
-          console.log('[Push] registration + upsert OK');
+
+          // Reemplazar fila con el estado actual
+          await this.pushSvc.replaceByToken(rkNow, value, uidNow);
+          console.log('[Push] registration + replaceByToken OK (fresh prefs)', { rkNow, uidNow });
         } catch (e) {
           console.error('[Push] registration handler error:', e);
         }
@@ -171,14 +186,18 @@ export class LoginPage implements OnInit {
     }
 
     const perm = await PushNotifications.requestPermissions();
-    if (perm.receive !== 'granted') return;
+    if (perm.receive !== 'granted') {
+      console.warn('[Push] Permiso NO concedido');
+      return;
+    }
 
-    await Preferences.set({ key: 'push_rol', value: rk });
     await PushNotifications.register();
 
-    // Por si el WebView cambió de estado durante register()
+    // segunda garantía por si el WebView cambió de estado durante register()
     this.push.ensureListeners();
   }
+
+
 
 
 

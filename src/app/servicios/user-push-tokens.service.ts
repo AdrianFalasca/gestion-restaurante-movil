@@ -7,22 +7,28 @@ export class UserPushTokensService {
   private db = this.auth.supabaseService.supabase;
 
   /**
-   * Upsert por TOKEN (una fila por dispositivo).
-   * Pisa rol y usuario_id para ese token.
+   * Reemplaza la fila asociada al TOKEN.
+   * - Borra cualquier fila previa con ese token.
+   * - Inserta una nueva con rol + usuario_id actuales.
    */
-  async upsert(rol: string, token: string, usuarioId: number | string) {
+  async replaceByToken(rol: string, token: string, usuarioId: number | string) {
     const r = (rol ?? '').toLowerCase();
-    const uid = typeof usuarioId === 'string' ? Number(usuarioId) : usuarioId; // BIGINT en PG
-    const { error } = await this.db
-      .from('user_push_tokens')
-      .upsert(
-        { rol: r, token, usuario_id: uid },
-        { onConflict: 'token' }
-      );
-    if (error) throw error;
+    const uid = typeof usuarioId === 'string' ? Number(usuarioId) : usuarioId;
+
+    // 1) borrar cualquier fila previa de ese token
+    const del = await this.db.from('user_push_tokens').delete().eq('token', token);
+    if (del.error) throw del.error;
+
+    // 2) insertar la fila nueva
+    const ins = await this.db.from('user_push_tokens').insert({
+      rol: r,
+      token,
+      usuario_id: uid,
+    });
+    if (ins.error) throw ins.error;
   }
 
-  /** Borra TODA la fila del dispositivo (por token) — para logout */
+  /** Borra la fila del dispositivo (por token) — se usa en logout */
   async removeByToken(token: string) {
     const { error } = await this.db
       .from('user_push_tokens')
@@ -33,23 +39,25 @@ export class UserPushTokensService {
 
   /** Trae tokens por roles (para envíos masivos por rol) */
   async getByRoles(roles: string[]): Promise<string[]> {
-    const rs = (roles ?? []).map(r => (r ?? '').toLowerCase());
+    const rs = (roles ?? []).map((r) => (r ?? '').toLowerCase());
     const { data, error } = await this.db
       .from('user_push_tokens')
       .select('token')
       .in('rol', rs);
     if (error) throw error;
-    return (data ?? []).map(r => r.token);
+    return (data ?? []).map((r) => r.token);
   }
 
-  /** (Opcional) Trae tokens por una lista de usuarios específicos */
+  /** Trae tokens por usuarios específicos (array de ids) */
   async getByUserIds(usuarioIds: Array<number | string>): Promise<string[]> {
-    const ids = (usuarioIds ?? []).map(v => (typeof v === 'string' ? Number(v) : v));
+    const ids = (usuarioIds ?? []).map((v) =>
+      typeof v === 'string' ? Number(v) : v
+    );
     const { data, error } = await this.db
       .from('user_push_tokens')
       .select('token')
       .in('usuario_id', ids);
     if (error) throw error;
-    return (data ?? []).map(r => r.token);
+    return (data ?? []).map((r) => r.token);
   }
 }
