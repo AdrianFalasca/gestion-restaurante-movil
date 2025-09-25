@@ -44,9 +44,10 @@ export class MesasPage {
   // modal “OK” estilo navbar
   mostrarOk = signal(false);
   okMsg = signal<string>('');
-  // Para ver QR en el modal
-  qrPreviewUrl = signal<string | null>(null);
-  // Mesa actualmente seleccionada para el modal de QR
+
+  // 👇 Spinner y URL del QR en el modal (solo para "Ver QR")
+  qrCargando = signal(false);                 // <-- NUEVO: flag del spinner del QR
+  qrPreviewUrl = signal<string | null>(null); // URL del QR
   selectedMesa = signal<MesaRow | null>(null);
 
   // estado de carga de imágenes (thumbs)
@@ -111,13 +112,12 @@ export class MesasPage {
   // ===== Modal OK estilo navbar =====
   abrirOk(msg: string) {
     this.okMsg.set(msg);
-    this.qrPreviewUrl.set(null); // por si vengo de ver un QR
-    this.selectedMesa.set(null);
     this.mostrarOk.set(true);
   }
   cerrarOk() {
     this.mostrarOk.set(false);
     this.qrPreviewUrl.set(null);
+    this.qrCargando.set(false); // apago spinner por las dudas
     this.selectedMesa.set(null);
   }
 
@@ -148,7 +148,7 @@ export class MesasPage {
       const creada = await this.mesasSvc.getMesaById(mesaIdCreada);
       if (!creada) throw new Error('No se pudo recuperar la mesa recién creada.');
 
-      // 3) Generar QR inmediatamente (si falla, vamos al catch y hacemos rollback)
+      // 3) Generar QR inmediatamente
       const qrUrl = await this.mesasSvc.generarQrParaMesa(creada);
 
       // 4) Reset de UI
@@ -156,7 +156,7 @@ export class MesasPage {
       this.fotoFile = undefined;
       this.fotoPreview = undefined;
 
-      // 5) OK con preview del QR
+      // 5) Mostrar modal (sin spinner especial acá, solo cuando "Ver QR")
       this.okMsg.set(`Mesa ${creada.numero_de_mesa} creada y QR generado.`);
       this.selectedMesa.set({ ...creada, qr_mesa: qrUrl });
       this.qrPreviewUrl.set(qrUrl);
@@ -165,7 +165,6 @@ export class MesasPage {
       // 6) Refrescar listado si está visible
       if (this.mostrandoLista()) await this.refrescarLista();
     } catch (e: any) {
-      // ROLLBACK si ya existe la mesa pero falló algo (típicamente el QR)
       if (mesaIdCreada) {
         try { await this.mesasSvc.eliminarMesa(mesaIdCreada); } catch {}
       }
@@ -175,7 +174,6 @@ export class MesasPage {
       this.isEnviando.set(false);
     }
   }
-
 
   // ========= LISTADO =========
   async toggleLista() {
@@ -190,7 +188,6 @@ export class MesasPage {
       const data = await this.mesasSvc.listarMesas();
       this.mesas.set(data);
 
-      // inicializo spinners de cada imagen
       const map: Record<number, boolean> = {};
       for (const m of data) map[m.numero_de_mesa] = true;
       this.imgLoading.set(map);
@@ -220,7 +217,7 @@ export class MesasPage {
 
   async generarQr(m: MesaRow) {
     this.setGenerandoQr(m.id, true);
-    this.isEnviando.set(true); // usa tu spinner overlay general
+    this.isEnviando.set(true);
     try {
       await this.mesasSvc.generarQrParaMesa(m);
       this.abrirOk(`QR generado para la mesa ${m.numero_de_mesa}.`);
@@ -235,15 +232,17 @@ export class MesasPage {
   }
 
   verQr(m: MesaRow) {
-    if (!m.qr_mesa) {
-      this.swalWarn('Esta mesa todavía no tiene QR generado.');
-      return;
-    }
+    if (!m.qr_mesa) { this.swalWarn('Esta mesa todavía no tiene QR generado.'); return; }
     this.selectedMesa.set(m);
     this.okMsg.set(`QR de la mesa ${m.numero_de_mesa}`);
-    this.qrPreviewUrl.set(m.qr_mesa);
+    this.qrCargando.set(true);      // activar spinner
+    this.qrPreviewUrl.set(m.qr_mesa); // setear URL (el <img> ya se renderiza)
     this.mostrarOk.set(true);
   }
+
+  onQrImgLoaded() { this.qrCargando.set(false); }
+  onQrImgError()  { this.qrCargando.set(false); this.swalError('No se pudo cargar la imagen del QR.'); }
+
 
   // ========= Descargar / Compartir QR =========
   private async getQrBlob(): Promise<Blob> {
@@ -274,39 +273,7 @@ export class MesasPage {
     return `qr_mesa_${n ?? 'saosa'}.png`;
   }
 
-  // async descargarQr() {
-  //   try {
-  //     const blob = await this.getQrBlob();
-  //     const nombre = this.fileNameForCurrentQr();
-
-  //     if (!Capacitor.isNativePlatform()) {
-  //       // WEB/PWA: descarga directa
-  //       const a = document.createElement('a');
-  //       const url = URL.createObjectURL(blob);
-  //       a.href = url;
-  //       a.download = nombre;
-  //       document.body.appendChild(a);
-  //       a.click();
-  //       a.remove();
-  //       URL.revokeObjectURL(url);
-  //       return;
-  //     }
-
-  //     // NATIVO: guardar archivo en Documentos
-  //     const base64 = await this.blobToBase64(blob);
-  //     await Filesystem.writeFile({
-  //       path: nombre,
-  //       data: base64,
-  //       directory: Directory.Documents,
-  //       recursive: true,
-  //     });
-
-  //     this.abrirOk('QR guardado en Documentos.');
-  //   } catch (e: any) {
-  //     console.error(e);
-  //     this.swalError(e?.message || 'No se pudo descargar el QR.');
-  //   }
-  // }
+  // async descargarQr() { ... }  // (sin cambios)
 
   async compartirQr() {
     try {
@@ -314,7 +281,6 @@ export class MesasPage {
       const nombre = this.fileNameForCurrentQr();
 
       if (!Capacitor.isNativePlatform()) {
-        // WEB/PWA: usa Web Share API si está disponible
         const file = new File([blob], nombre, { type: 'image/png' });
         const navAny = navigator as any;
 
@@ -325,7 +291,6 @@ export class MesasPage {
             files: [file],
           });
         } else {
-          // Fallback: descarga
           const a = document.createElement('a');
           const url = URL.createObjectURL(blob);
           a.href = url;
@@ -338,18 +303,9 @@ export class MesasPage {
         return;
       }
 
-      // NATIVO: escribe en caché y comparte
       const base64 = await this.blobToBase64(blob);
-      await Filesystem.writeFile({
-        path: nombre,
-        data: base64,
-        directory: Directory.Cache,
-      });
-
-      const { uri } = await Filesystem.getUri({
-        path: nombre,
-        directory: Directory.Cache,
-      });
+      await Filesystem.writeFile({ path: nombre, data: base64, directory: Directory.Cache });
+      const { uri } = await Filesystem.getUri({ path: nombre, directory: Directory.Cache });
 
       await Share.share({
         title: 'QR de mesa SAOSA',
@@ -360,7 +316,6 @@ export class MesasPage {
     } catch (e: any) {
       console.warn('Share aborted or failed:', e);
       if (this.isShareCancel(e)) {
-        // Cancelación del usuario: aviso suave (sin error)
         this.swalWarn('No se compartió.');
         return;
       }

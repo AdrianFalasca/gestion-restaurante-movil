@@ -153,3 +153,18 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   font-weight: 500;
   cursor: pointer;
 }
+
+.qr-img-wrap { position: relative; display: grid; place-items: center; }
+.qr-img-wrap img { width: min(260px, 70vw); height: auto; display: block; }
+.qr-spinner-overlay { position: absolute; inset: 0; display: grid; place-items: center; }
+
+
+.qr-preview {
+  display: grid;
+  place-items: center;
+  margin: 8px 0 12px;
+  padding: 10px;
+  background:#111111; // 👈 negro sólido
+  border-radius: 12px;
+  min-height: 180px;
+}

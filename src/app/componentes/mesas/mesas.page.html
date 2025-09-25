@@ -72,25 +72,25 @@
     <div class="mesas-scroll">
       <ion-list *ngIf="mesas().length > 0">
         <ion-item *ngFor="let m of mesas()">
-    <div class="thumb-wrap">
-      <img
-        class="thumb"
-        [src]="m.foto_url"
-        loading="lazy"
-        (load)="onImgDidLoad(m.numero_de_mesa)"
-        (error)="onImgError(m)"
-      />
+          <div class="thumb-wrap">
+            <img
+              class="thumb"
+              [src]="m.foto_url"
+              loading="lazy"
+              (load)="onImgDidLoad(m.numero_de_mesa)"
+              (error)="onImgError(m)"
+            />
 
-      <saosa-spinner
-        *ngIf="imgLoading()[m.numero_de_mesa]"
-        [show]="true"
-        backdrop="none"
-        [size]="40"
-        [speedSec]="1.4"
-        logoSrc="assets/imgs/logo_transparente.png"
-        class="thumb-spinner">
-      </saosa-spinner>
-    </div>
+            <saosa-spinner
+              *ngIf="imgLoading()[m.numero_de_mesa]"
+              [show]="true"
+              backdrop="none"
+              [size]="40"
+              [speedSec]="1.4"
+              logoSrc="assets/imgs/logo_transparente.png"
+              class="thumb-spinner">
+            </saosa-spinner>
+          </div>
 
           <ion-label class="mesa-info">
             <h3>Mesa {{ m.numero_de_mesa }} — {{ m.tipo | uppercase }}</h3>
@@ -121,18 +121,37 @@
 
         <p>{{ okMsg() }}</p>
 
-        <!-- Si hay QR para previsualizar, lo mostramos acá -->
-        @if (qrPreviewUrl()) {
-          <div class="qr-preview">
-            <img [src]="qrPreviewUrl()!" alt="QR de la mesa" />
+        <div class="qr-preview">
+          <!-- El <img> se renderiza cuando hay URL, aunque haya spinner -->
+          <div class="qr-img-wrap">
+            <img
+              *ngIf="qrPreviewUrl()"
+              [src]="qrPreviewUrl()!"
+              alt="QR de la mesa"
+              (load)="onQrImgLoaded()"
+              (error)="onQrImgError()"
+            />
+
+            <!-- Spinner superpuesto mientras qrCargando = true -->
+            <saosa-spinner
+              *ngIf="qrCargando()"
+              [show]="true"
+              backdrop="none"
+              [size]="80"
+              [speedSec]="1.2"
+              logoSrc="assets/imgs/logo_transparente.png"
+              class="qr-spinner-overlay">
+            </saosa-spinner>
           </div>
 
-          <!-- Acciones sobre el QR -->
-          <div class="qr-actions-modal">
-            <!-- <ion-button fill="outline" (click)="descargarQr()">Descargar</ion-button> -->
-            <ion-button (click)="compartirQr()">Compartir</ion-button>
-          </div>
-        }
+          <ion-note *ngIf="qrCargando()" color="medium" style="margin-top:8px; display:block;">
+            <!-- Cargando imagen del QR… -->
+          </ion-note>
+        </div>
+
+        <div class="qr-actions-modal" *ngIf="!qrCargando() && qrPreviewUrl()">
+          <ion-button (click)="compartirQr()">Compartir</ion-button>
+        </div>
 
         <div class="saosa-actions">
           <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
