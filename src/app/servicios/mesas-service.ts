@@ -226,6 +226,23 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
     if (error) throw error;
   }
 
+  async asignarMesa(mesaId: number, usuarioId: number): Promise<void> {
+    const { error } = await this.db
+      .from('mesas')
+      .update({ estado: 'ocupada', usuario_asignado_id: usuarioId })
+      .eq('id', mesaId);
+    if (error) throw error;
+  }
+
+  async liberarMesa(mesaId: number): Promise<void> {
+    const { error } = await this.db
+      .from('mesas')
+      .update({ estado: 'disponible', usuario_asignado_id: null })
+      .eq('id', mesaId);
+    if (error) throw error;
+  }
+
+
 
 }
 

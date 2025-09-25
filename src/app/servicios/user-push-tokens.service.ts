@@ -5,30 +5,32 @@ import { AuthService } from './auth-service';
 export class UserPushTokensService {
   private auth = inject(AuthService);
   private db = this.auth.supabaseService.supabase;
-  // Guarda/actualiza un (rol, token)
+
+  // Guarda/actualiza por TOKEN (1 fila por dispositivo)
   async upsert(rol: string, token: string) {
+    const r = rol.toLowerCase();
     const { error } = await this.db
       .from('user_push_tokens')
-      .upsert({ rol, token }, { onConflict: 'rol,token' });
+      .upsert({ rol: r, token }, { onConflict: 'token' }); // <-- clave
     if (error) throw error;
   }
 
-  // Borra un (rol, token) — para logout
-  async remove(rol: string, token: string) {
+  // Borra TODA la fila del dispositivo (por token)
+  async removeByToken(token: string) {
     const { error } = await this.db
       .from('user_push_tokens')
       .delete()
-      .eq('rol', rol)
-      .eq('token', token);
+      .eq('token', token); // <-- clave
     if (error) throw error;
   }
 
-  // Trae tokens por roles (para enviar desde backend/edge func si lo necesitás del lado app)
+  // Trae tokens por roles (para enviar desde backend si querés)
   async getByRoles(roles: string[]): Promise<string[]> {
+    const rs = roles.map(r => r.toLowerCase());
     const { data, error } = await this.db
       .from('user_push_tokens')
       .select('token')
-      .in('rol', roles);
+      .in('rol', rs);
     if (error) throw error;
     return (data ?? []).map(r => r.token);
   }

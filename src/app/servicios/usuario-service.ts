@@ -65,6 +65,32 @@ export class UsuarioService {
     console.log("modificar", data, error, count, status, statusText);
     return {data, error, count, status, statusText}
   }
+
+    /** Nuevo: traer un usuario puntual por su ID */
+    async traerUsuarioPorId(id: string) {
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("id, nombre, mail")
+        .eq("id", id);
+      if (error) throw error;
+      return data?.[0] ?? null;
+    }
+
+    /** Nuevo: traer varios usuarios en batch por ID */
+    async traerUsuariosPorIds(ids: string[]): Promise<Array<{ id: string; nombre?: string; email?: string }>> {
+      if (!ids.length) return [];
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("id, nombre, mail")
+        .in("id", ids);
+      if (error) throw error;
+      return (data ?? []).map((u: any) => ({
+        id: u.id,
+        nombre: u.nombre ?? undefined,
+        email: u.mail ?? undefined,
+      }));
+    }
+
 }
 
 

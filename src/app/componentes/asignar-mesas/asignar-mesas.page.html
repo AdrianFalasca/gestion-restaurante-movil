@@ -1,0 +1,103 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+  <ion-grid>
+
+    <!-- Barra de acciones -->
+    <ion-row>
+      <ion-col size="12" class="ion-text-right ion-padding-top">
+        <ion-button size="small" (click)="refrescar()" [disabled]="cargando()">
+          Refrescar
+        </ion-button>
+      </ion-col>
+    </ion-row>
+
+    <!-- LISTA DE ESPERA (seleccionable) -->
+    <ion-row>
+      <ion-col size="12">
+        <h2>Lista de espera</h2>
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Usuario ID</th>
+                <th>Ingresó</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let e of listaEspera(); trackBy: trackById"
+                (click)="seleccionarCliente(e)"
+                [class.sel]="seleccion()?.id === e.id">
+                <td>{{ nombreDeUsuario(e.usuario_id) }}</td>
+                <td><code>{{ e.usuario_id }}</code></td>
+                <!-- dd-MM-yy h:mm a en Buenos Aires (AM/PM) -->
+                <td>{{ e.creado_en | date:'dd-MM-yy h:mm a':'-0300' }}</td>
+              </tr>
+              <tr *ngIf="!listaEspera().length">
+                <td colspan="3" class="empty">No hay clientes esperando</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ion-col>
+    </ion-row>
+
+    <!-- MESAS DISPONIBLES (con acción Asignar) -->
+    <ion-row>
+      <ion-col size="12">
+        <h2>Mesas disponibles</h2>
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th># Mesa</th>
+                <th>Capacidad</th>
+                <th>Tipo</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of mesasDisponibles(); trackBy: trackById">
+                <td>{{ m.numero_de_mesa }}</td>
+                <td>{{ m.capacidad }}</td>
+                <td>{{ tipoMesaLabel(m.tipo) }}</td>
+                <td>
+                  <ion-button
+                    size="small"
+                    [disabled]="!seleccion()"
+                    (click)="asignar(m)">
+                    Asignar
+                  </ion-button>
+                </td>
+              </tr>
+              <tr *ngIf="!mesasDisponibles().length">
+                <td colspan="4" class="empty">No hay mesas disponibles</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ion-col>
+    </ion-row>
+
+  </ion-grid>
+
+  <!-- Modal OK -->
+  <app-ok-modal
+    *ngIf="okShow()"
+    [titulo]="okTitulo()"
+    [mensaje]="okMensaje()"
+    [botonAceptar]="okBoton()"
+    (cerrar)="cerrarOkModal()">
+  </app-ok-modal>
+
+  <!-- Spinner overlay SAOSA -->
+  <saosa-spinner
+    [show]="cargando()"
+    backdrop="dark"
+    [size]="140"
+    [speedSec]="1.4"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+</ion-content>

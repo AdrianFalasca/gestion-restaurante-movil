@@ -57,5 +57,13 @@ export const routes: Routes = [
   {
     path: 'encuesta-cliente',
     loadComponent: () => import('./componentes/encuesta-cliente/encuesta-cliente.page').then(m => m.EncuestaClientePage)
+  },
+  {
+    path: 'asignar-mesas',
+    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage)
+  },
+  {
+    path: 'maitre/asignar',
+    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage),
   }
 ];

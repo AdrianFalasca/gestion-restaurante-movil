@@ -1,0 +1,17 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AsignarMesasPage } from './asignar-mesas.page';
+
+describe('AsignarMesasPage', () => {
+  let component: AsignarMesasPage;
+  let fixture: ComponentFixture<AsignarMesasPage>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(AsignarMesasPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
