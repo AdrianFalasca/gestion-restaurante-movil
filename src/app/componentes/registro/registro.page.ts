@@ -71,7 +71,8 @@ export class RegistroPage implements OnInit {
   //--------------MAIL-----------------------
   emailDestinatario: string = "";
   emailAsunto: string = "Bienvenido a Saosa App";
-  emailMensaje: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
+  emailMensajeviejo: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
+  emailMensaje: string = "";
 
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -230,6 +231,7 @@ export class RegistroPage implements OnInit {
 
 
       this.miFormulario.reset();
+      this.fotoUrl = null;
       this.mostrarToast("! Éxito, nuevo usuario creado ¡", "success");
       // this.router.navigate(['/home']);
     } else {
@@ -340,7 +342,16 @@ export class RegistroPage implements OnInit {
       .enviarEmail(
         `${emailDestinatario}`,
         `${emailAsunto}`,
-        `${emailMensaje}`
+        `
+          <div style="font-family: 'Comic Sans MS', cursive, sans-serif;">
+            <p>Hola <b> ${this.nuevoUsuario?.nombre} ${this.nuevoUsuario?.apellido}</b> 👋</p>
+            <p>Usted ha sido dado de alta como usuario registrado del sistema <b style="color: #f48c2b;" >Saosa App</b> </p>
+              <p> Actualmente se encuentra en estado de <b> pendiente de aprobación</b>.</p>
+              <p> Ante cualquier cambio del estado de su cuenta se le notificará por este medio.</p>
+              <p>Saludos,<br/> <b style="color: #f48c2b;">Equipo de Saosa App.</b></p>
+              <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" alt="Logo" width="120" />
+          </div>
+        `
       )
       .subscribe({
         next: (res) => {

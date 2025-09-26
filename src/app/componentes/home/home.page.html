@@ -87,17 +87,22 @@
 
         <!--usuarios cocinero y bartender-->
         @else if (auth.usuarioActual!.rol == "cocinero") {
-          <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top" >
+      <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">
             🍽️ Agregar plato
           </ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'bartender') {
-          <ion-button expand="block"  [routerLink]="['/bebidas/alta']" class="ion-margin-top" >
+      <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">
             🍹Agregar bebida
           </ion-button>
         }
 
         @else if (auth.usuarioActual!.rol == 'maitre') {
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
+        <ion-icon name="person-outline"></ion-icon>
+        Agregar usuario
+      </ion-button>
+
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/maitre/asignar']">
             <ion-icon name="restaurant-outline" slot="start"></ion-icon>
             Asignar mesa a cliente
@@ -115,4 +120,5 @@
       <strong>Bienvenido a saosaApp.</strong>
     }
   </div>
+
 </ion-content>

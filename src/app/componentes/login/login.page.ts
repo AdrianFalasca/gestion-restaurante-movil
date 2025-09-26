@@ -94,24 +94,18 @@ export class LoginPage implements OnInit {
         const usuarioEntrante = retorno.data[0] as Usuario;
         console.log('----usuario: ', retorno);
 
-        const { data, error } = await this.auth.iniciarSesion(mail, contrasenia);
-
-        if (data) {
-          this.errorSignal.set(null);
-
-          console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
-          await this.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
-            console.error('[DEBUG] ERROR guardarPushToken:', e);
-          });
-
-          await this.router.navigate(['home']);
-
-          this.push.ensureListeners();
-
-
+        if (usuarioEntrante.rol == Rol.ClienteRegistrado){
+          if (usuarioEntrante.activo){
+            if (usuarioEntrante.aprobado){
+              await this.comenzarLogueoYPushToken(usuarioEntrante);
+            } else {
+              this.errorSignal.set("El usuario se encuentra rechazado.");
+            }
+          } else {
+            this.errorSignal.set("El usuario esta en estado pendiente de aprobacion.");
+          }
         } else {
-          this.errorSignal.set(error ?? 'Error desconocido de autenticación');
-          console.error('[DEBUG] Error auth:', error ?? 'desconocido');
+              await this.comenzarLogueoYPushToken(usuarioEntrante);
         }
       } else {
         this.errorSignal.set('No se encontró el usuario');
@@ -132,6 +126,28 @@ export class LoginPage implements OnInit {
 // En LoginPage:
 
 // ...
+
+  async comenzarLogueoYPushToken(usuarioEntrante: Usuario){
+        const { data, error } = await this.auth.iniciarSesion(usuarioEntrante.mail!, usuarioEntrante.contrasenia!);
+
+        if (data) {
+          this.errorSignal.set(null);
+
+          console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
+          await this.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
+            console.error('[DEBUG] ERROR guardarPushToken:', e);
+          });
+
+          await this.router.navigate(['home']);
+
+          this.push.ensureListeners();
+
+
+        } else {
+          this.errorSignal.set(error ?? 'Error desconocido de autenticación');
+          console.error('[DEBUG] Error auth:', error ?? 'desconocido');
+        }
+  }
 
   private async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);

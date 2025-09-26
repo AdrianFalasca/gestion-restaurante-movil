@@ -68,7 +68,7 @@ export function parsearDniDesdePDF417(raw: string): DniData | null {
     // partes = ["", "12345678", "C", "1", "apellido", "nombre"]
 
     // 2️⃣ Tomar los valores que queremos
-    const numero = partes[1];    // "12345678"
+    const numero = partes[1].trim();;    // "12345678"
     const nombre = partes[5];    // "nombre"
     const apellido = partes[4];  // "apellido"
 
