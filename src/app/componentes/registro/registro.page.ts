@@ -193,7 +193,7 @@ export class RegistroPage implements OnInit {
       }
 
       // ===-------------------------------- Insert en tabla Usuarios ------------------------ ===
-      const { data, error } = await this.us.cargarUsuario(nuevoUsuario); 
+      const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
       if (error) {
         this.error.set(`Error al cargar usuario: ${error.message}`);
         return;
