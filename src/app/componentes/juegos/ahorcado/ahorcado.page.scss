@@ -1,0 +1,13 @@
+.palabra {
+  display: flex;
+  justify-content: center;
+  gap: 12px; // espacio entre casilleros
+}
+
+.casillero {
+  font-size: 2rem;
+  font-weight: bold;
+  border-bottom: 2px solid #333; // simula la línea de casillero
+  min-width: 24px; // ancho mínimo para que todos ocupen lugar aunque sea "_"
+  text-align: center;
+}

@@ -1,16 +1,13 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>ahorcado</ion-title>
-  </ion-toolbar>
-</ion-header>
+
+<app-navbar></app-navbar>
 
 <ion-content [fullscreen]="true">
-<div class="container-fluid m-1">
-    <h2 class="text-center m-2">Ahorcado</h2>
+    <div class="container-fluid m-1">
+        <h2 class="text-center m-2">Ahorcado</h2>
 
-    <!-- <app-ranking *ngIf="this.usuarioActual()[0] != null" [juego]="juego" [idUsuario]="this.usuarioActual()[0].id"
+        <!-- <app-ranking *ngIf="this.usuarioActual()[0] != null" [juego]="juego" [idUsuario]="this.usuarioActual()[0].id"
         [puntuacion]="puntuacion()"></app-ranking> -->
-    <!-- <div class="text-end gap-1">
+        <!-- <div class="text-end gap-1">
         <button type="button" class="bi bi-list-ol btn btn-lg btn-primary m-1" data-bs-toggle="modal" data-bs-target="#myModal">
             Ranking</button>
         <button type="button" class="bi bi-floppy btn btn-success btn-lg" (click)="guardarRanking()">
@@ -18,12 +15,12 @@
         <h2 class="text-end text-success m-1">Puntos: {{puntuacion()}}</h2>
     </div> -->
 
-</div>
-<h3 class="text-center mb-5">Intentos restantes: {{intentos}} / {{intentosMax}}</h3>
-<div>
-  <ion-img [src]="imagenUrl"></ion-img>
-</div>
-<!-- <div [ngStyle]='{
+    </div>
+    <h3 class="text-center mb-5">Intentos restantes: {{intentos}} / {{intentosMax}}</h3>
+    <div>
+        <ion-img [src]="imagenUrl"></ion-img>
+    </div>
+    <!-- <div [ngStyle]='{
         "height": "40vh",
         "background-image": "url("+imagenUrl+")",
         "background-position": "center",
@@ -31,37 +28,38 @@
     }'>
 
 </div> -->
-@if (estadoJuego === "jugando") {
-<div class="display-teclado-container text-center g-1">
-    <div class="dontainer mt-5 mb-5">
-        <h1>
-            @for (item of arrayPalabra; track $index) {
-            @if (item.adivinada){
-            <h1 class="d-inline m-2">{{item.letra.toUpperCase()}} </h1>
-            } @else {
-            <h1 class="d-inline m-2">_ </h1>
-            }
-            }
-        </h1>
-    </div>
+    @if (estadoJuego === "jugando") {
+    <div class="display-teclado-container text-center g-1">
+        <div class="container mt-5 mb-5">
+            <div class="palabra">
+                @for (item of arrayPalabra; track $index) {
+                @if (item.adivinada) {
+                <span class="casillero">{{ item.letra.toUpperCase() }}</span>
+                } @else {
+                <span class="casillero">_</span>
+                }
+                }
+            </div>
+        </div>
 
 
-    @for (letra of abecedario; track $index) {
-      <ion-button (click)="presionarTecla($index.toString())" id="btn-{{$index}}"> {{letra.toUpperCase()}} </ion-button>
-    <!-- <button class="{{claseInitBoton}}" (click)="presionarTecla($index.toString())" id="btn-{{$index}}">
+        @for (letra of abecedario; track $index) {
+        <ion-button (click)="presionarTecla($index.toString())" id="btn-{{$index}}"> {{letra.toUpperCase()}}
+        </ion-button>
+        <!-- <button class="{{claseInitBoton}}" (click)="presionarTecla($index.toString())" id="btn-{{$index}}">
         {{letra.toUpperCase()}}</button> -->
-    }
+        }
 
-
-</div>
-} @else {
-<div class="alerta-container text-center" [ngClass]='{
+        
+    </div>
+    } @else {
+    <div class="alerta-container text-center" [ngClass]='{
             "bg-danger": estadoJuego === "perdido",
             "bg-success": estadoJuego === "ganado"
         }'>
-    <h1>{{mensaje}}</h1>
-    <button class="btn btn-lg btn-info m-1" (click)="inicializarJuego()"> Reiniciar</button>
+        <h1>{{mensaje}}</h1>
+        <ion-button class="btn btn-lg btn-info m-1" (click)="inicializarJuego()"> Reiniciar</ion-button>
 
-</div>
-}
+    </div>
+    }
 </ion-content>

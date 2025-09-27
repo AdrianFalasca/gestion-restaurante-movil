@@ -7,13 +7,14 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { Letra } from './letra.interface';
 import { EstadoJuego } from './estadoJuego.enum';
 import { IonicModule } from "@ionic/angular";
+import { NavbarComponent } from '../../navbar/navbar.component';
 
 @Component({
   selector: 'app-ahorcado',
   templateUrl: './ahorcado.page.html',
   styleUrls: ['./ahorcado.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonicModule]
+  imports: [CommonModule, FormsModule, IonicModule, NavbarComponent]
 })
 export class AhorcadoPage implements OnInit {
   sp = inject(SupabaseService);
@@ -73,10 +74,12 @@ export class AhorcadoPage implements OnInit {
   }
 
   ngOnInit() {
+    console.log("init --");
     this.auth.traerUsuarioActual().then((usuario) => {
       this.usuarioActual.set([usuario]);
       this.idUsuarioACtual.set(this.usuarioActual()[0].id);
       console.log("11 usuario: ", this.usuarioActual);
+      this.inicializarJuego();
       // this.ranking.obtenerPuntosRanking(this.usuarioActual()[0].id, this.juego).then((datos) => {
       //   console.log("datos.data![0]: ", datos.data![0])
       //   console.log("usuario: ", this.usuarioActual()[0]);
