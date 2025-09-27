@@ -24,8 +24,8 @@ export class HomePage implements OnInit {
   private espera = inject(EsperaService);
   private toast = inject(ToastController);
   private push = inject(PushService);
+  private mesasSvc = inject(MesasService);
   protected readonly Rol = Rol;
-  private mesasSvc = inject(MesasService)
 
   // Estado de UI (signals)
   isScanning = signal(false);
@@ -37,6 +37,26 @@ export class HomePage implements OnInit {
   constructor(private router: Router) {}
   ngOnInit() {}
 
+  /**
+   * Al entrar a la vista: si ya tenés una mesa asignada, te llevo directo.
+   * (Usa MesasService; no requiere realtime acá).
+   */
+  async ionViewDidEnter() {
+    try {
+      const userId = this.auth.usuarioActual?.id;
+      if (!userId) return;
+
+      const mesa = await this.mesasSvc.getMesaAsignadaDeUsuario(userId);
+      if (mesa) {
+        // Si tu ruta de detalle de mesa recibe "numero_de_mesa", ajustalo:
+        // this.router.navigate(['/mesa', mesa.numero_de_mesa]);
+        this.router.navigate(['/mesa', mesa.id ?? mesa.numero_de_mesa ?? mesa]); // fallback
+      }
+    } catch (e) {
+      console.warn('No se pudo verificar mesa asignada:', e);
+    }
+  }
+
   // === Flujo de QR / Lista de espera ===
   async escanearListaEspera() {
     if (this.isScanning()) return;
@@ -45,16 +65,13 @@ export class HomePage implements OnInit {
       const txtRaw = await this.qr.leerTextoQR();
       if (!txtRaw) throw new Error('No se leyó ningún código');
 
-
-      //punto 11 provisorio/////
+      // Si el QR corresponde a una mesa, vamos directo a la vista de mesa
       const mesaNum = this.mesasSvc.parseMesaIdFromQr(txtRaw);
       if (mesaNum != null) {
         await this.router.navigate(['/mesa', mesaNum]);
-        return; 
+        return;
       }
-      //////fin///////
 
-      
       const txt = String(txtRaw).trim().toLowerCase();
       const esListaEspera =
         txt === 'lista_espera' ||
@@ -77,8 +94,7 @@ export class HomePage implements OnInit {
         color: 'tertiary',
       })).present();
 
-      // 👇 IMPORTANTE: ya NO se envía push acá.
-      // La push se envía únicamente cuando realmente entra a la fila (entrarAFila()).
+      // Importante: La push se envía únicamente cuando realmente entra a la fila.
 
     } catch (e: any) {
       (await this.toast.create({

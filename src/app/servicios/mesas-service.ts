@@ -24,6 +24,8 @@ export interface MesaRow {
   foto_url: string;
   creado_en: string; // ISO string
   qr_mesa: string | null; // URL del QR (o null si no generado)
+  usuario_asignado_id: number | null; // 👈 agregado
+
 }
 
 @Injectable({ providedIn: 'root' })
@@ -250,13 +252,28 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
   
    
   parseMesaIdFromQr(texto: string): number | null {
-  const s = String(texto).trim();
-  const m =
-    s.match(/saosa:mesa:(\d+)/i) ||        // ← contenido que genera tu QR
-    s.match(/mesa-(\d+)-\d+\.png$/i) ||    // ← nombre de archivo en el bucket
-    s.match(/\/mesa\/(\d+)(?:\D|$)/i);     // ← por si usás deep-link /mesa/1
-  return m ? Number(m[1]) : null;
-}
+    const s = String(texto).trim();
+    const m =
+      s.match(/saosa:mesa:(\d+)/i) ||        // ← contenido que genera tu QR
+      s.match(/mesa-(\d+)-\d+\.png$/i) ||    // ← nombre de archivo en el bucket
+      s.match(/\/mesa\/(\d+)(?:\D|$)/i);     // ← por si usás deep-link /mesa/1
+    return m ? Number(m[1]) : null;
+  }
+
+  /** Devuelve la mesa asignada al usuario (o null si no tiene) */
+  async getMesaAsignadaDeUsuario(usuarioId: number): Promise<MesaRow | null> {
+    const { data, error } = await this.db
+      .from('mesas')
+      .select('id, numero_de_mesa, capacidad, tipo, estado, foto_url, creado_en, qr_mesa, usuario_asignado_id')
+      .eq('usuario_asignado_id', usuarioId)
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as MesaRow) ?? null;
+  }
+
 
 //////////////////////////////////////
 }
