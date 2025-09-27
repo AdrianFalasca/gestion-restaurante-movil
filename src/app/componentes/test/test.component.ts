@@ -7,6 +7,7 @@ import { EmailService } from 'src/app/servicios/email-service';
 import { IonicModule } from "@ionic/angular";
 import { FormsModule } from "@angular/forms";
 import { VibrationService } from 'src/app/servicios/vibracion.service';
+import { Router } from '@angular/router';
 
 // 👇 Push
 import { PushService } from 'src/app/servicios/push-service';
@@ -48,6 +49,7 @@ export class TestComponent {
   private nextId = 0;
 
   public vib = inject(VibrationService);
+  private router = inject(Router);
 
   imprimir() {
     console.log("destinatario: ", this.emailDestinatario);
@@ -211,6 +213,12 @@ export class TestComponent {
           extra: { route: '/test' }
         }]
       });
+    }
+
+
+    // ---------------------- JUEGOS ---------------------
+    irATateti(){
+      this.router.navigateByUrl('/juegos/tateti');
     }
 
   // vibrar(){

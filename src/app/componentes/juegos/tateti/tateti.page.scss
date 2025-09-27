@@ -1,0 +1,81 @@
+// Paleta SAOSA
+$saosa-primary: #F48C2B;                // acento principal
+$saosa-primary-25: rgba(244,140,43,.25);
+$saosa-primary-20: rgba(244,140,43,.20);
+$saosa-primary-12: rgba(244,140,43,.12);
+$saosa-primary-08: rgba(244,140,43,.08);
+$saosa-text-soft: #FFF3E9;              // texto claro cálido
+$saosa-status:   #FFD9B3;               // status suave
+
+.saosa-bg { --background: #0b0b10; }
+
+.wrap {
+  max-width: 520px; margin: 0 auto; padding: 20px 16px 28px;
+  display: grid; gap: 16px;
+}
+
+.header {
+  background: rgba(22,22,30,.85);
+  border: 1px solid $saosa-primary-25;
+  border-radius: 18px; padding: 14px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  box-shadow: 0 10px 30px $saosa-primary-12, inset 0 1px 0 rgba(255,255,255,.04);
+
+  .title { display: flex; align-items: center; gap: 10px; }
+  h2 { margin: 0; font-weight: 800; color: $saosa-text-soft; }
+  .logo-dot {
+    width: 12px; height: 12px; border-radius: 999px;
+    background: linear-gradient(135deg, $saosa-primary, darken($saosa-primary, 12%));
+    box-shadow: 0 0 12px rgba(244,140,43,.55);
+  }
+  .status { font-weight: 700; color: $saosa-status; }
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 110px);
+  grid-auto-rows: 110px;
+  gap: 12px;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(22,22,30,.55);
+  border: 1px solid $saosa-primary-20;
+  border-radius: 22px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+}
+
+.cell {
+  border-radius: 22px;
+  border: 1px solid $saosa-primary-25;
+  background: rgba(255,255,255,.04);
+  color: #EEE; font-size: 34px; font-weight: 900;
+  display: grid; place-items: center;
+  transition: transform .08s ease, border-color .15s ease;
+
+  &:enabled:hover { transform: translateY(-1px); border-color: rgba(244,140,43,.8); }
+  &:disabled { opacity: .65; }
+
+  // Marcas del tablero
+  .x { color: $saosa-primary; text-shadow: 0 0 12px rgba(244,140,43,.5); }
+  .o { color: #68F4C1;        text-shadow: 0 0 12px rgba(104,244,193,.3); } // contraste
+}
+
+.actions {
+  display: flex; justify-content: center;
+
+  ion-button {
+    --border-radius: 999px;
+    --border-color: rgba(244,140,43,.6);
+    --color: #FFF3E9;
+    --background: rgba(244,140,43,.15);
+    --background-activated: rgba(244,140,43,.25);
+    --border-width: 1px;
+    box-shadow: 0 10px 26px $saosa-primary-12;
+  }
+}
+
+.hint { text-align: center; font-size: 13px; color: #9BA0B3; }
+
+@media (max-width: 400px) {
+  .board { grid-template-columns: repeat(3, 92px); grid-auto-rows: 92px; }
+}

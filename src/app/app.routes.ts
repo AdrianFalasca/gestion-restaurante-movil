@@ -65,5 +65,9 @@ export const routes: Routes = [
   {
     path: 'maitre/asignar',
     loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage),
+  },
+  {
+    path: 'juegos/tateti',
+    loadComponent: () => import('./componentes/juegos/tateti/tateti.page').then(m => m.TatetiPage)
   }
 ];

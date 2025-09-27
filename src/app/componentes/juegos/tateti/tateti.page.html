@@ -1,0 +1,40 @@
+<app-navbar></app-navbar>
+<ion-content [fullscreen]="true" class="saosa-bg">
+  <div class="wrap">
+    <header class="header">
+      <div class="title">
+        <span class="logo-dot"></span>
+        <h2>Tateti</h2>
+      </div>
+      <div class="status">{{ message() }}</div>
+    </header>
+
+    <section class="board">
+      @for (c of board(); track $index) {
+        <button class="cell"
+                (click)="onCell($index)"
+                [disabled]="finished() || thinking() || c !== null">
+          <span [class.x]="c==='X'" [class.o]="c==='O'">{{ c || '' }}</span>
+        </button>
+      }
+    </section>
+
+    <footer class="actions">
+      <ion-button shape="round" fill="outline" (click)="reset()">Reiniciar</ion-button>
+    </footer>
+
+    <p class="hint">
+      Podés jugar todas las veces que quieras. <br>
+      <strong>Solo si ganás en tu primer intento obtenés descuento.</strong>
+    </p>
+
+    <!-- Tu OK modal, EXACTO al de TestComponent -->
+    @if (mostrarModalOk()) {
+      <app-ok-modal
+        [titulo]="titulo()"
+        [mensaje]="mensaje()"
+        [botonAceptar]="botonAceptar()"
+        (cerrar)="cerrarModalOk()" />
+    }
+  </div>
+</ion-content>
