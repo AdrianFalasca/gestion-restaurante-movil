@@ -1,135 +1,156 @@
-/* Form */
-
-//lo caomento por que con el celualr en horizontal el form queda en el medio de la pantalla
-// .login-form {
-//   max-width: 520px;
-//   margin: 0 auto;
-//   padding: 0 16px;
-// }
-
 :host {
+  /* Paleta base Saosa */
   --saosa-brown: #8b5e34;
   --saosa-brown-700: #6f4522;
   --saosa-black: #0f0f0f;
   --saosa-text-on-dark: #f5f5f5;
+  --saosa-accent: #f4b04a;
 }
 
-
-/* Overlay de carga */
-.loading-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  animation: fadeIn 0.3s ease;
-}
-
-/* Contenedor del spinner */
-.spinner-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-/* Imagen/logo */
-.spinner-svg {
-  width: 120px;   /* más grande */
-  height: 120px;
-}
-
-/* Texto debajo del logo */
-.spinner-text {
-  font-size: 1.1rem;
-  color: #fff; /* blanco sobre fondo oscuro */
-  opacity: .9;
-}
-
-/* Animación de giro infinito */
-.spin {
-  animation: spin 2s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Fade del overlay */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-
-///////////////////////////////////////////////////////////////////////////////////////////////
-
-
-/* ===== Fondo de login ===== */
+/* ===== Fondo de login (cubre pantalla) ===== */
 .bg-login {
   --background:
-    linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.75)),
+    linear-gradient(rgba(12,12,14,.55), rgba(10,10,12,.75)),
     url('../../../assets/imgs/fondo.jpg') center center / cover no-repeat;
 }
 
-/* ===== Botón “Accesos rápidos” centrado ===== */
-.centered { 
-    display: flex;
-    justify-content: center;
-    margin-top: 10px; 
-  }
+/* ===== Layout a pantalla completa ===== */
+.login-page {
+  /* safe areas */
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 
-.quick-access-basic {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* hero / (gap implícito) / form crece / quick access al pie */
+  row-gap: 16px;
+  min-height: 100%;
+}
+
+/* ===== Header comprimible ===== */
+.toolbar-condense {
+  --background: transparent;
+  --border-color: transparent;
+  color: #fff;
+}
+
+/* ===== Hero ===== */
+.hero {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.logo-hero {
+  width: clamp(84px, 16vw, 120px);
+  height: auto;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.35));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hero-title {
+  margin: 10px 0 6px;
+  color: #fff;
+  font-size: clamp(22px, 3.8vw, 28px);
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.hero-subtitle {
+  color: rgba(255,255,255,.85);
+  font-size: clamp(13px, 2.6vw, 15px);
+}
+
+/* ===== Formulario (alto y protagonista) ===== */
+.login-form {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 14px;
+
+  /* tarjeta sutil */
+  background: rgba(18,18,20,.52);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 16px;
+  backdrop-filter: blur(6px);
+
+  /* asegura buen alto en pantallas altas */
+  min-height: clamp(260px, 46vh, 520px);
+}
+
+.form-item {
+  --background: rgba(255,255,255,.06);
+  --border-color: rgba(255,255,255,.14);
+  --color: #fff;
+  border-radius: 12px;
+}
+
+ion-input {
+  --color: #fff;
+  --placeholder-color: rgba(255,255,255,.65);
+  --highlight-color-focused: var(--saosa-accent);
+  --highlight-color-invalid: #ff6b6b;
+  --highlight-color-valid: #5dd6a3;
+}
+
+.btn-submit {
+  --background: linear-gradient(180deg, var(--saosa-accent), #f08a18);
+  --background-activated: linear-gradient(180deg, #f5bc63, #ff9a2a);
+  --background-hover: linear-gradient(180deg, #ffc36f, #ff9f33);
+  --box-shadow: 0 8px 22px rgba(0,0,0,.25);
+  font-weight: 800;
+  letter-spacing: .3px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.form-error {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+/* ===== Accesos rápidos abajo ===== */
+.quick-access {
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+}
+
+.quick-access-btn {
   --background: transparent;
   --border-radius: 9999px;
   color: #fff;
   border: 1.5px solid rgba(255,255,255,.75);
   height: 44px;
   padding: 0 18px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: .2px;
   box-shadow: none;
 }
-.quick-access-basic:hover  { 
-  background: rgba(255,255,255,.06);
- }
-.quick-access-basic:active { 
-  background: rgba(255,255,255,.10);
- }
+.quick-access-btn:hover  { background: rgba(255,255,255,.08); }
+.quick-access-btn:active { background: rgba(255,255,255,.12); }
 
-/* ===== Modal de perfiles (overlay) ===== */
+/* ===== Modal de perfiles ===== */
 ion-modal.modal-perfiles { 
-  --backdrop-opacity: .5; 
+  --backdrop-opacity: .55; 
 }
 
 ion-modal.modal-perfiles::part(content) {
-  width: min(90vw, 420px);
-  background: rgba(10,10,12,.88);
-  border: 1px solid rgba(255,255,255,.08);
+  width: min(94vw, 520px);
+  background: rgba(10,10,12,.92);
+  border: 1px solid rgba(255,255,255,.10);
   border-radius: 16px;
   padding: 18px 14px;
   box-shadow: 0 24px 70px rgba(0,0,0,.6);
-  margin-top: 20vh;
-  margin-bottom: 2vh;
-  max-height: calc(100vh - 14vh);
+  margin: 6vh auto;
+  max-height: 88vh;
 }
 
-/* ===== Contenido del modal ===== */
 .modal-wrap { 
   display: flex; 
   flex-direction: column; 
-  gap: 12px; 
+  gap: 14px; 
 }
 
 .modal-title {
@@ -137,43 +158,103 @@ ion-modal.modal-perfiles::part(content) {
   font-weight: 800;
   text-align: center;
   letter-spacing: .3px;
-  margin: 4px 0 6px;
+  margin: 6px 0 8px;
 }
 
-/* Lista de perfiles */
 .perfiles-wrap {
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
 }
 
+@media (min-width: 460px) {
+  .perfiles-wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .perfil-btn {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 14px 16px;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 12px;
   color: #e9eaee;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: .2px;
   cursor: pointer;
   text-align: center;
+  transition: transform .12s ease, background .15s ease;
 }
-.perfil-btn:hover  { 
-  background: rgba(255,255,255,.10); 
-}
-.perfil-btn:active { 
-  background: rgba(255,255,255,.14); 
-}
+.perfil-btn:hover  { background: rgba(255,255,255,.10); transform: translateY(-1px); }
+.perfil-btn:active { background: rgba(255,255,255,.14); transform: translateY(0); }
 
 .perfil-btn .nombre {
-  color: var(--ion-color-warning);
+  color: var(--saosa-accent);
   font-weight: 800;
 }
 
+/* ===== Overlay de carga ===== */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .35);
+  display: grid;
+  place-items: center;
+  z-index: 9999;
+  animation: fadeIn .25s ease;
+}
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////
+.spinner-wrap {
+  display: grid;
+  place-items: center;
+  gap: 1rem;
+}
+.spinner-svg {
+  width: 120px;
+  height: 120px;
+}
+
+
+// .spinner-svg {
+//   width: clamp(84px, 14vw, 120px);
+//   height: clamp(84px, 14vw, 120px);
+// }
+
+.spin { animation: spin 2s linear infinite; }
+
+@keyframes spin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+/* ===== Ajustes responsive / landscape ===== */
+@media (orientation: landscape) and (max-height: 480px) {
+  .login-page {
+    grid-template-rows: auto 1fr auto; /* hero más compacto */
+    row-gap: 8px;
+  }
+  .hero-subtitle { display: none; }
+  .login-form { min-height: 58vh; }
+}
+
+/* ===== Microdetalles ===== */
+ion-item.form-item {
+  --inner-padding-end: 10px;
+  --inner-padding-start: 10px;
+  --padding-start: 8px;
+  --border-radius: 12px;
+}
+
+
+.field {
+  display: block;            /* para ocupar ancho completo */
+  margin-top: 14px;
+  --background: rgba(255,255,255,.06);
+  --border-radius: 12px;
+  --highlight-color-focused: var(--saosa-accent);
+  --color: #fff;
+  --placeholder-color: rgba(255,255,255,.65);
+}
