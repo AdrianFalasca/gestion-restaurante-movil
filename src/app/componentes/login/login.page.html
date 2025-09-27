@@ -2,7 +2,6 @@
 
 <ion-content [fullscreen]="true" class="bg-login">
 
-  <!-- Capa para estirar todo a alto completo -->
   <div class="login-page">
 
     <!-- Header comprimible -->
@@ -12,11 +11,11 @@
       </ion-toolbar>
     </ion-header>
 
-    <!-- Hero con logo + título -->
+    <!-- Hero -->
     <section class="hero">
       <img src="assets/imgs/logo_transparente.png" alt="SaosaApp" class="logo-hero" />
       <h1 class="hero-title">Iniciar Sesión</h1>
-      <p class="hero-subtitle">Entrá a tu cuenta para gestionar tu experiencia en SaosaApp</p>
+      <!-- <p class="hero-subtitle">Entrá a tu cuenta para gestionar tu experiencia en SaosaApp</p> -->
     </section>
 
     <!-- Formulario -->
@@ -25,25 +24,24 @@
           class="login-form"
           [attr.aria-busy]="isLoading()">
 
-        <ion-input
-          class="field"
-          type="email"
-          label="Email"
-          formControlName="email"
-          fill="solid"
-          errorText="Mail inválido.">
-        </ion-input>
+      <ion-input
+        class="field"
+        type="email"
+        label="Email"
+        formControlName="email"
+        fill="solid"
+        errorText="Mail inválido.">
+      </ion-input>
 
-        <ion-input
-          class="field"
-          type="password"
-          formControlName="contrasenia"
-          label="Contraseña"
-          fill="solid"
-          value="NeverGonnaGiveYouUp"
-          errorText="Contraseña obligatoria (mínimo 6 caracteres).">
-          <ion-input-password-toggle slot="end"></ion-input-password-toggle>
-        </ion-input>
+      <ion-input
+        class="field"
+        type="password"
+        formControlName="contrasenia"
+        label="Contraseña"
+        fill="solid"
+        errorText="Contraseña obligatoria (mínimo 6 caracteres).">
+        <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+      </ion-input>
 
       <ion-button
         expand="block"
@@ -58,36 +56,50 @@
       }
     </form>
 
-    <!-- Accesos rápidos al pie -->
+    <!-- Accesos rápidos -->
     <div class="quick-access">
       <ion-button class="quick-access-btn" type="button" (click)="abrirAccesosRapidos()">
         Accesos rápidos
       </ion-button>
     </div>
-
   </div>
 
-  <!-- MODAL de perfiles -->
+  <!-- Modal FULL SCREEN -->
   <ion-modal
     [isOpen]="modalAccesos()"
     (didDismiss)="modalAccesos.set(false)"
-    cssClass="modal-perfiles"
+    cssClass="saosa-sheet saosa-sheet--full"
+    [breakpoints]="[1]"
+    [initialBreakpoint]="1"
     backdropDismiss="true">
     <ng-template>
-      <div class="modal-wrap">
-        <h2 class="modal-title">Elegí un perfil</h2>
-        <div class="perfiles-wrap">
+      <div class="sheet sheet--full">
+        <header class="sheet-header sheet-header--full">
+          <h2 class="sheet-title">Elegí un perfil</h2>
+          <!-- <p class="sheet-subtitle">Accedé con un usuario de prueba</p> -->
+        </header>
+
+        <!-- 👇 grid que reparte el espacio -->
+        <div class="cards cards--grid">
           @for (a of accesosRapidos(); track a.label) {
-            <button type="button" class="perfil-btn" (click)="seleccionarPerfil(a)">
-              <span class="nombre">{{ a.label }}</span>
+            <button type="button" class="card" (click)="seleccionarPerfil(a)">
+              <span class="label">{{ a.label }}</span>
+              <ion-icon class="chev" name="chevron-forward"></ion-icon>
             </button>
           }
         </div>
+
+        <footer class="sheet-footer">
+          <ion-button fill="solid" class="btn-close" (click)="modalAccesos.set(false)">
+            Cerrar
+          </ion-button>
+        </footer>
       </div>
     </ng-template>
   </ion-modal>
 
-  <!-- Spinner centrado con overlay -->
+
+  <!-- Spinner overlay -->
   <div class="loading-overlay" *ngIf="isLoading()" aria-live="polite">
     <div class="spinner-wrap">
       <img src="assets/imgs/logo_transparente.png" alt="Cargando…" class="spinner-svg spin" />
