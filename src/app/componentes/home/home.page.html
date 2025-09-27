@@ -97,6 +97,12 @@
       </ion-button>
       }
 
+       @else if (auth.usuarioActual!.rol == 'mozo') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/consultas']">
+            💬 Consultas por mesa
+          </ion-button>
+        }
+
       @else if (auth.usuarioActual!.rol == 'maitre') {
       <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
         <ion-icon name="person-outline"></ion-icon>
@@ -108,8 +114,6 @@
         Asignar mesa a cliente
       </ion-button>
       }
-
-
     </div>
     }
     @else {

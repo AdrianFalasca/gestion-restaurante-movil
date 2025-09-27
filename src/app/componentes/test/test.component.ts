@@ -202,6 +202,7 @@ export class TestComponent {
       });
   }
 
+
       // en TestComponent
     testLocalNoti() {
       LocalNotifications.schedule({
@@ -220,6 +221,9 @@ export class TestComponent {
     irATateti(){
       this.router.navigateByUrl('/juegos/tateti');
     }
+
+
+
 
   // vibrar(){
   //   this.vib.error();

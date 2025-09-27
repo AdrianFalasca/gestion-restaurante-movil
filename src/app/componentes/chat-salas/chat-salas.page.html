@@ -1,0 +1,11 @@
+<ion-content [fullscreen]="true">
+  <ion-list>
+    <ion-item *ngFor="let s of salas()">
+      <ion-label>
+        <h2>Mesa {{ s.numero }}</h2>
+        <p>{{ s.ultimoTexto }} · {{ s.ultimaHora }}</p>
+      </ion-label>
+      <ion-button slot="end" (click)="abrirChat(s.numero)">Responder</ion-button>
+    </ion-item>
+  </ion-list>
+</ion-content>

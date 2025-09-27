@@ -6,6 +6,7 @@ import { NavbarComponent } from "../navbar/navbar.component";
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol } from 'src/app/enums/enums';
+import { MesasService } from 'src/app/servicios/mesas-service';
 
 // Push
 import { PushService } from 'src/app/servicios/push-service';
@@ -24,6 +25,7 @@ export class HomePage implements OnInit {
   private toast = inject(ToastController);
   private push = inject(PushService);
   protected readonly Rol = Rol;
+  private mesasSvc = inject(MesasService)
 
   // Estado de UI (signals)
   isScanning = signal(false);
@@ -43,6 +45,16 @@ export class HomePage implements OnInit {
       const txtRaw = await this.qr.leerTextoQR();
       if (!txtRaw) throw new Error('No se leyó ningún código');
 
+
+      //punto 11 provisorio/////
+      const mesaNum = this.mesasSvc.parseMesaIdFromQr(txtRaw);
+      if (mesaNum != null) {
+        await this.router.navigate(['/mesa', mesaNum]);
+        return; 
+      }
+      //////fin///////
+
+      
       const txt = String(txtRaw).trim().toLowerCase();
       const esListaEspera =
         txt === 'lista_espera' ||

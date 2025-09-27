@@ -14,6 +14,8 @@ import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component'
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Router } from '@angular/router';
+
 
 @Component({
   selector: 'app-mesas',
@@ -30,6 +32,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 export class MesasPage {
   private fb = inject(FormBuilder);
   private mesasSvc = inject(MesasService);
+  private router = inject(Router);
 
   // estado del form
   isEnviando = signal(false);
@@ -55,6 +58,9 @@ export class MesasPage {
 
   // estado por mesa mientras se genera/regenera QR
   generandoQr = signal<Record<number, boolean>>({});
+
+  ///
+  textoQr = '';
 
   form = this.fb.group({
     numero_de_mesa: [
@@ -332,4 +338,6 @@ export class MesasPage {
   }
 
   get f() { return this.form.controls; }
+
+
 }

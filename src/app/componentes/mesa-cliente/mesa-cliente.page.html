@@ -1,0 +1,39 @@
+<ion-content [fullscreen]="true">
+  <div class="wrap">
+    <h2>Menú de productos</h2>
+
+    <ng-container *ngIf="cargando(); else listo">
+      <saosa-spinner
+        *ngIf="cargando()"
+        [show]="true"
+        backdrop="none"
+        [size]="40"
+        [speedSec]="1.4"
+        logoSrc="assets/imgs/logo_transparente.png"
+        class="thumb-spinner">
+      </saosa-spinner>
+    </ng-container>
+
+    <ng-template #listo>
+      <div class="grid">
+        <ion-card *ngFor="let p of productos()">
+          <ion-card-header>
+            <ion-card-title>{{ p.nombre }} — ${{ p.precio | number:'1.0-2' }}</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <p class="desc">{{ p.descripcion }}</p>
+            <p class="tiempo">Tiempo de preparación: {{ p.tiempo_prep_min }} minutos</p>
+            <div class="fotos">
+              <ion-img *ngFor="let f of p.fotos | slice:0:3" [src]="f" alt="{{ p.nombre }}" loading="lazy"></ion-img>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      </div>
+
+      <div class="cta">
+        <ion-button size="large" (click)="irAlChat()">💬 Consulta al mozo</ion-button>
+        <small *ngIf="!puedeChatear()" class="hint">Necesitás tener esta mesa asignada para chatear.</small>
+      </div>
+    </ng-template>
+  </div>
+</ion-content>

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth-service';
 import QRCode from 'qrcode';
+import { SupabaseService } from './supabase-service';
 
 export type TipoMesa = 'vip' | 'standard' | 'mov_reducida';
 export type EstadoMesa = 'disponible' | 'ocupada' | 'reservada' | 'fuera_servicio';
@@ -29,6 +30,7 @@ export interface MesaRow {
 export class MesasService {
   private auth = inject(AuthService);
   private db = this.auth.supabaseService.supabase;
+  private sb = inject(SupabaseService);
 
   /** ===== Helpers de ruta/nombre para Storage ===== */
   private qrFilePath(numMesa: number) {
@@ -244,5 +246,25 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
 
 
 
+  /////////////////////Punto 11 /////////
+  
+   
+  parseMesaIdFromQr(texto: string): number | null {
+  const s = String(texto).trim();
+  const m =
+    s.match(/saosa:mesa:(\d+)/i) ||        // ← contenido que genera tu QR
+    s.match(/mesa-(\d+)-\d+\.png$/i) ||    // ← nombre de archivo en el bucket
+    s.match(/\/mesa\/(\d+)(?:\D|$)/i);     // ← por si usás deep-link /mesa/1
+  return m ? Number(m[1]) : null;
 }
+
+//////////////////////////////////////
+}
+
+
+  
+  
+  
+
+
 
