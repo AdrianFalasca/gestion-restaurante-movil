@@ -11,6 +11,7 @@ import { VibrationService } from 'src/app/servicios/vibracion.service';
 // 👇 Push
 import { PushService } from 'src/app/servicios/push-service';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-test',
@@ -23,7 +24,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
     ConfirmacionModalComponent,
     ToastComponent,
     IonicModule,
-    FormsModule
+    FormsModule,
+    RouterLink
   ]
 })
 export class TestComponent {
