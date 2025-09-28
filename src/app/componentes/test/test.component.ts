@@ -233,7 +233,9 @@ export class TestComponent {
       this.mostrarToast("Click boton card", 'success')
     }
 
-
+    irAMayorMenor(){
+      this.router.navigateByUrl('/juegos/mayor-menor');
+    }
 
 
   // vibrar(){

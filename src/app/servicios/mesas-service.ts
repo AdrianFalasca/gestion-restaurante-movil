@@ -265,14 +265,29 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
     const { data, error } = await this.db
       .from('mesas')
       .select('id, numero_de_mesa, capacidad, tipo, estado, foto_url, creado_en, qr_mesa, usuario_asignado_id')
+      
       .eq('usuario_asignado_id', usuarioId)
       .order('id', { ascending: false })
       .limit(1)
       .maybeSingle();
-
+    
     if (error) throw error;
     return (data as MesaRow) ?? null;
   }
+
+  /** Devuelve el usuario_asignado_id de una mesa dado su NÚMERO (o null si no hay). */
+async getUsuarioAsignadoIdPorNumero(numeroDeMesa: number): Promise<number | null> {
+  const { data, error } = await this.db
+    .from('mesas')
+    .select('usuario_asignado_id')
+    .eq('numero_de_mesa', numeroDeMesa)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data?.usuario_asignado_id ?? null) as number | null;
+}
+
+  
 
 
 //////////////////////////////////////

@@ -207,9 +207,45 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  verMiMesa() {
-    const mesa = this.mesaAsignada();
-    if (!mesa) return;
-    // this.router.navigate(['/mi-mesa', mesa.id]);
+async verMiMesaEscaneando() {
+  try {
+    // 1) Leer QR
+    const txt = await this.qr.leerTextoQR();
+    if (!txt) throw new Error('No se leyó ningún QR');
+
+    // 2) Extraer NÚMERO de mesa
+    const numero = this.mesas.parseMesaIdFromQr(String(txt));
+    if (!numero || Number.isNaN(numero)) {
+      throw new Error('QR inválido: no se detectó número de mesa.');
+    }
+
+    // 3) Obtener el usuario_asignado_id de esa mesa (por número)
+    const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numero);
+
+    // Usuario actual (numérico, de tu tabla "usuarios")
+    const miUsuarioId = this.auth.usuarioActual?.id ?? null;
+
+    // 4) Validar que sea TU mesa (ids numéricos deben coincidir)
+    if (miUsuarioId == null || asignadoId !== miUsuarioId || asignadoId == null) {
+      (await this.toast.create({
+        message: `El QR ${numero} no corresponde a tu mesa asignada.`,
+        duration: 2200,
+        color: 'danger',
+      })).present();
+      return;
+    }
+
+    // 5) Navegar por NÚMERO de mesa
+    await this.router.navigate(['/mesa', numero]);
+  } catch (e: any) {
+    console.error(e);
+    (await this.toast.create({
+      message: e?.message ?? 'Error al escanear el QR.',
+      duration: 2600,
+      color: 'danger',
+    })).present();
   }
+}
+
+
 }

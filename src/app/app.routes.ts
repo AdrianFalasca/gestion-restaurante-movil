@@ -75,7 +75,10 @@ export const routes: Routes = [
     path: 'juegos/tateti',
     loadComponent: () => import('./componentes/juegos/tateti/tateti.page').then(m => m.TatetiPage)
   },
-
+{
+    path: 'juegos/mayor-menor',
+    loadComponent: () => import('./componentes/juegos/mayor-menor/mayor-menor.page').then(m => m.MayorMenorPage)
+  },
 
 {
   path: 'mesa/:numero',
