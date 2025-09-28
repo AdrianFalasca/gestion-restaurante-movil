@@ -7,7 +7,7 @@
         *ngIf="cargando()"
         [show]="true"
         backdrop="none"
-        [size]="40"
+        [size]="48"
         [speedSec]="1.4"
         logoSrc="assets/imgs/logo_transparente.png"
         class="thumb-spinner">
@@ -18,7 +18,7 @@
       <div class="grid">
         <ion-card *ngFor="let p of productos()">
           <ion-card-header>
-            <ion-card-title>{{ p.nombre }} — ${{ p.precio | number:'1.0-2' }}</ion-card-title>
+            <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
           </ion-card-header>
           <ion-card-content>
             <p class="desc">{{ p.descripcion }}</p>

@@ -15,36 +15,36 @@ export type ChatMensaje = {
 export class ChatService {
   private sb = inject(SupabaseService);
 
-  async listarMensajes(numero: number, limite = 100): Promise<ChatMensaje[]> {
+  async listarMensajes(mesaNumero: number, limite = 100): Promise<ChatMensaje[]> {
     const { data, error } = await this.sb.supabase
       .from('chat_mensajes')
       .select('*')
-      .eq('numero_de_mesa', numero)
+      .eq('numero_de_mesa', mesaNumero)
       .order('created_at', { ascending: true })
       .limit(limite);
     if (error) throw error;
     return data as ChatMensaje[];
   }
 
-  onMensajeNuevo(numero: number, cb: (m: ChatMensaje) => void) {
+  onMensajeNuevo(mesaNumero: number, cb: (m: ChatMensaje) => void) {
     const ch = this.sb.supabase
-      .channel(`chat_mesa_${numero}`)
+      .channel(`chat_mesa_${mesaNumero}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'chat_mensajes',
-        filter: `numero_de_mesa=eq.${numero}`
+        filter: `numero_de_mesa=eq.${mesaNumero}`
       }, (payload) => cb(payload.new as ChatMensaje))
       .subscribe();
     return ch; 
   }
 
 
-  async enviarMensaje(numero: number, perfil: ChatMensaje['autor_perfil'], texto: string, autor_nombre?: string) {
+  async enviarMensaje(mesaNumero: number, perfil: ChatMensaje['autor_perfil'], texto: string, autor_nombre?: string) {
     const { data: u } = await this.sb.supabase.auth.getUser();
     const uid = u.user?.id;
     if (!uid) throw new Error('Sesión inválida');
 
     const payload: any = {
-      numero_de_mesa: numero, 
+      numero_de_mesa: mesaNumero, 
       autor_uid: uid,
       autor_perfil: perfil,
       texto,

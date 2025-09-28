@@ -44,11 +44,11 @@ export class MesaClientePage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() {}
-
   irAlChat() {
     const n = this.numero();
     if (!n) return;
     this.router.navigate(['/chat/mesa', n]);
   }
+
+  ngOnDestroy() {}
 }
