@@ -1,0 +1,12 @@
+  <!-- Hero -->
+  <section class="hero">
+    @if(img){
+      <img [src]="img" alt="SaosaApp" class="logo-hero" />
+    }
+    @if(title){
+      <h1 class="hero-title">{{title}}</h1>
+    }
+    @if(subtitle){
+      <h3 class="hero-subtitle">{{subtitle}}</h3>
+    }
+  </section>

@@ -1,19 +1,71 @@
+
+/* ===== Hero ===== */
+
+.bg-saosa {
+  --background:
+    linear-gradient(rgba(12,12,14,.55), rgba(10,10,12,.75)),
+    url('../../../assets/imgs/fondo.jpg') center center / cover no-repeat;
+}
+
+
+.form-container {
+  padding: max(16px, env(safe-area-inset-top))
+           max(16px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom))
+           max(16px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  row-gap: 16px;
+  min-height: 100%;
+}
+
+.registro-form {
+  display: grid; gap: 14px;
+  background: rgba(18,18,20,.52);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 16px;
+  backdrop-filter: blur(6px);
+  min-height: clamp(260px, 46vh, 520px);
+}
+
+ion-item {
+  display: block;
+  margin-top: 14px;
+  --background: rgba(255,255,255,.06);
+  --border-radius: 12px;
+  --highlight-color-focused: var(--saosa-brand);
+  --color: #fff;
+  --placeholder-color: rgba(255,255,255,.65);
+}
+
+ion-input {
+  --color: #fff;
+  --placeholder-color: rgba(243, 14, 14, 0.65);
+  --highlight-color-focused: var(--saosa-brand);
+  --highlight-color-invalid: #ff6b6b;
+  --highlight-color-valid: #5dd6a3;
+}
+
 .foto {
-  width: 150px;
-  height: 150px;
+  height: 20vh;
+  width: auto;
   object-fit: cover; /* controla cómo se ajusta la imagen */
   border-radius: 8px; /* opcional */
   margin: 0 auto;  /*centrada horizontalmente*/
-  border-radius: 50%; /* mientras más grande, más redondo */
+  border-radius: 10%; /* mientras más grande, más redondo */
   overflow: hidden;    /* importante para que no se desborde la imagen */
 }
 
-:host {
-  --saosa-brown: #8b5e34;
-  --saosa-brown-700: #6f4522;
-  --saosa-black: #0f0f0f;
-  --saosa-text-on-dark: #f5f5f5;
-}
+// :host {
+//   --saosa-brown: #8b5e34;
+//   --saosa-brown-700: #6f4522;
+//   --saosa-black: #0f0f0f;
+//   --saosa-text-on-dark: #f5f5f5;
+// }
+
+
+
 
 
 // /* ===== Overlay de carga con spinner (logo) ===== */

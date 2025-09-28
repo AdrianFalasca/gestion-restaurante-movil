@@ -1,8 +1,10 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true" class="ion-padding">
+<ion-content [fullscreen]="true" class="ion-padding bg-saosa">
   <ion-icon src="assets/icons/person-outline.svg"></ion-icon>
 
+  
+  
   <div id="container">
 
     <!-- ------------------- TEST ------------------- -->
@@ -48,7 +50,7 @@
           @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
         </ion-button>
 
-        <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
+        <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()">
           Ver Encuestas
         </ion-button>
       </div>
@@ -80,8 +82,7 @@
     <div>
       @if(auth.usuarioActual!.rol == "duenio" || auth.usuarioActual!.rol == "supervisor"){
         <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
-          <ion-icon name="person-outline"></ion-icon>
-          Agregar usuario
+          ➕ Agregar usuario
         </ion-button>
 
         <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">

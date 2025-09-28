@@ -8,7 +8,7 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { FotoGaleriaService } from 'src/app/servicios/foto-galeria.service';
-import { NavbarComponent } from '../../navbar/navbar.component';
+import { NavbarComponent } from '../../../comp-reutilizables/navbar/navbar.component';
 
 type FormBebida = {
   nombre: string;

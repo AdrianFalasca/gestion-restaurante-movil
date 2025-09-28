@@ -8,7 +8,7 @@ import {
 import Swal from 'sweetalert2';
 
 import { MesasService, TipoMesa, MesaRow } from 'src/app/servicios/mesas-service';
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 
 import { Capacitor } from '@capacitor/core';

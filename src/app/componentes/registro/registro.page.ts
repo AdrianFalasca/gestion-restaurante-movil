@@ -12,15 +12,16 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { FotoService } from 'src/app/servicios/foto-service';
 import { DniScannerService } from 'src/app/servicios/dni-scanner.service';
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 
 import { PushService } from 'src/app/servicios/push-service';
 import { lastValueFrom } from 'rxjs';
 
 import { addIcons } from 'ionicons';
 import { personOutline, homeOutline, settingsOutline, cameraOutline, scanOutline, saveOutline, logInOutline } from 'ionicons/icons';
-import { ToastComponent } from '../toast/toast.component';
+import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
+import { SaosaHeroComponent } from '../../comp-reutilizables/saosa-hero/saosa-hero.component';
 
 // Registrar los íconos que vas a usar
 addIcons({
@@ -40,13 +41,14 @@ addIcons({
   styleUrls: ['./registro.page.scss'],
   imports: [
     // Ionic
-    IonList, IonImg, IonButton, IonNote, IonItem, IonContent, IonTitle, IonToolbar,
+    IonImg, IonButton, IonNote, IonItem, IonContent,
     IonInput, IonSelect, IonSelectOption,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
     NavbarComponent,
-    ToastComponent
+    ToastComponent,
+    SaosaHeroComponent
   ],
 })
 export class RegistroPage implements OnInit {
@@ -66,7 +68,7 @@ export class RegistroPage implements OnInit {
 
   nuevoUsuario: Usuario | null = null;
   foto: File | null = null;
-  fotoUrl: string | null = null;
+  fotoUrl: string | null = "assets/imgs/userAnon.png";
 
   //--------------MAIL-----------------------
   emailDestinatario: string = "";

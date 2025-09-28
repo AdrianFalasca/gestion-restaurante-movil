@@ -5,13 +5,13 @@ import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonNote,
   IonButton, IonInput, IonText, IonIcon, IonSpinner, IonGrid, IonRow, IonCol
 } from '@ionic/angular/standalone';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from 'src/app/servicios/auth-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { Usuario } from 'src/app/interfaces/interfaces';
 import { Rol } from 'src/app/enums/enums';
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { AccesoRapido } from 'src/app/config/accesos-rapidos';
 import { IonicModule } from "@ionic/angular";
 
@@ -33,7 +33,7 @@ import { PushService } from 'src/app/servicios/push-service';
   standalone: true,
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule,
-    NavbarComponent, IonicModule
+    NavbarComponent, IonicModule, RouterLink
   ],
 })
 export class LoginPage implements OnInit {

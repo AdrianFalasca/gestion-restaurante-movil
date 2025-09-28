@@ -7,7 +7,7 @@ import { ChatService, ChatMensaje } from 'src/app/servicios/chat.service';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { PushService } from 'src/app/servicios/push-service';
 import { SupabaseService } from 'src/app/servicios/supabase-service';
-import { ToastComponent } from 'src/app/componentes/toast/toast.component'; 
+import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component'; 
 import '@angular/common/locales/global/es-AR';
 
 

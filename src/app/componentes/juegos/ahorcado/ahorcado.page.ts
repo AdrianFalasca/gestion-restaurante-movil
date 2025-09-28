@@ -7,7 +7,7 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { Letra } from './letra.interface';
 import { EstadoJuego } from './estadoJuego.enum';
 import { IonicModule } from "@ionic/angular";
-import { NavbarComponent } from '../../navbar/navbar.component';
+import { NavbarComponent } from '../../../comp-reutilizables/navbar/navbar.component';
 
 @Component({
   selector: 'app-ahorcado',

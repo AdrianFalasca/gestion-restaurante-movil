@@ -1,10 +1,9 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="saosa">
-    <ion-title>SaosaApp</ion-title>
 
     <ion-buttons slot="start">
-      <ion-button color="light" routerLink="/home">
-        <img src="assets/imgs/logo_negro.png" class="logo" alt="Logo SaosaApp" />
+      <ion-button routerLink="/home">
+        <img src="assets/imgs/logo_negro.png" class="logo" alt="Logo SaosaApp" /> Home
       <!-- Home -->
       </ion-button>
     </ion-buttons>
@@ -16,8 +15,8 @@
     </ion-buttons>
     } @else {
     <ion-buttons slot="end">
-      <ion-button shape="round" fill="solid" color="success" [routerLink]="['/login']">Iniciar Sesión</ion-button>
-      <ion-button shape="round" fill="solid" color="light" [routerLink]="['/registro']">Registrarse</ion-button>
+      <ion-button shape="round" fill="solid" color="success" [routerLink]="['/login']">Inicio Sesión</ion-button>
+      <ion-button shape="round" fill="solid" color="light" [routerLink]="['/registro']">Registro</ion-button>
     </ion-buttons>
     }
   </ion-toolbar>
