@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth-service';
 import QRCode from 'qrcode';
+import { SupabaseService } from './supabase-service';
 
 export type TipoMesa = 'vip' | 'standard' | 'mov_reducida';
 export type EstadoMesa = 'disponible' | 'ocupada' | 'reservada' | 'fuera_servicio';
@@ -23,12 +24,15 @@ export interface MesaRow {
   foto_url: string;
   creado_en: string; // ISO string
   qr_mesa: string | null; // URL del QR (o null si no generado)
+  usuario_asignado_id: number | null; // 👈 agregado
+
 }
 
 @Injectable({ providedIn: 'root' })
 export class MesasService {
   private auth = inject(AuthService);
   private db = this.auth.supabaseService.supabase;
+  private sb = inject(SupabaseService);
 
   /** ===== Helpers de ruta/nombre para Storage ===== */
   private qrFilePath(numMesa: number) {
@@ -244,5 +248,40 @@ async generarQrParaMesa(m: MesaRow): Promise<string> {
 
 
 
+  /////////////////////Punto 11 /////////
+  
+   
+  parseMesaIdFromQr(texto: string): number | null {
+    const s = String(texto).trim();
+    const m =
+      s.match(/saosa:mesa:(\d+)/i) ||        // ← contenido que genera tu QR
+      s.match(/mesa-(\d+)-\d+\.png$/i) ||    // ← nombre de archivo en el bucket
+      s.match(/\/mesa\/(\d+)(?:\D|$)/i);     // ← por si usás deep-link /mesa/1
+    return m ? Number(m[1]) : null;
+  }
+
+  /** Devuelve la mesa asignada al usuario (o null si no tiene) */
+  async getMesaAsignadaDeUsuario(usuarioId: number): Promise<MesaRow | null> {
+    const { data, error } = await this.db
+      .from('mesas')
+      .select('id, numero_de_mesa, capacidad, tipo, estado, foto_url, creado_en, qr_mesa, usuario_asignado_id')
+      .eq('usuario_asignado_id', usuarioId)
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as MesaRow) ?? null;
+  }
+
+
+//////////////////////////////////////
 }
+
+
+  
+  
+  
+
+
 

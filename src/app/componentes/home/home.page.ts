@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -10,6 +10,9 @@ import { Rol } from 'src/app/enums/enums';
 // Push
 import { PushService } from 'src/app/servicios/push-service';
 
+// Mesas
+import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
+
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
@@ -17,23 +20,42 @@ import { PushService } from 'src/app/servicios/push-service';
   standalone: true,
   imports: [IonContent, IonButton, IonIcon, IonSpinner, NavbarComponent, RouterLink],
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
   private qr = inject(QrScannerService);
   private espera = inject(EsperaService);
   private toast = inject(ToastController);
   private push = inject(PushService);
+  private mesas = inject(MesasService);
+  private zone = inject(NgZone);
   protected readonly Rol = Rol;
 
   // Estado de UI (signals)
   isScanning = signal(false);
-  isJoining  = signal(false);   // spinner/lock para "Entrar a la fila"
-  scanned    = signal(false);   // QR válido leído (pero aún no en fila)
-  enFila     = signal(false);   // ya anotado en la lista
+  isJoining  = signal(false);
+  scanned    = signal(false);
+  enFila     = signal(false);
   private lastScanText: string | null = null;
+
+  // Mesa asignada en tiempo real
+  mesaAsignada = signal<MesaRow | null>(null);
+  private supa = this.auth.supabaseService.supabase;
+  private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
 
   constructor(private router: Router) {}
   ngOnInit() {}
+
+  // ✅ SIEMPRE chequeamos mesa al entrar, aunque no esté en fila
+  async ionViewDidEnter() {
+    await this.iniciarWatcherMesaAsignada();
+  }
+
+  ngOnDestroy(): void {
+    if (this.mesaChannel) {
+      this.supa.removeChannel(this.mesaChannel);
+      this.mesaChannel = null;
+    }
+  }
 
   // === Flujo de QR / Lista de espera ===
   async escanearListaEspera() {
@@ -58,15 +80,11 @@ export class HomePage implements OnInit {
       this.lastScanText = txtRaw;
       this.scanned.set(true);
 
-      // Aviso local
       (await this.toast.create({
         message: 'QR válido ✔️ Elegí una opción: Entrar a la fila o Ver encuestas.',
         duration: 2200,
         color: 'tertiary',
       })).present();
-
-      // 👇 IMPORTANTE: ya NO se envía push acá.
-      // La push se envía únicamente cuando realmente entra a la fila (entrarAFila()).
 
     } catch (e: any) {
       (await this.toast.create({
@@ -92,16 +110,19 @@ export class HomePage implements OnInit {
         color: 'success',
       })).present();
 
-      // 👉 Enviar push al MAITRE (con botón; ruta placeholder por ahora)
+      // Push al maître
       this.push.enviarPushPorRolConLink(
         ['maitre'],
         'Asignar Mesa a Cliente',
         'Nuevo cliente se registró en la lista de espera.',
-        '/maitre/asignar'            // TODO: cambiar por la ruta real cuando exista
+        '/maitre/asignar'
       ).subscribe({
         next: (res) => console.log('[Push] enviada al maitre:', res),
         error: (err) => console.warn('[Push] error al maitre:', err),
       });
+
+      // Watcher de mesa asignada
+      await this.iniciarWatcherMesaAsignada();
 
     } catch (e: any) {
       (await this.toast.create({
@@ -118,9 +139,76 @@ export class HomePage implements OnInit {
     this.router.navigateByUrl('/encuestas');
   }
 
-  // (Opcional) Si querés permitir reintentar escaneo
   resetEscaneo() {
     this.scanned.set(false);
     this.lastScanText = null;
+  }
+
+  // ===== Realtime: mesa asignada =====
+  private async iniciarWatcherMesaAsignada() {
+    const user = this.auth.usuarioActual;
+    if (!user?.id) return;
+
+    const uid = user.id; // congelado para closures
+
+    // 1) Chequeo inicial SIEMPRE (para ocultar "Escanear" si ya tiene mesa)
+    try {
+      const mesa = await this.mesas.getMesaAsignadaDeUsuario(uid);
+      this.zone.run(() => {
+        this.mesaAsignada.set(mesa);
+        if (mesa) this.enFila.set(false); // al asignar, ya no estás en la fila
+      });
+    } catch (e) {
+      console.error('Error consulta inicial mesa asignada:', e);
+    }
+
+    // 2) Suscripción realtime solo si todavía no hay mesa o está en fila
+    if (this.mesaAsignada() && !this.enFila()) {
+      // ya tenés mesa y no estás en fila -> no hace falta abrir canal
+      return;
+    }
+
+    if (this.mesaChannel) {
+      this.supa.removeChannel(this.mesaChannel);
+      this.mesaChannel = null;
+    }
+
+    this.mesaChannel = this.supa
+      .channel(`mesa-asignada-${uid}`)
+      .on(
+        'postgres_changes',
+        { schema: 'public', table: 'mesas', event: 'UPDATE', filter: `usuario_asignado_id=eq.${uid}` },
+        async () => { await this.refrescarMesaAsignada(uid); }
+      )
+      .on(
+        'postgres_changes',
+        { schema: 'public', table: 'mesas', event: 'INSERT', filter: `usuario_asignado_id=eq.${uid}` },
+        async () => { await this.refrescarMesaAsignada(uid); }
+      )
+      .subscribe();
+  }
+
+  private async refrescarMesaAsignada(usuarioId: number) {
+    try {
+      const mesa = await this.mesas.getMesaAsignadaDeUsuario(usuarioId);
+      this.zone.run(() => {
+        this.mesaAsignada.set(mesa);
+        if (mesa) {
+          this.enFila.set(false); // ya no estás en la fila
+          if (this.mesaChannel) {
+            this.supa.removeChannel(this.mesaChannel);
+            this.mesaChannel = null;
+          }
+        }
+      });
+    } catch (e) {
+      console.error('Error refrescando mesa asignada:', e);
+    }
+  }
+
+  verMiMesa() {
+    const mesa = this.mesaAsignada();
+    if (!mesa) return;
+    // this.router.navigate(['/mi-mesa', mesa.id]);
   }
 }

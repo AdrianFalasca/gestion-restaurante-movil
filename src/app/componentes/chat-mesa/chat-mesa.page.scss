@@ -1,0 +1,78 @@
+.chat-wrap {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.thread {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* alineación de burbujas */
+.msg { display: flex; }
+.msg.cliente { justify-content: flex-end; }
+.msg.staff   { justify-content: flex-start; }
+
+.bubble {
+  max-width: 78vw;
+  padding: 10px 12px;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  position: relative;
+  background: rgba(255,255,255,.12);
+  backdrop-filter: blur(6px);
+}
+
+/* colores diferenciados cliente/mozo */
+.msg.cliente .bubble {
+  background: linear-gradient(180deg, rgba(52,199,89,.28), rgba(52,199,89,.18));
+  border: 1px solid rgba(52,199,89,.35);
+}
+.msg.staff .bubble {
+  background: linear-gradient(180deg, rgba(0,122,255,.22), rgba(0,122,255,.14));
+  border: 1px solid rgba(0,122,255,.32);
+}
+
+/* colitas */
+.msg.cliente .bubble::after,
+.msg.staff   .bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  width: 10px; height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-right: inherit; border-bottom: inherit;
+}
+.msg.cliente .bubble::after { right: -5px; }
+.msg.staff   .bubble::after { left:  -5px; }
+
+/* meta y texto */
+.meta { display: flex; gap: 8px; font-size: 12px; opacity: .9; margin-bottom: 4px; }
+.meta .name { font-weight: 600; }
+.meta .time { opacity: .8; }
+.text { white-space: pre-wrap; }
+
+/* footer */
+.chat-footer {
+  --background: rgba(0,0,0,.5);
+  backdrop-filter: blur(8px);
+}
+
+.composer-item {
+  --inner-padding-end: 8px;
+  --padding-start: 12px;
+}
+
+
+
+.composer-footer ion-item {
+  --padding-start: 10px;
+  --inner-padding-end: 8px;
+}
+
+.thread, ion-list {
+  padding-bottom: 6px; 
+}

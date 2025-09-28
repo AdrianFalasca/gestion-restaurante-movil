@@ -51,4 +51,36 @@ export class ProductoService {
   if (error) throw error;
   return (count ?? 0) > 0;
 }
+
+
+async listarTodosConFotos() {
+  
+  const { data, error } = await this.sb.supabase
+    .from('productos')
+    .select(`
+      id,
+      nombre,
+      descripcion,
+      precio,
+      tipo,
+      tiempo_prep_min,
+      fotos:producto_foto ( url )
+    `)
+    .order('nombre');
+
+  if (error) throw error;
+
+  return (data ?? []).map(p => ({
+    id: p.id,
+    nombre: p.nombre,
+    descripcion: p.descripcion,
+    precio: p.precio,
+    tipo: p.tipo,
+    tiempo_prep_min: p.tiempo_prep_min,
+    fotos: (p as any).fotos?.map((x: any) => x.url) ?? [],
+  }));
+}
+
+
+
 }

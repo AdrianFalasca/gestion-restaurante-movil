@@ -58,6 +58,7 @@ export const routes: Routes = [
     path: 'encuesta-cliente',
     loadComponent: () => import('./componentes/encuesta-cliente/encuesta-cliente.page').then(m => m.EncuestaClientePage)
   },
+
   {
     path: 'asignar-mesas',
     loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage)
@@ -69,6 +70,27 @@ export const routes: Routes = [
   {
     path: 'ahorcado',
     loadComponent: () => import('./componentes/juegos/ahorcado/ahorcado.page').then( m => m.AhorcadoPage)
-  }
+  },
+  {
+    path: 'juegos/tateti',
+    loadComponent: () => import('./componentes/juegos/tateti/tateti.page').then(m => m.TatetiPage)
+  },
+
+
+{
+  path: 'mesa/:numero',
+  loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
+},
+{
+  path: 'chat/mesa/:numero',
+  loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
+},
+
+
+{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) }
+
+
+
+
 
 ];
