@@ -222,7 +222,9 @@ export class TestComponent {
       this.router.navigateByUrl('/juegos/tateti');
     }
 
-
+    irAMayorMenor(){
+      this.router.navigateByUrl('/juegos/mayor-menor');
+    }
 
 
   // vibrar(){

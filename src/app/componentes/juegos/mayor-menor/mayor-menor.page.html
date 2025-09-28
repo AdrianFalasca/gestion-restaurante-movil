@@ -1,0 +1,64 @@
+<app-navbar></app-navbar>
+<ion-content [fullscreen]="true" class="saosa-bg">
+  <div class="wrap">
+    <header class="header">
+      <div class="title">
+        <span class="logo-dot"></span>
+        <h2>Mayor o Menor</h2>
+      </div>
+      <div class="status">{{ message() }}</div>
+    </header>
+
+    
+      <section class="mesa">
+        <div class="card big">{{ actual()?.label ?? '—' }}</div>
+        <div class="flecha">→</div>
+        <div class="card next">
+          {{ revelada() ? (proxima()?.label ?? '—') : '¿?' }}
+        </div>
+      </section>
+
+      <footer class="actions">
+        <ion-button
+          shape="round"
+          fill="outline"
+          (click)="jugar('MENOR')"
+          [disabled]="finished() || thinking() || revelada()">
+          Menor
+        </ion-button>
+
+        <ion-button
+          shape="round"
+          (click)="jugar('MAYOR')"
+          [disabled]="finished() || thinking() || revelada()">
+          Mayor
+        </ion-button>
+
+        @if (revelada() && !finished()) {
+          <ion-button shape="round" fill="clear" (click)="siguiente()">Siguiente</ion-button>
+        }
+
+        <ion-button shape="round" fill="outline" (click)="reiniciar()">Reiniciar</ion-button>
+      </footer>
+
+      <p class="score">Aciertos: <b>{{ score() }}</b> / {{ total }}</p>
+
+      <p class="hint">
+        La ronda tiene 5 intentos. Ganás con 3 o más aciertos.
+      </p>
+
+      <p class="hint">
+      Podés jugar todas las veces que quieras. <br>
+      <strong>Solo si ganás en tu primer intento obtenés descuento.</strong>
+    </p>
+
+      @if (mostrarModalOk()) {
+        <app-ok-modal
+          [titulo]="titulo()"
+          [mensaje]="mensaje()"
+          [botonAceptar]="botonAceptar()"
+          (cerrar)="cerrarModalOk()" />
+      }
+    
+  </div>
+</ion-content>
