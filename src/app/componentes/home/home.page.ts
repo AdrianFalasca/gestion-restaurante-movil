@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
-import { NavbarComponent } from "../navbar/navbar.component";
+import { NavbarComponent } from "../../comp-reutilizables/navbar/navbar.component";
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol } from 'src/app/enums/enums';
@@ -12,6 +12,7 @@ import { PushService } from 'src/app/servicios/push-service';
 
 // Mesas
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
+
 
 @Component({
   selector: 'app-home',

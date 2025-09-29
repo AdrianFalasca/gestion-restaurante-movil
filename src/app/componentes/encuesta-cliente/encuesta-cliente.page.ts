@@ -6,7 +6,7 @@ import {
   IonButton, IonNote, IonRadioGroup, IonRadio
 } from '@ionic/angular/standalone';
 
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 import { EncuestaService } from 'src/app/servicios/encuestas-service';
 import { Router } from '@angular/router';

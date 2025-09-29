@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { IonContent, IonButton } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
-import { NavbarComponent } from "../../navbar/navbar.component"; // <-- TU MODAL
+import { NavbarComponent } from "../../../comp-reutilizables/navbar/navbar.component"; // <-- TU MODAL
 
 type Mark = 'X' | 'O' | null;
 

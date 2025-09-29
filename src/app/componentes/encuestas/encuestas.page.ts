@@ -7,7 +7,7 @@ import {
   IonBadge, IonIcon, IonFab, IonFabButton, IonButton
 } from '@ionic/angular/standalone';
 import { EncuestaService } from 'src/app/servicios/encuestas-service';
-import { NavbarComponent } from "../navbar/navbar.component";
+import { NavbarComponent } from "../../comp-reutilizables/navbar/navbar.component";
 import { Router } from '@angular/router';
 
 @Component({

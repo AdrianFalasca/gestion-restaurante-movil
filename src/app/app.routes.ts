@@ -68,6 +68,10 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage),
   },
   {
+    path: 'ahorcado',
+    loadComponent: () => import('./componentes/juegos/ahorcado/ahorcado.page').then( m => m.AhorcadoPage)
+  },
+  {
     path: 'juegos/tateti',
     loadComponent: () => import('./componentes/juegos/tateti/tateti.page').then(m => m.TatetiPage)
   },
@@ -93,5 +97,6 @@ export const routes: Routes = [
   path: 'juegos/sala-de-juegos',
   loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then( m => m.SalaDeJuegosPage)
 }
+
 
 ];

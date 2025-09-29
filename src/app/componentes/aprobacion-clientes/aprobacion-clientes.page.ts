@@ -2,18 +2,20 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { Usuario } from 'src/app/interfaces/interfaces';
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { IonicModule } from '@ionic/angular';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
-import { ToastComponent } from '../toast/toast.component';
+import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
+import { SaosaCardComponent } from 'src/app/comp-reutilizables/saosa-card/saosa-card.component';
+import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component";
 
 @Component({
   selector: 'app-aprobacion-clientes',
   templateUrl: './aprobacion-clientes.page.html',
   styleUrls: ['./aprobacion-clientes.page.scss'],
   standalone: true,
-  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent]
+  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent, SaosaCardComponent, SaosaHeroComponent]
 })
 export class AprobacionClientesPage implements OnInit {
   us = inject(UsuarioService);

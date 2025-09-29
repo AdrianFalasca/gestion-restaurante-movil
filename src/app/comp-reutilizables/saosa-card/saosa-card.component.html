@@ -1,0 +1,26 @@
+<ion-card class="card-container">
+  
+  @if(img){
+  <ion-img class="foto" [src]="img"></ion-img>
+  }
+
+  <ion-card-header>
+    <ion-card-title>{{ title }}</ion-card-title>
+    @if(subtitle){
+    <ion-card-subtitle>{{ subtitle }}</ion-card-subtitle>
+    }
+  </ion-card-header>
+
+  @if(content || buttonText){
+    <ion-card-content>
+      @if(content){}
+      <p>{{ content }}</p>
+      @if(buttonText){
+        <ion-button expand="block" (click)="onButtonClick()">
+          {{ buttonText }}
+        </ion-button>
+      }
+    </ion-card-content>
+  }
+  
+</ion-card>

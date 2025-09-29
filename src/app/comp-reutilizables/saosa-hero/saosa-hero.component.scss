@@ -1,0 +1,23 @@
+.hero {
+  margin-top: 1.1rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.logo-hero {
+  width: clamp(84px, 16vw, 120px);
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35));
+  user-select: none;
+}
+
+.hero-title {
+  color: #fff;
+  font-weight: 800;
+  font-size: 2rem;
+}
+
+.hero-subtitle {
+  color: rgba(255, 255, 255, .85);
+  font-size: 1.3rem;
+}

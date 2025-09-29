@@ -1,38 +1,21 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
-  <ion-toolbar class="ion-padding">
-    <ion-title size="large">Registro</ion-title>
-  </ion-toolbar>
-  <!-- <ion-header collapse="condense">
+<ion-content [fullscreen]="true" class="bg-saosa">
 
-  </ion-header> -->
+  <!-- Hero -->
+  <app-saosa-hero
+  title="Registro"
+  ></app-saosa-hero>
 
-  <!-- Botón de prueba (podés borrarlo después) -->
-  <!-- <ion-item lines="none">
-    <ion-button size="small" fill="outline" (click)="probarSpinner()" [disabled]="isProcesando()">
-      Probar spinner
-    </ion-button>
-  </ion-item> -->
+  <div class="form-container">
 
-  <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()">
-    <!-- Botón de foto -->
-    <ion-item>
-      <ion-button expand="full" (click)="tomarFoto()" [disabled]="isProcesando()">
-        📸 Tomar Foto
-      </ion-button>
-    </ion-item>
+    <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="registro-form">
 
-    <ion-item>
-      @if(this.fotoUrl){
-      <ion-img [src]="fotoUrl" class="foto"></ion-img>
-      }
-    </ion-item>
-
-    <ion-list>
-      <ion-item>
-        <ion-select label="Tipo de cliente" label-placement="stacked" aria-label="Fruit" formControlName="rol"
-          interface="popover" placeholder="Seleccionar rol" label="Rol" fill="solid" errorText="Rol obligatorio">
+      Por favor, seleccione un rol:
+      <ion-item class="field">
+        <ion-select class="field" label="Tipo de cliente" label-placement="stacked" aria-label="Fruit"
+          formControlName="rol" interface="popover" placeholder="Seleccionar rol" label="ROL" fill="solid"
+          errorText="Rol obligatorio">
           @if(auth.usuarioActual?.rol == "duenio"){
           <ion-select-option value="duenio">Dueño</ion-select-option>
           <ion-select-option value="supervisor">Supervisor</ion-select-option>
@@ -53,54 +36,63 @@
           <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
           <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
           }
-
         </ion-select>
       </ion-item>
-    </ion-list>
 
-    <ion-item>
-      <ion-input formControlName="nombre" label="Nombre" fill="solid"
-        errorText="Nombre obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
-    </ion-item>
+      <ion-item class="field">
+        <ion-img class="field" [src]="fotoUrl" (click)="tomarFoto()" class="foto"></ion-img>
+        @if(this.fotoUrl){
+        }
+      </ion-item>
 
-    @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
-    <ion-item>
-      <ion-input formControlName="apellido" label="Apellido" fill="solid"
-        errorText="Apellido obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
-    </ion-item>
-
-    <ion-item>
-      <ion-button expand="full" (click)="usarEscanerDni()" [disabled]="isProcesando()">
-        ▧ Escanear DNI
+      <!-- Botón de foto -->
+      <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
+        📸 Tomar Foto
       </ion-button>
-    </ion-item>
+      @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
+        <ion-button size="small" color="success" (click)="usarEscanerDni()" [disabled]="isProcesando()">
+          💳 Escanear DNI
+        </ion-button>
+      }
 
-    <ion-item>
-      <ion-input formControlName="documento" type="numeber" label="N° Documento" fill="solid"
-        errorText="Tienen que ser 8 números."></ion-input>
-    </ion-item>
+      <ion-item class="field">
+        <ion-input formControlName="nombre" label="Nombre" fill="solid"
+          errorText="Nombre obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
+      </ion-item>
 
-    <ion-item>
-      <ion-input type="email" formControlName="email" label="Mail" fill="solid"
-        errorText="Email inválido (ejemplo: mimail@gmail.com)"></ion-input>
-    </ion-item>
+      @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
 
-    <ion-item>
+      <ion-item class="field">
+        <ion-input formControlName="apellido" label="Apellido" fill="solid"
+          errorText="Apellido obligatorio (mínimo 3 caracteres alfabéticos)"></ion-input>
+      </ion-item>
 
-      <ion-input type="password" formControlName="contrasenia" label="Contraña" fill="solid"
-        errorText="Contrasenia obligatoria (mínimo 6 caracteres)"></ion-input>
-    </ion-item>
-    }
+      <ion-item class="field">
+        <ion-input formControlName="documento" type="numeber" label="N° Documento" fill="solid"
+          errorText="Tienen que ser 8 números."></ion-input>
+      </ion-item>
 
-    @if (error()){
-    <ion-note color="danger">Error: {{error()}}</ion-note>
-    }
+      <ion-item class="field">
+        <ion-input type="email" formControlName="email" label="Mail" fill="solid"
+          errorText="Email inválido (ejemplo: mimail@gmail.com)"></ion-input>
+      </ion-item>
 
-    <!-- Botón de enviar -->
-    <ion-button expand="full" type="submit" class="ion-margin-top" [disabled]="isProcesando() || miFormulario.invalid">
-      Enviar
-    </ion-button>
-  </form>
+      <ion-item class="field">
+        <ion-input type="password" formControlName="contrasenia" label="Contraña" fill="solid"
+          errorText="Contrasenia obligatoria (mínimo 6 caracteres)"></ion-input>
+      </ion-item>
+      }
+
+      @if (error()){
+      <ion-note color="danger">Error: {{error()}}</ion-note>
+      }
+
+      <!-- Botón de enviar -->
+      <ion-button type="submit" class="ion-margin-top" [disabled]="isProcesando() || miFormulario.invalid">
+        Registrarse
+      </ion-button>
+    </form>
+  </div>
 
   <!-- Overlay del spinner -->
   @if (isProcesando()) {

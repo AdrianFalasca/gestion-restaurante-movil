@@ -1,19 +1,24 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonButton, IonButtons } from '@ionic/angular/standalone';
 import { Howl } from 'howler';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { Preferences } from '@capacitor/preferences';
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { PushService } from 'src/app/servicios/push-service';
+import { ConfirmacionModalComponent } from 'src/app/componentes/modales/confirmacion-modal/confirmacion-modal.component';
 
-
+/**
+ * Componente Navbar
+ * 
+ * Componente reutilizable para mostrar el navbar
+ */
 @Component({
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss'],
   standalone: true,
-  imports: [IonButtons, IonHeader, IonToolbar, IonTitle, IonButton, RouterLink],
+  imports: [IonButtons, IonHeader, IonToolbar, IonButton, RouterLink],
 })
 export class NavbarComponent implements OnInit {
   auth = inject(AuthService);
@@ -98,4 +103,5 @@ export class NavbarComponent implements OnInit {
       setTimeout(done, this.EXIT_SOUND_MS);
     });
   }
+
 }

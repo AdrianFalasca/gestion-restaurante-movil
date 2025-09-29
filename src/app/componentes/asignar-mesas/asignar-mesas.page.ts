@@ -10,7 +10,7 @@ import { lastValueFrom } from 'rxjs';
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { EsperaService, EsperaItem } from 'src/app/servicios/espera-service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
-import { NavbarComponent } from "../navbar/navbar.component";
+import { NavbarComponent } from "../../comp-reutilizables/navbar/navbar.component";
 import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component";
 import { OkModalComponent } from "../modales/ok-modal/ok-modal.component";
 
@@ -24,8 +24,8 @@ interface EsperaUI extends EsperaItem {}
   standalone: true,
   imports: [
     CommonModule,
-    IonContent, IonHeader, IonToolbar, IonTitle,
-    IonButton, IonGrid, IonRow, IonCol, IonImg,
+    IonContent,
+    IonButton, IonGrid, IonRow, IonCol,
     NavbarComponent, SaosaSpinnerComponent, OkModalComponent
   ],
   templateUrl: './asignar-mesas.page.html',

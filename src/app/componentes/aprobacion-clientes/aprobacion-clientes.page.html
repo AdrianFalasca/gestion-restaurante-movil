@@ -1,68 +1,59 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
-  <!-- <ion-button (click)="probarSpinner()">Probar spinner</ion-button> -->
-  <ion-toolbar>
-    <ion-title>Gestion de Clientes.</ion-title>
-  </ion-toolbar>
+<ion-content class="bg-saosa">
 
-  <ion-list>
-    <ion-list-header>
-      <ion-label> Clientes filtrados:</ion-label>
-    </ion-list-header>
+  <!-- -------------HERO -------------- -->
+  <app-saosa-hero title="Gestión de Clientes">
+  </app-saosa-hero>
 
-    <ion-item>
-      <ion-button fill="outline" [color]="filtro==='pending' ? 'primary' : 'medium'" (click)="setFiltro('pending')">
-        ❔ Pendientes
-      </ion-button>
-      <ion-button fill="outline" [color]="filtro==='approved' ? 'primary' : 'medium'" (click)="setFiltro('approved')">
-        ✅ Aprobados
-      </ion-button>
-      <ion-button fill="outline" [color]="filtro==='rejected' ? 'primary' : 'medium'" (click)="setFiltro('rejected')">
-        ❌ Rechazados
-      </ion-button>
-    </ion-item>
-    @for (cliente of clientesFiltrados; track cliente.id) {
-    <ion-item (click)="verDetalle(cliente)">
-      <ion-avatar slot="start">
-        <img [src]="cliente.foto_url != null ? cliente.foto_url : fotoDefault" alt="Foto perfil" />
-      </ion-avatar>
-      <ion-label>
-        <h2>{{ cliente.nombre }} {{ cliente.apellido }}</h2>
-        <p>{{ cliente.mail }}</p> 
-        @if (filtro === "pending"){
-          
-          <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
-            ✅ Aprobar
-          </ion-button>
-          
-          <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
-            ❌ Rechazar
-          </ion-button>
-          
-        } @else {
-          @if (cliente.aprobado){
-            <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
-              ❌ Rechazar
-            </ion-button>
-          } @else {
-            <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
-            (click)="setAprobado(cliente, true)">
-            ✅ Aprobar
-          </ion-button>
-        }
-      }
-    </ion-label>
-      <!-- <p>{{ cliente.aprobado ? '✅ Aprobado' : '❌ Rechazado ' }}</p> -->
 
-      <!-- <ion-toggle slot="end" [(ngModel)]="cliente.aprobado" (ionChange)="onToggleChange(cliente, $event)"></ion-toggle> -->
-    </ion-item>
-    } @empty {
-    <ion-item>
-      <ion-label>No hay clientes pendientes de aprobación.</ion-label>
-    </ion-item>
+  <div class="container-saosa">
+    <h1 class="ion-text-center">Filtrar por:</h1>
+    <ion-button fill="outline" [color]="filtro==='pending' ? 'primary' : 'medium'" (click)="setFiltro('pending')">
+      ❔ Pendientes
+    </ion-button>
+    <ion-button fill="outline" [color]="filtro==='approved' ? 'primary' : 'medium'" (click)="setFiltro('approved')">
+      ✅ Aprobados
+    </ion-button>
+    <ion-button fill="outline" [color]="filtro==='rejected' ? 'primary' : 'medium'" (click)="setFiltro('rejected')">
+      ❌ Rechazados
+    </ion-button>
+  </div>
+
+  @for (cliente of clientesFiltrados; track cliente.id) {
+
+  <div class="container-saosa">
+    <app-saosa-card title="{{cliente.nombre}} {{cliente.apellido}}" subtitle="{{cliente.mail}}"
+      img="{{cliente.foto_url}}">
+    </app-saosa-card>
+    @if (filtro === "pending"){
+
+    <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
+      ✅ Aprobar
+    </ion-button>
+
+    <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
+      ❌ Rechazar
+    </ion-button>
+
+    } @else {
+    @if (cliente.aprobado){
+    <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
+      ❌ Rechazar
+    </ion-button>
+    } @else {
+    <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'" (click)="setAprobado(cliente, true)">
+      ✅ Aprobar
+    </ion-button>
     }
-  </ion-list>
+    }
+  </div>
+  } @empty {
+  <ion-item>
+    <ion-label>No hay clientes pendientes de aprobación.</ion-label>
+  </ion-item>
+  }
+
 
   @for (t of toasts; track t.id) {
   <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>

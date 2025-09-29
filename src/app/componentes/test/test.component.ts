@@ -1,8 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { NavbarComponent } from '../navbar/navbar.component';
+import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { OkModalComponent } from '../modales/ok-modal/ok-modal.component';
-import { ToastComponent } from '../toast/toast.component';
+import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
 import { IonicModule } from "@ionic/angular";
 import { FormsModule } from "@angular/forms";
@@ -12,6 +12,9 @@ import { Router } from '@angular/router';
 // 👇 Push
 import { PushService } from 'src/app/servicios/push-service';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { RouterLink } from '@angular/router';
+import { SaosaCardComponent } from '../../comp-reutilizables/saosa-card/saosa-card.component';
+import { SaosaHeroComponent } from 'src/app/comp-reutilizables/saosa-hero/saosa-hero.component';
 
 @Component({
   selector: 'app-test',
@@ -24,7 +27,10 @@ import { LocalNotifications } from '@capacitor/local-notifications';
     ConfirmacionModalComponent,
     ToastComponent,
     IonicModule,
-    FormsModule
+    FormsModule,
+    RouterLink,
+    SaosaCardComponent,
+    SaosaHeroComponent
   ]
 })
 export class TestComponent {
@@ -220,6 +226,11 @@ export class TestComponent {
     // ---------------------- JUEGOS ---------------------
     irAJuegos(){
       this.router.navigateByUrl('/juegos/sala-de-juegos');
+    }
+
+    // ---------------------- JUEGOS ---------------------
+    clickCard(){
+      this.mostrarToast("Click boton card", 'success')
     }
 
     irAMayorMenor(){
