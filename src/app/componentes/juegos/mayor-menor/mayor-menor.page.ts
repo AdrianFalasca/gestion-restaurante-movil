@@ -3,7 +3,7 @@ import { IonContent, IonButton } from '@ionic/angular/standalone';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
-import { NavbarComponent } from '../../navbar/navbar.component';
+import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 
 type Carta = { valor: number; label: string };
 
