@@ -1,0 +1,23 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true" class="bg-sala">
+  <section class="hero">
+    <img src="assets/imgs/logo_transparente.png" alt="SaosaApp" class="logo" />
+    <h1 class="title">Sala de Juegos</h1>
+    <p class="subtitle">
+      Podés jugar las veces que quieras mientras esperás tu pedido.<br>
+      🎁 Si ganás en la primera partida de cualquier juego, te llevás un descuento.
+    </p>
+  </section>
+
+  <div class="juegos-container">
+    <ion-card *ngFor="let juego of juegos" [routerLink]="juego.ruta" class="juego-card">
+      <ion-card-header>
+        <ion-card-title>{{ juego.icono }} {{ juego.nombre }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-button expand="block" class="btn-saosa">JUGAR</ion-button>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

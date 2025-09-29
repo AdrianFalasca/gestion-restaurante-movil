@@ -218,8 +218,8 @@ export class TestComponent {
 
 
     // ---------------------- JUEGOS ---------------------
-    irATateti(){
-      this.router.navigateByUrl('/juegos/tateti');
+    irAJuegos(){
+      this.router.navigateByUrl('/juegos/sala-de-juegos');
     }
 
     irAMayorMenor(){

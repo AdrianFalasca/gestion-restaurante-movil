@@ -1,0 +1,89 @@
+:host {
+  --saosa-orange: #F48C2A;
+  --saosa-brown: #8b5e34;
+  --saosa-brown-700: #6f4522;
+  --saosa-dark: #0f0f0f;
+  --saosa-text: #f5f5f5;
+}
+
+.bg-sala {
+  --background:
+    linear-gradient(rgba(15,15,15,.85), rgba(10,10,10,.92)),
+    url('../../../../assets/imgs/fondo.jpg') center/cover no-repeat;
+  color: var(--saosa-text);
+  text-align: center;
+}
+
+.hero { padding: 2rem 1rem 1rem; }
+
+.logo {
+  width: 120px;
+  margin: 0 auto 1rem;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.4));
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--saosa-orange);
+  letter-spacing: .3px;
+  text-shadow: 0 2px 12px rgba(0,0,0,.45);
+  margin-bottom: .5rem;
+}
+
+.subtitle {
+  font-size: 1rem;
+  margin: 0.5rem auto 2rem;
+  max-width: 340px;
+  color: #efe9e4;
+  opacity: .95;
+}
+
+.juegos-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.juego-card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.35));
+  border-radius: 18px;
+  backdrop-filter: blur(6px);
+  color: var(--saosa-text);
+  box-shadow: 0 10px 24px rgba(0,0,0,.45);
+  border: 1px solid rgba(244,140,42,.15);
+}
+
+ion-card-title {
+  color: var(--saosa-orange);
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+/* Botón Saosa */
+.btn-saosa {
+  --background: var(--saosa-orange);
+  --background-focused: color-mix(in oklab, var(--saosa-orange) 85%, black);
+  --background-hover: color-mix(in oklab, var(--saosa-orange) 90%, black);
+  --color: #1a1008;
+  --border-radius: 14px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  box-shadow: 0 8px 18px rgba(244,140,42,.35);
+}
+
+.btn-saosa:active {
+  transform: translateY(1px);
+}
+
+/* (Opcional) borde superior tipo “cinta” en la card */
+.juego-card::before {
+  content: "";
+  display: block;
+  height: 4px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(90deg, var(--saosa-brown), var(--saosa-orange));
+}

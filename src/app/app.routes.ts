@@ -86,9 +86,12 @@ export const routes: Routes = [
 },
 
 
-{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) }
+{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
 
-
-
+},
+{
+  path: 'juegos/sala-de-juegos',
+  loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then( m => m.SalaDeJuegosPage)
+}
 
 ];
