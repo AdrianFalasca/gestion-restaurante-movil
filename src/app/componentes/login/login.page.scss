@@ -114,6 +114,18 @@ ion-modal.saosa-sheet::part(content) {
   box-shadow: none;
 }
 
+ion-input{
+  font-size: x-large;
+}
+
+.error-msg {
+  font-size: large;   /* 👈 lo ajustás a tu gusto */
+  color: rgb(255, 0, 0);
+  margin-left: 16px;
+}
+
+
+
 .sheet.sheet--full {
   height: 100%;
   display: grid;

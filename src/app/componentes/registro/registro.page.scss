@@ -17,6 +17,7 @@
   grid-template-rows: auto auto 1fr auto;
   row-gap: 16px;
   min-height: 100%;
+  max-height: 100%;
 }
 
 .registro-form {
@@ -24,14 +25,14 @@
   background: rgba(18,18,20,.52);
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 16px;
-  padding: 16px;
+  padding: 8px;
   backdrop-filter: blur(6px);
   min-height: clamp(260px, 46vh, 520px);
 }
 
 ion-item {
   display: block;
-  margin-top: 14px;
+  margin-top: 5px;
   --background: rgba(255,255,255,.06);
   --border-radius: 12px;
   --highlight-color-focused: var(--saosa-brand);
@@ -48,14 +49,46 @@ ion-input {
 }
 
 .foto {
-  height: 20vh;
-  width: auto;
+  height: 12vh;
+  width: 12vh;
   object-fit: cover; /* controla cómo se ajusta la imagen */
   border-radius: 8px; /* opcional */
   margin: 0 auto;  /*centrada horizontalmente*/
   border-radius: 10%; /* mientras más grande, más redondo */
   overflow: hidden;    /* importante para que no se desborde la imagen */
 }
+
+ion-input{
+  font-size: large;
+}
+
+.error-msg {
+  font-size: large;   /* 👈 lo ajustás a tu gusto */
+  color: rgb(255, 0, 0);
+  margin-left: 16px;
+}
+
+.field {
+  display: block;
+  margin-top: 4px;
+  --background: rgba(255,255,255,.06);
+  --border-radius: 12px;
+  --highlight-color-focused: var(--saosa-brand);
+  --color: #fff;
+  --placeholder-color: rgba(255,255,255,.65);
+}
+
+.dni-row {
+  display: flex;
+  align-items: center;   /* centra verticalmente */
+  gap: 8px;
+  margin: 0px;
+}
+
+// .btn-escanear{
+//   margin: 0px;
+// }
+
 
 // :host {
 //   --saosa-brown: #8b5e34;

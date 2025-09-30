@@ -15,9 +15,9 @@ import { Rol } from '../enums/enums';
   providedIn: 'root'
 })
 export class AuthService {
-  
-supabaseService = inject(SupabaseService);
-usuarioService = inject(UsuarioService);
+
+  supabaseService = inject(SupabaseService);
+  usuarioService = inject(UsuarioService);
 
   router = inject(Router);
   usuarioActual: Usuario | null = null;
@@ -32,8 +32,8 @@ usuarioService = inject(UsuarioService);
         // this.router.navigateByUrl("/login");
       } else { //si inicia sesion
         // this.usuarioActual = session.user;
-          console.log("inicio sesion! (constructor)");
-        this.usuarioService.cargarUsuarioMail(session.user.email!).then(({data, error}) => {
+        console.log("inicio sesion! (constructor)");
+        this.usuarioService.cargarUsuarioMail(session.user.email!).then(({ data, error }) => {
           console.log("cargarUsuarioMail");
           if (data && !error) {
             this.usuarioActual = (data![0]) as Usuario;
@@ -65,8 +65,8 @@ usuarioService = inject(UsuarioService);
       console.log("aunth, iniciar sesion:", data, error);
       if (error) throw error;
       this.nombre = correo.split('@')[0];
-      this.usuarioService.cargarUsuarioMail(data.user?.email!).then(({data, error}) =>{
-        if (!error && data!.length > 0){
+      this.usuarioService.cargarUsuarioMail(data.user?.email!).then(({ data, error }) => {
+        if (!error && data!.length > 0) {
           console.log("inicio sesion!");
           // this.usuarioService.cargarIngreso((data![0] as Usuario).id_usuario!);
         }
@@ -111,49 +111,69 @@ usuarioService = inject(UsuarioService);
     return { data, error };
   }
 
+  // async registrarUsuarioAnonimo(usuarioAnonimo: Usuario): Promise<void> {
+  //   try {
+  //     // Generamos email y contraseña aleatoria
+  //     const randomId = Math.floor(Math.random() * 1000000);
+  //     const email = `anon${randomId}@anon.com`;
+  //     const password = `anon${randomId}`;
+
+  //     const { data, error } = await this.supabase.auth.signUp({
+  //       email,
+  //       password,
+  //     });
+
+  //     if (error || !data.user) {
+  //       throw new Error(
+  //         'auth-error: ' +
+  //         (error?.message || 'No se pudo crear el usuario anónimo.')
+  //       );
+  //     }
+      
+
 
   //cerrar cesión
   async cerrarSesion() {
-    const { error } = await this.supabaseService.supabase.auth.signOut()
-    console.log("aunth, cerrar sesion:", error);
-    this.router.navigate(["home"]);
-  }
+        const { error } = await this.supabaseService.supabase.auth.signOut()
+        console.log("aunth, cerrar sesion:", error);
+        this.router.navigate(["home"]);
+      }
 
   async traerUsuarioActual() {
-    let mailUsuariOActual = this.usuarioActual?.mail;
-    return (await this.usuarioService.traerUsuarioMail(mailUsuariOActual!)).data![0];
-  }
+        let mailUsuariOActual = this.usuarioActual?.mail;
+        return (await this.usuarioService.traerUsuarioMail(mailUsuariOActual!)).data![0];
+      }
 
-  //Acceso rápido
-    getAccesosRapidos(): AccesoRapido[] {
-      return ACCESOS_RAPIDOS.filter(a => !a.hidden);
-    }
+      //Acceso rápido
+      getAccesosRapidos(): AccesoRapido[] {
+        return ACCESOS_RAPIDOS.filter(a => !a.hidden);
+      }
 
-    async loginRapido(a: AccesoRapido): Promise<{ user: Usuario | null; error?: string }> {
-      try {
-        if (a.email && a.password) {
-          const res: any = await this.iniciarSesion(a.email, a.password);
+    async loginRapido(a: AccesoRapido): Promise < { user: Usuario | null; error?: string } > {
+        try {
+          if(a.email && a.password) {
+        const res: any = await this.iniciarSesion(a.email, a.password);
         if (res?.error) {
-      
+
           const msg = typeof res.error === 'string' ? res.error : (res.error.message ?? 'Error de login');
           return { user: null, error: msg };
         }
 
-          return { user: null };
-        }
-
-        
-        const userAnon: Usuario = {
-          auth_user_id: 'anon',
-          rol: Rol.ClienteAnonimo, 
-          activo: true,            
-          aprobado: true,
-        };
-        return { user: userAnon };
-      } catch (e: any) {
-        return { user: null, error: e?.message ?? 'Error de login rápido' };
+        return { user: null };
       }
-    }
 
-  
+
+      const userAnon: Usuario = {
+        auth_user_id: 'anon',
+        rol: Rol.ClienteAnonimo,
+        activo: true,
+        aprobado: true,
+      };
+      return { user: userAnon };
+    } catch (e: any) {
+      return { user: null, error: e?.message ?? 'Error de login rápido' };
+    }
+  }
+
+
 }

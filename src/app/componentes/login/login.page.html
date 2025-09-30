@@ -21,14 +21,25 @@
     <!-- Formulario -->
     <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="login-form" [attr.aria-busy]="isLoading()">
 
-      <ion-input class="field" type="email" label="Email" formControlName="email" fill="solid"
-        errorText="Mail inválido.">
+      <ion-input class="field error-big" type="email" label="Correo" formControlName="email" fill="solid">
       </ion-input>
 
-      <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="solid"
-        errorText="Contraseña obligatoria (mínimo 6 caracteres).">
+      @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
+      <p class="error-msg">
+        Correo inválido (ejemplo: mimail@gmail.com)
+      </p>
+      }
+
+
+      <ion-input class="field error-big" type="password" formControlName="contrasenia" label="Contraseña" fill="solid">
         <ion-input-password-toggle slot="end"></ion-input-password-toggle>
       </ion-input>
+
+            @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
+      <p class="error-msg">
+        Contraseña obligatoria (mínimo 6 caracteres).
+      </p>
+      }
 
       <ion-button expand="block" type="submit" class="btn-submit" [disabled]="miFormulario.invalid || isLoading()">
         Iniciar Sesión
