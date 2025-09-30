@@ -1,14 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase-service';
+import { PedidoEstado } from 'src/app/enums/enums';
 
-export type EstadoPedido = 'pendiente' | 'solicitado' | 'en_preparacion' | 'cerrado' | 'cancelado';
+// (opcional) alias para no romper imports antiguos que usaban EstadoPedido
+export type EstadoPedido = PedidoEstado;
+
+// Estados de ítems del detalle (pueden quedarse como string union)
 export type EstadoItem   = 'pendiente' | 'en_preparacion' | 'listo' | 'cancelado';
 
 export interface Pedido {
   id: number;
   mesa_id: number | null;
   usuario_id: number | null;
-  estado: EstadoPedido;
+  estado: PedidoEstado;             // ← enum unificado
   total_sin_descuento: number;
   propina: number | null;
   descuento: number | null;
@@ -52,7 +56,7 @@ export class PedidosService {
       .select('*')
       .eq('mesa_id', mesaId)
       .eq('usuario_id', usuarioId)
-      .eq('estado', 'pendiente')
+      .eq('estado', PedidoEstado.Pendiente) // enum
       .order('fecha_hora', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -74,7 +78,7 @@ export class PedidosService {
       .insert({
         mesa_id: mesaId,
         usuario_id: opts.usuarioId,
-        estado: 'pendiente',
+        estado: PedidoEstado.Pendiente,     // enum
         total_sin_descuento: 0,
         total: 0,
       })
@@ -85,7 +89,7 @@ export class PedidosService {
     return data as Pedido;
   }
 
-  async cambiarEstadoPedido(pedidoId: number, nuevoEstado: EstadoPedido): Promise<void> {
+  async cambiarEstadoPedido(pedidoId: number, nuevoEstado: PedidoEstado): Promise<void> {
     const { error } = await this.sb.supabase
       .from('pedidos')
       .update({ estado: nuevoEstado })
@@ -100,6 +104,56 @@ export class PedidosService {
       .eq('id', pedidoId);
     if (error) throw error;
     await this.recalcularTotales(pedidoId);
+  }
+
+  /** Lista pedidos con joins y filtro por estado (enum o 'todos'), con paginación simple */
+  async listarPedidos(opts?: {
+    estado?: PedidoEstado | 'todos';
+    limit?: number;
+    from?: number; // índice base 0 para .range()
+  }): Promise<Array<Pedido & { mesa_numero?: number | null; usuario_nombre?: string | null }>> {
+    const estado = opts?.estado ?? 'todos';
+    const limit  = Math.max(1, opts?.limit ?? 50);
+    const from   = Math.max(0, opts?.from ?? 0);
+    const to     = from + limit - 1;
+
+    let query = this.sb.supabase
+      .from('pedidos')
+      .select(`
+        *,
+        mesas:mesa_id ( numero_de_mesa ),
+        usuarios:usuario_id ( nombre, apellido )
+      `)
+      .order('fecha_hora', { ascending: false })
+      .range(from, to);
+
+    if (estado !== 'todos') {
+      query = query.eq('estado', estado as unknown as string); // enum → string para el filtro
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    return (data ?? []).map((r: any) => ({
+      ...(r as Pedido),
+      mesa_numero: r.mesas?.numero_de_mesa ?? null,
+      usuario_nombre: [r.usuarios?.nombre, r.usuarios?.apellido].filter(Boolean).join(' ') || null,
+    }));
+  }
+
+  /** Cuenta pedidos por estado para paginar */
+  async contarPedidos(estado?: PedidoEstado | 'todos'): Promise<number> {
+    let q = this.sb.supabase
+      .from('pedidos')
+      .select('id', { count: 'exact', head: true });
+
+    if (estado && estado !== 'todos') {
+      q = q.eq('estado', estado as unknown as string); // enum → string
+    }
+
+    const { count, error } = await q;
+    if (error) throw error;
+    return count ?? 0;
   }
 
   // ---------- DETALLE ----------
@@ -283,7 +337,7 @@ export class PedidosService {
     if (e3) throw e3;
   }
 
-  /** Cancela la ÚLTIMA fila activa (modo “fila por toque”, aún disponible) */
+  /** Cancela la ÚLTIMA fila activa (modo “fila por toque”) */
   async cancelarUltimoItemDeProducto(pedidoId: number, productoId: number): Promise<void> {
     const { data: item, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
@@ -326,11 +380,9 @@ export class PedidosService {
       const acc = map.get(pid) || { producto_id: pid, nombre, cantidad: 0, precio_unitario: precio, total: 0 };
       acc.cantidad += cant;
       acc.total += cant * precio;
-      // opcional: si el precio cambió, quedarías con último observado; para vista está ok
       acc.precio_unitario = precio;
       map.set(pid, acc);
     }
     return Array.from(map.values());
   }
-
 }

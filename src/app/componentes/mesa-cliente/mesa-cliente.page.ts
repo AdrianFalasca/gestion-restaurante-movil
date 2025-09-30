@@ -17,6 +17,8 @@ import { ToastComponent } from "src/app/comp-reutilizables/toast/toast.component
 import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component";
 
 import { PushService } from 'src/app/servicios/push-service';
+import { PedidoEstado } from 'src/app/enums/enums';
+
 
 
 @Component({
@@ -222,7 +224,7 @@ async confirmarPedido() {
     this._procesando.set(true);
 
     // 4) Cambiar estado a "solicitado"
-    await this.pedidosSrv.cambiarEstadoPedido(pedido.id, 'solicitado');
+    await this.pedidosSrv.cambiarEstadoPedido(pedido.id, PedidoEstado.Solicitado);
 
     // 5) PUSH al mozo (no bloquea el flujo de usuario)
     this.pushService

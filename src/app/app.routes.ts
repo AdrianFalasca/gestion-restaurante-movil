@@ -80,23 +80,25 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/juegos/mayor-menor/mayor-menor.page').then(m => m.MayorMenorPage)
   },
 
-{
-  path: 'mesa/:numero',
-  loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
-},
-{
-  path: 'chat/mesa/:numero',
-  loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
-},
+  {
+    path: 'mesa/:numero',
+    loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
+  },
+  {
+    path: 'chat/mesa/:numero',
+    loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
+  },
 
 
-{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
+  { path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
 
-},
-{
-  path: 'juegos/sala-de-juegos',
-  loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then( m => m.SalaDeJuegosPage)
-}
-
-
+  },
+  {
+    path: 'juegos/sala-de-juegos',
+    loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then( m => m.SalaDeJuegosPage)
+  },
+  {
+    path: 'pedidos',
+    loadComponent: () => import('./componentes/pedidos/pedidos.page').then( m => m.PedidosPage)
+  }
 ];
