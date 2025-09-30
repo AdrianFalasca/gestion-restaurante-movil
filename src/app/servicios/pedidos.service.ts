@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 
-export type EstadoPedido = 'pendiente' | 'en_preparacion' | 'cerrado' | 'cancelado';
+export type EstadoPedido = 'pendiente' | 'solicitado' | 'en_preparacion' | 'cerrado' | 'cancelado';
 export type EstadoItem   = 'pendiente' | 'en_preparacion' | 'listo' | 'cancelado';
 
 export interface Pedido {

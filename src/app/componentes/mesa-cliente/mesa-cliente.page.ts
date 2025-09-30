@@ -14,7 +14,10 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 import { NavbarComponent } from "src/app/comp-reutilizables/navbar/navbar.component";
 import { ToastComponent } from "src/app/comp-reutilizables/toast/toast.component";
-import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component"; // ajustá ruta
+import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component";
+
+import { PushService } from 'src/app/servicios/push-service';
+
 
 @Component({
   standalone: true,
@@ -38,6 +41,9 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private mesasSrv = inject(MesasService);
   private pedidosSrv = inject(PedidosService);
   private auth = inject(AuthService);
+
+  private pushService = inject(PushService);
+
 
   numero = signal<number | null>(null);
   productos = signal<any[]>([]);
@@ -100,14 +106,14 @@ export class MesaClientePage implements OnInit, OnDestroy {
   }
 
   // -------- Acciones (agregar/quitar) --------
-  async agregarProducto(p: any) {
+  async agregarProducto(p: any, spinnerMsg: string = '') {
     if (this.isProcesando()) return;
     try {
       const mesaNumero = this.numero();
       if (!mesaNumero) throw new Error('Mesa no detectada');
       const usuarioId = this.getUsuarioIdOrThrow();
 
-      this.spinnerText.set('');
+      this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
 
       const pedido = await this.pedidosSrv.getOrCreatePedidoPendiente({ mesaNumero, usuarioId });
@@ -119,24 +125,24 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
       this.mostrarToast(`✅ ${p.nombre} agregado al pedido`, 'success', 1600);
 
-      // si el carrito está abierto, refresco la vista
       if (this.carritoAbierto()) await this.cargarResumenCarrito(pedido.id);
     } catch (e: any) {
       console.error(e);
       this.mostrarToast(e?.message || 'No se pudo agregar el producto', 'danger', 2200);
     } finally {
       this._procesando.set(false);
+      this.spinnerText.set('');
     }
   }
 
-  async quitarProducto(p: any) {
+  async quitarProducto(p: any, spinnerMsg: string = '') {
     if (this.isProcesando()) return;
     try {
       const mesaNumero = this.numero();
       if (!mesaNumero) throw new Error('Mesa no detectada');
       const usuarioId = this.getUsuarioIdOrThrow();
 
-      this.spinnerText.set('');
+      this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
 
       const pedido = await this.pedidosSrv.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
@@ -151,6 +157,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.mostrarToast(e?.message || 'No se pudo quitar el producto', 'danger', 2200);
     } finally {
       this._procesando.set(false);
+      this.spinnerText.set('');
     }
   }
 
@@ -187,4 +194,72 @@ export class MesaClientePage implements OnInit, OnDestroy {
     if (!n) return;
     this.router.navigate(['/chat/mesa', n]);
   }
+
+async confirmarPedido() {
+  if (this.isProcesando()) return;
+
+  try {
+    // 1) Validaciones básicas
+    if (!this.estaLogueado()) {
+      throw new Error('Tenés que iniciar sesión.');
+    }
+
+    const mesaNumero = this.numero();
+    if (!mesaNumero) throw new Error('Mesa no detectada');
+
+    if (!this.resumenPedido().length || this.totalPedido() <= 0) {
+      throw new Error('Tu pedido está vacío.');
+    }
+
+    const usuarioId = this.getUsuarioIdOrThrow();
+
+    // 2) Pedido pendiente actual
+    const pedido = await this.pedidosSrv.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
+    if (!pedido) throw new Error('No hay un pedido pendiente para confirmar.');
+
+    // 3) UI: spinner y bloqueo
+    this.spinnerText.set('Enviando pedido…');
+    this._procesando.set(true);
+
+    // 4) Cambiar estado a "solicitado"
+    await this.pedidosSrv.cambiarEstadoPedido(pedido.id, 'solicitado');
+
+    // 5) PUSH al mozo (no bloquea el flujo de usuario)
+    this.pushService
+      .enviarPushPorRol(
+        ['mozo'],
+        ' 🍲 Pedido solicitado!',
+        `Mesa ${mesaNumero}`
+        // `Mesa ${mesaNumero} · Total $${this.totalPedido()}`
+      )
+      .subscribe({
+        next: (res) => console.log('[Push] mozo OK:', res),
+        error: (err) => console.error('[Push] mozo ERROR:', err),
+      });
+
+    // Si preferís deep link a una vista del staff, usá:
+    // this.pushService.enviarPushPorRolConLink(
+    //   ['mozo'],
+    //   'Pedido solicitado',
+    //   `Mesa ${mesaNumero} · Total $${this.totalPedido()}`,
+    //   `/staff/pedidos/${pedido.id}`
+    // ).subscribe();
+
+    // 6) Feedback + cerrar modal + limpiar resumen local
+    this.mostrarToast('✅ Pedido enviado. ¡En breve lo preparamos!', 'success', 1800);
+    this.carritoAbierto.set(false);
+    this.resumenPedido.set([]);
+    this.totalPedido.set(0);
+
+  } catch (e: any) {
+    this.mostrarToast(e?.message || 'No se pudo confirmar el pedido', 'danger', 2200);
+  } finally {
+    this._procesando.set(false);
+    this.spinnerText.set('');
+  }
+}
+
+
+
+
 }
