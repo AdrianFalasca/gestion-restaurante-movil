@@ -76,3 +76,77 @@
 .thread, ion-list {
   padding-bottom: 6px; 
 }
+
+/* Header con botón a la derecha */
+.header-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+
+  h2 { margin: 0; }
+}
+
+/* Botón carrito circular, icon-only, sin naranja */
+.cart-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  --background: rgba(255,255,255,0.08); /* fondo oscuro translúcido */
+  --border-radius: 50%;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+
+  text-transform: none;
+}
+
+.cart-btn ion-icon {
+  font-size: 22px;
+  color: #d1d1d1; /* gris claro */
+}
+
+
+/* Modal centrado con backdrop sombreado y tamaño contenido */
+ion-modal.cart-modal {
+  /* Fondo oscuro detrás (como el spinner) */
+  --backdrop-opacity: .55;          /* intensidad del sombreado */
+  --backdrop-bg: rgba(0,0,0,.6);    /* opcional, si tu tema lo respeta */
+  --backdrop-filter: blur(2px);     /* leve blur del fondo */
+
+  /* Caja del modal */
+  --background: #1d1f22;            /* base del modal */
+  --border-radius: 16px;
+  --box-shadow: 0 24px 64px rgba(0,0,0,.5);
+
+  /* Tamaño */
+  --width: min(560px, 92vw);
+  --height: auto;
+  --max-height: 80vh;
+
+  /* Centrado vertical */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Contenido del modal */
+.modal-body {
+  padding: 14px 16px 20px;
+}
+.modal-body .empty {
+  text-align: center;
+  opacity: .8;
+  margin-top: 1rem;
+}
+.total-box {
+  margin: 10px 4px 0;
+  font-size: 1.1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+.modal-actions { margin-top: 14px; }
+
+/* (opcional) si tu tema metía un color naranja por defecto, lo neutralizamos */
+.header-line .cart-btn {
+  --ion-color-base: unset;
+  --ion-color-contrast: unset;
+}

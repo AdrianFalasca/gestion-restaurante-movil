@@ -25,6 +25,11 @@
     </strong>
 
     <!-- Estado 1: aún no se escaneó nada -->
+     
+     <!-- SACAR la condicion  !enFila() porque quiza tiene mesa asognada si salio de la app y volvio a entrar.-->
+     <!-- SACAR la condicion  !enFila() porque quiza tiene mesa asognada si salio de la app y volvio a entrar.-->
+    <!-- @if (!scanned() && !mesaAsignada()) { -->
+
     @if (!scanned() && !enFila() && !mesaAsignada()) {
       <div class="ion-margin-top">
         <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
