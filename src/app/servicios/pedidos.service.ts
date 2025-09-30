@@ -1,0 +1,336 @@
+import { Injectable, inject } from '@angular/core';
+import { SupabaseService } from './supabase-service';
+
+export type EstadoPedido = 'pendiente' | 'en_preparacion' | 'cerrado' | 'cancelado';
+export type EstadoItem   = 'pendiente' | 'en_preparacion' | 'listo' | 'cancelado';
+
+export interface Pedido {
+  id: number;
+  mesa_id: number | null;
+  usuario_id: number | null;
+  estado: EstadoPedido;
+  total_sin_descuento: number;
+  propina: number | null;
+  descuento: number | null;
+  total: number;
+  fecha_hora: string; // timestamptz
+}
+
+export interface PedidoDetalle {
+  id: number;
+  pedido_id: number;
+  producto_id: number;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+  estado: EstadoItem;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PedidosService {
+  private sb = inject(SupabaseService);
+
+  // ---------- MESAS ----------
+  async getMesaIdPorNumero(numeroMesa: number): Promise<number | null> {
+    const { data, error } = await this.sb.supabase
+      .from('mesas')
+      .select('id')
+      .eq('numero_de_mesa', numeroMesa)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.id ?? null;
+  }
+
+  // ---------- PEDIDOS ----------
+  /** Busca el pedido pendiente de ESTA mesa + ESTE usuario */
+  async obtenerPedidoPendientePorMesaNumero(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
+    const mesaId = await this.getMesaIdPorNumero(mesaNumero);
+    if (!mesaId) return null;
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('mesa_id', mesaId)
+      .eq('usuario_id', usuarioId)
+      .eq('estado', 'pendiente')
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  /** Obtiene o crea un pedido 'pendiente' para la mesa + usuario */
+  async getOrCreatePedidoPendiente(opts: { mesaNumero: number; usuarioId: number }): Promise<Pedido> {
+    const existente = await this.obtenerPedidoPendientePorMesaNumero(opts.mesaNumero, opts.usuarioId);
+    if (existente) return existente;
+
+    const mesaId = await this.getMesaIdPorNumero(opts.mesaNumero);
+    if (!mesaId) throw new Error('Mesa no encontrada');
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .insert({
+        mesa_id: mesaId,
+        usuario_id: opts.usuarioId,
+        estado: 'pendiente',
+        total_sin_descuento: 0,
+        total: 0,
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data as Pedido;
+  }
+
+  async cambiarEstadoPedido(pedidoId: number, nuevoEstado: EstadoPedido): Promise<void> {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: nuevoEstado })
+      .eq('id', pedidoId);
+    if (error) throw error;
+  }
+
+  async actualizarPropinaYDescuento(pedidoId: number, propina: number | null, descuento: number | null): Promise<void> {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ propina, descuento })
+      .eq('id', pedidoId);
+    if (error) throw error;
+    await this.recalcularTotales(pedidoId);
+  }
+
+  // ---------- DETALLE ----------
+  async listarDetalle(pedidoId: number): Promise<PedidoDetalle[]> {
+    const { data, error } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('*')
+      .eq('pedido_id', pedidoId)
+      .order('id', { ascending: true });
+
+    if (error) throw error;
+    return (data as PedidoDetalle[]) ?? [];
+  }
+
+  /** (Modo antiguo) Inserta siempre una fila nueva */
+  async agregarItem(params: {
+    pedidoId: number;
+    productoId: number;
+    cantidad: number;
+    precioUnitario: number; // SIEMPRE desde DB, no confíes en el cliente
+  }): Promise<void> {
+    const cantidad = Math.max(1, params.cantidad | 0);
+    const precio = Number(params.precioUnitario);
+    const subtotal = cantidad * precio;
+
+    const { error: err1 } = await this.sb.supabase.from('pedido_detalle').insert({
+      pedido_id: params.pedidoId,
+      producto_id: params.productoId,
+      cantidad,
+      precio_unitario: precio,
+      subtotal,
+      estado: 'pendiente',
+    });
+    if (err1) throw err1;
+
+    await this.recalcularTotales(params.pedidoId);
+  }
+
+  /** Suma cantidad en la ÚNICA fila 'pendiente' por producto (si no existe, crea). */
+  async agregarItemConsolidando(params: {
+    pedidoId: number;
+    productoId: number;
+    cantidad: number;        // >=1
+    precioUnitario: number;  // desde DB
+  }): Promise<void> {
+    const cant = Math.max(1, params.cantidad | 0);
+    const precio = Number(params.precioUnitario);
+
+    // Fila PENDIENTE para este producto
+    const { data: fila, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('id, cantidad')
+      .eq('pedido_id', params.pedidoId)
+      .eq('producto_id', params.productoId)
+      .eq('estado', 'pendiente')
+      .maybeSingle();
+    if (e1) throw e1;
+
+    if (fila?.id) {
+      const nuevaCantidad = Number(fila.cantidad) + cant;
+      const nuevoSubtotal = nuevaCantidad * precio;
+
+      const { error: e2 } = await this.sb.supabase
+        .from('pedido_detalle')
+        .update({ cantidad: nuevaCantidad, precio_unitario: precio, subtotal: nuevoSubtotal })
+        .eq('id', fila.id);
+      if (e2) throw e2;
+    } else {
+      const { error: e3 } = await this.sb.supabase.from('pedido_detalle').insert({
+        pedido_id: params.pedidoId,
+        producto_id: params.productoId,
+        cantidad: cant,
+        precio_unitario: precio,
+        subtotal: cant * precio,
+        estado: 'pendiente',
+      });
+      if (e3) throw e3;
+    }
+
+    await this.recalcularTotales(params.pedidoId);
+  }
+
+  async cambiarCantidadItem(itemId: number, nuevaCantidad: number): Promise<void> {
+    const cantidad = Math.max(1, nuevaCantidad | 0);
+
+    const { data: item, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('pedido_id, precio_unitario')
+      .eq('id', itemId)
+      .single();
+    if (e1) throw e1;
+
+    const subtotal = cantidad * Number(item.precio_unitario);
+    const { error: e2 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .update({ cantidad, subtotal })
+      .eq('id', itemId);
+    if (e2) throw e2;
+
+    await this.recalcularTotales(item.pedido_id);
+  }
+
+  /** Marca cancelado (quedó por compatibilidad; en consolidado se borra al llegar a 0) */
+  async cancelarItem(itemId: number): Promise<void> {
+    const { data, error } = await this.sb.supabase
+      .from('pedido_detalle')
+      .update({ estado: 'cancelado', subtotal: 0, cantidad: 0 })
+      .eq('id', itemId)
+      .select('pedido_id')
+      .single();
+    if (error) throw error;
+
+    await this.recalcularTotales(data.pedido_id);
+  }
+
+  /** Resta 1 unidad de la fila 'pendiente' del producto; si queda en 0, BORRA la fila. */
+  async quitarUnaUnidadDeProducto(pedidoId: number, productoId: number): Promise<void> {
+    const { data: fila, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('id, cantidad, precio_unitario')
+      .eq('pedido_id', pedidoId)
+      .eq('producto_id', productoId)
+      .eq('estado', 'pendiente')
+      .maybeSingle();
+    if (e1) throw e1;
+    if (!fila?.id) throw new Error('No hay unidades pendientes para quitar.');
+
+    const cant = Number(fila.cantidad) | 0;
+
+    if (cant > 1) {
+      const nueva = cant - 1;
+      const nuevoSubtotal = nueva * Number(fila.precio_unitario);
+      const { error: e2 } = await this.sb.supabase
+        .from('pedido_detalle')
+        .update({ cantidad: nueva, subtotal: nuevoSubtotal })
+        .eq('id', fila.id);
+      if (e2) throw e2;
+    } else {
+      const { error: e3 } = await this.sb.supabase
+        .from('pedido_detalle')
+        .delete()
+        .eq('id', fila.id);
+      if (e3) throw e3;
+    }
+
+    await this.recalcularTotales(pedidoId);
+  }
+
+  // ---------- TOTALES ----------
+  private async recalcularTotales(pedidoId: number): Promise<void> {
+    const { data: filas, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('subtotal, estado')
+      .eq('pedido_id', pedidoId);
+
+    if (e1) throw e1;
+
+    const totalSinDesc = (filas ?? [])
+      .filter(r => r.estado !== 'cancelado')
+      .reduce((acc, r: any) => acc + Number(r.subtotal), 0);
+
+    const { data: ped, error: e2 } = await this.sb.supabase
+      .from('pedidos')
+      .select('propina, descuento')
+      .eq('id', pedidoId)
+      .single();
+    if (e2) throw e2;
+
+    const descuento = Number(ped?.descuento ?? 0);
+    const propina   = Number(ped?.propina ?? 0);
+    const total = Math.max(0, totalSinDesc - descuento + propina);
+
+    const { error: e3 } = await this.sb.supabase
+      .from('pedidos')
+      .update({
+        total_sin_descuento: totalSinDesc,
+        total,
+      })
+      .eq('id', pedidoId);
+
+    if (e3) throw e3;
+  }
+
+  /** Cancela la ÚLTIMA fila activa (modo “fila por toque”, aún disponible) */
+  async cancelarUltimoItemDeProducto(pedidoId: number, productoId: number): Promise<void> {
+    const { data: item, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('id')
+      .eq('pedido_id', pedidoId)
+      .eq('producto_id', productoId)
+      .neq('estado', 'cancelado')
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (e1) throw e1;
+    if (!item?.id) throw new Error('No hay unidades para quitar de este producto.');
+    await this.cancelarItem(item.id);
+  }
+
+  /** Resumen del pedido (solo filas no canceladas), agrupado por producto */
+  async listarResumenPedido(pedidoId: number): Promise<Array<{
+    producto_id: number;
+    nombre: string;
+    cantidad: number;
+    precio_unitario: number;
+    total: number;
+  }>> {
+    const { data, error } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('producto_id, cantidad, precio_unitario, estado, productos:producto_id (nombre)')
+      .eq('pedido_id', pedidoId);
+
+    if (error) throw error;
+
+    const map = new Map<number, { producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>();
+    for (const r of (data ?? [])) {
+      if (r.estado === 'cancelado') continue;
+      const pid = r.producto_id as number;
+      const nombre = (r as any).productos?.nombre ?? '';
+      const cant = Number(r.cantidad || 0);
+      const precio = Number(r.precio_unitario || 0);
+
+      const acc = map.get(pid) || { producto_id: pid, nombre, cantidad: 0, precio_unitario: precio, total: 0 };
+      acc.cantidad += cant;
+      acc.total += cant * precio;
+      // opcional: si el precio cambió, quedarías con último observado; para vista está ok
+      acc.precio_unitario = precio;
+      map.set(pid, acc);
+    }
+    return Array.from(map.values());
+  }
+
+}
