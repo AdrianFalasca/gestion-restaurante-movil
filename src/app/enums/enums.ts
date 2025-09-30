@@ -9,9 +9,6 @@ export enum Rol {
     ClienteAnonimo = "cliente_anonimo",
 }
 
-// domingo minuscula ?
-// ¿Qué comes, que adivinas?
-
 export enum DiaSemana {
     Domingo = "domingo",
     Lunes = "lunes",

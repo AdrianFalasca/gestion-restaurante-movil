@@ -61,42 +61,48 @@ export const routes: Routes = [
 
   {
     path: 'asignar-mesas',
-    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage)
+    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then(m => m.AsignarMesasPage)
   },
   {
     path: 'maitre/asignar',
-    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then( m => m.AsignarMesasPage),
+    loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then(m => m.AsignarMesasPage),
   },
   {
     path: 'ahorcado',
-    loadComponent: () => import('./componentes/juegos/ahorcado/ahorcado.page').then( m => m.AhorcadoPage)
+    loadComponent: () => import('./componentes/juegos/ahorcado/ahorcado.page').then(m => m.AhorcadoPage)
   },
   {
     path: 'juegos/tateti',
     loadComponent: () => import('./componentes/juegos/tateti/tateti.page').then(m => m.TatetiPage)
   },
-{
+  {
     path: 'juegos/mayor-menor',
     loadComponent: () => import('./componentes/juegos/mayor-menor/mayor-menor.page').then(m => m.MayorMenorPage)
   },
 
-{
-  path: 'mesa/:numero',
-  loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
-},
-{
-  path: 'chat/mesa/:numero',
-  loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
-},
+  {
+    path: 'mesa/:numero',
+    loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
+  },
+  {
+    path: 'chat/mesa/:numero',
+    loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
+  },
 
 
-{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
+  {
+    path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage)
 
-},
-{
-  path: 'juegos/sala-de-juegos',
-  loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then( m => m.SalaDeJuegosPage)
-}
+  },
+  {
+    path: 'juegos/sala-de-juegos',
+    loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then(m => m.SalaDeJuegosPage)
+  },
+  {
+    path: 'recepcion-pedidos',
+    loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
+  }
+
 
 
 ];
