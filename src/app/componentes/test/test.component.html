@@ -38,7 +38,7 @@
 
     <!-- Muestra modal confirmacion -->
     @if (mostrarModalConfirm) {
-    <app-confirmacion-modal titulo="Confirmar" mensaje="Esto es un modal de confirmación." botonAceptar="Aceptar"
+    <app-confirmacion-modal titulo={{tituloModal}} mensaje={{mensajeModal}} botonAceptar="Aceptar"
       botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
     }
   </div>

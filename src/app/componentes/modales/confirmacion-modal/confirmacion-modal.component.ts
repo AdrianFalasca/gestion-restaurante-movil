@@ -11,11 +11,11 @@ import { ModalController, IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, 
   imports: [IonButton, FormsModule, IonButton],
 })
 export class ConfirmacionModalComponent {
-  readonly titulo = input<string>();
-  readonly mensaje = input<string>();
-  readonly botonAceptar = input<string>("Aceptar");
-  readonly botonCancelar = input<string>("Cancelar");
-  readonly cerrar = output<boolean>();
+  titulo = input<string>();
+  mensaje = input<string>();
+  botonAceptar = input<string>("Aceptar");
+  botonCancelar = input<string>("Cancelar");
+  cerrar = output<boolean>();
 
   onCerrar(respuesta: boolean) {
     this.cerrar.emit(respuesta);

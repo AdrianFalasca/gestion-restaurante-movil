@@ -41,11 +41,12 @@ export class TestComponent {
   ) { }
 
   // Modal: inicializacion
-  titulo = '';
-  mensaje = '';
+  tituloModal = '';
+  mensajeModal = '';
   // variables que muestra los distintos modales
   mostrarModalOk = false;
   mostrarModalConfirm = false;
+
   emailDestinatario: string = "";
   emailAsunto: string = "saosaApp";
   emailMensaje: string = "Mail enviado desde saosaApp";
@@ -67,8 +68,8 @@ export class TestComponent {
 
   // ---------------------- MODAL OK ----------------------
   abrirModalOk(titulo: string, mensaje: string) {
-    this.titulo = titulo;
-    this.mensaje = mensaje;
+    this.tituloModal = titulo;
+    this.mensajeModal = mensaje;
     this.mostrarModalOk = true;
   }
 
@@ -80,8 +81,8 @@ export class TestComponent {
 
   // ------------------- MODAL CONFIRMACION ----------------------
   abrirModalConfirm(titulo: string, mensaje: string) {
-    this.titulo = titulo;
-    this.mensaje = mensaje;
+    this.tituloModal = titulo;
+    this.mensajeModal = mensaje;
     this.mostrarModalConfirm = true;
   }
 

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import {
   IonContent, IonTitle, IonToolbar, IonInput, IonItem, IonNote, IonButton,
   IonImg, IonList, IonSelect, IonSelectOption
@@ -22,6 +22,8 @@ import { personOutline, homeOutline, settingsOutline, cameraOutline, scanOutline
 import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
 import { SaosaHeroComponent } from '../../comp-reutilizables/saosa-hero/saosa-hero.component';
+import { OkModalComponent } from '../modales/ok-modal/ok-modal.component';
+import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 
 // Registrar los íconos que vas a usar
 addIcons({
@@ -41,17 +43,22 @@ addIcons({
   styleUrls: ['./registro.page.scss'],
   imports: [
     // Ionic
-    IonImg, IonButton, IonNote, IonItem, IonContent,
+    IonButton, IonNote, IonContent,
     IonInput, IonSelect, IonSelectOption,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
     NavbarComponent,
     ToastComponent,
-    SaosaHeroComponent
+    ConfirmacionModalComponent
   ],
 })
 export class RegistroPage implements OnInit {
+
+  // Modal: inicializacion
+  titulo = '';
+  mensaje = '';
+  mostrarModalConfirm = false;
 
   miFormulario!: FormGroup;
   rol: Rol | null = null;
@@ -93,27 +100,48 @@ export class RegistroPage implements OnInit {
       rol: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       contrasenia: ['', [Validators.required, Validators.minLength(6)]],
+      contraseniaDos: ['', [Validators.required, this.contraseñasCoinciden]],
     });
+
+
 
     // Alternar validaciones según rol
     this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
       if (value === Rol.ClienteAnonimo) {
         this.miFormulario.get('email')?.clearValidators();
         this.miFormulario.get('contrasenia')?.clearValidators();
+        this.miFormulario.get('contraseniaDos')?.clearValidators();
         this.miFormulario.get('apellido')?.clearValidators();
         this.miFormulario.get('documento')?.clearValidators();
       } else {
         this.miFormulario.get('email')?.setValidators([Validators.required, Validators.email]);
         this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
+        this.miFormulario.get('contraseniaDos')?.setValidators([Validators.required, this.contraseñasCoinciden]);
         this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]);
         this.miFormulario.get('documento')?.setValidators([Validators.required, Validators.pattern(/^[0-9]{8}$/)]);
       }
       this.miFormulario.get('email')?.updateValueAndValidity();
       this.miFormulario.get('contrasenia')?.updateValueAndValidity();
+      this.miFormulario.get('contraseniaDos')?.updateValueAndValidity();
       this.miFormulario.get('apellido')?.updateValueAndValidity();
       this.miFormulario.get('documento')?.updateValueAndValidity();
     });
   }
+
+  private contraseñasCoinciden = (
+    control: AbstractControl
+  ): ValidationErrors | null => {
+    if (!control.value) return null;
+
+    const contraseña = control.parent?.value.contrasenia;
+    const contraseniaDos = <string>control.value;
+
+    if (contraseña !== contraseniaDos) {
+      return { noCoinciden: true };
+    }
+
+    return null;
+  };
 
   // ===================== UI helpers =====================
   get f() { return this.miFormulario.controls; }
@@ -130,15 +158,27 @@ export class RegistroPage implements OnInit {
     }
 
     this.error.set('');
+
+    // if (!this.foto) {
+    //   this.abrirModalConfirm();
+    //   return;
+    // }
+
     this.isProcesando.set(true);
 
     try {
       const email = (this.f['email']?.value || '').toLowerCase();
       const existe = await this.us.traerUsuarioMail(email);
 
-      if ((existe.data?.length ?? 0) > 0) {
-        this.error.set('Email ingresado no disponible');
-        return;
+      console.log("email, ", email);
+      console.log("existe, ", existe);
+
+      //Si habria otro aninomo registrado, lo traeria y detecta falsamente que el mail ya existe en BBD
+      if (this.f['rol']?.value != Rol.ClienteAnonimo) {
+        if ((existe.data?.length ?? 0) > 0) {
+          this.error.set('Mail ingresado no disponible'); //por que ya esta registrado en la BBDD
+          return;
+        }
       }
 
       const nombreUsuario = `${(this.f['nombre']?.value || '').toLowerCase()}_${(this.f['apellido']?.value || '').toLowerCase()}`;
@@ -152,6 +192,9 @@ export class RegistroPage implements OnInit {
           return;
         }
         fotoPublica = res!.linkPublico!.data!.publicUrl;
+      } else {
+        this.mostrarToast("No se pudo tomar una foto", "danger");
+        return;
       }
 
       this.nuevoUsuario = {
@@ -166,11 +209,12 @@ export class RegistroPage implements OnInit {
         aprobado: (this.f['rol']?.value === Rol.ClienteRegistrado) ? false : true,
       };
 
-      if (this.f['rol']?.value === Rol.ClienteAnonimo) {
-        await this.registrarUsuarioAnonimo(this.nuevoUsuario);
-      } else {
-        await this.registrarUsuario(this.nuevoUsuario);
-      }
+      this.registrarUsuario(this.nuevoUsuario);
+      // if (this.f['rol']?.value === Rol.ClienteAnonimo) {
+      //   console.log("aninimo! ", this.nuevoUsuario);
+      //   // await this.registrarUsuarioAnonimo(this.nuevoUsuario);
+      // } else {
+      // }
 
     } catch (e: any) {
       this.error.set(e?.message ?? 'Error inesperado');
@@ -179,7 +223,34 @@ export class RegistroPage implements OnInit {
     }
   }
 
+
+  // ------------------- MODAL CONFIRMACION ----------------------
+  abrirModalConfirm() {
+    this.mostrarModalConfirm = true;
+  }
+
+  cerrarModalConfirm(respuesta: boolean) {
+    if (respuesta) {
+      this.tomarFoto();
+    } else {
+      this.mostrarToast('La foto de perfil es necesaria', 'info')
+      console.log('Modal Confirmacion: ❌');
+    }
+    this.mostrarModalConfirm = false;
+  }
+  // ------------------- MODAL CONFIRMACION ----------------------
+
+
   private async registrarUsuario(nuevoUsuario: Usuario) {
+    if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
+      console.log("anon: ", nuevoUsuario);
+      // Generamos email y contraseña aleatoria
+      const randomId = Math.floor(Math.random() * 1000000);
+      const email = `anon${randomId}@anon.com`;
+      const password = `anon${randomId}`;
+      nuevoUsuario.mail = email;
+      nuevoUsuario.contrasenia = password;
+    }
     const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
 
     if (respuesta.error === null) {
@@ -228,51 +299,17 @@ export class RegistroPage implements OnInit {
 
         // ------------------------------------------ ENVIO DE MAIL ------------------------------------
         this.enviarMail(nuevoUsuario.mail!, this.emailAsunto, this.emailMensaje);
-
       }
 
 
       this.miFormulario.reset();
       this.fotoUrl = null;
       this.mostrarToast("! Éxito, nuevo usuario creado ¡", "success");
-      // this.router.navigate(['/home']);
-    } else {
-      this.hayError = true;
-      switch (respuesta.error.status) {
-        case 400: this.error.set('Se requiere una contraseña válida.'); break;
-        case 401: this.error.set('Solicitud inválida'); break;
-        case 403: this.error.set('Prohibido: No tenés permiso'); break;
-        case 422: this.error.set('El usuario ya existe'); break;
-        default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
+      if (nuevoUsuario.rol == Rol.ClienteAnonimo){
+        await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!).then(() => {
+          // this.router.navigate(['/home']);
+        });
       }
-    }
-  }
-
-  private async registrarUsuarioAnonimo(nuevoUsuarioAnonimo: Usuario) {
-    const respuesta = await this.auth.iniciarSesionAnonimo(nuevoUsuarioAnonimo.nombre!);
-
-    if (respuesta.error === null) {
-      if (!respuesta.data.user) {
-        this.error.set('El usuario ya existe en Supabase.');
-        return;
-      }
-
-      nuevoUsuarioAnonimo.auth_user_id = respuesta.data.user?.id;
-      if (nuevoUsuarioAnonimo.rol === Rol.ClienteAnonimo) {
-        nuevoUsuarioAnonimo.aprobado = true;
-      }
-
-      const { data, error } = await this.us.cargarUsuario(nuevoUsuarioAnonimo);
-      if (error) {
-        this.error.set(`Error al cargar usuario: ${error.message}`);
-        return;
-      }
-      if (data && data.length > 0) {
-        nuevoUsuarioAnonimo.id = data[0]!.id;
-      }
-
-      this.miFormulario.reset();
-      this.router.navigate(['/login']);
     } else {
       this.hayError = true;
       switch (respuesta.error.status) {
@@ -358,12 +395,13 @@ export class RegistroPage implements OnInit {
       .subscribe({
         next: (res) => {
           console.log('Correo enviado:', res);
-          this.mostrarToast(`${(res as any).message}`, 'success')
+          // this.mostrarToast(`${(res as any).message}`, 'success')
         },
         error: (err) => {
           console.error('Error al enviar correo:', err);
-          this.mostrarToast(`${(err as any).error.message}`, 'danger');
+          // this.mostrarToast(`${(err as any).error.message}`, 'danger');
         },
       });
   }
+
 }
