@@ -5,7 +5,7 @@ import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { provideHttpClient } from '@angular/common/http';
 
-// 👇 MUY IMPORTANTE: listener temprano (antes del bootstrap)
+// MUY IMPORTANTE: listener temprano (antes del bootstrap)
 import { PushNotifications } from '@capacitor/push-notifications';
 
 PushNotifications.addListener('pushNotificationReceived', (notif) => {
