@@ -1,4 +1,4 @@
-import {Rol} from "../enums/enums";
+import {EstadoItem, PedidoEstado, Rol} from "../enums/enums";
 
 export interface Usuario {
     id?: number;
@@ -30,6 +30,35 @@ export interface ProductoFoto {
   id_producto: number;
   url: string;
   orden: number;
+}
+
+export interface ProductoFoto {
+  id?: number;
+  id_producto: number;
+  url: string;
+  orden: number;
+}
+
+export interface Pedido {
+  id: number;
+  mesa_id: number | null;
+  usuario_id: number | null;
+  estado: PedidoEstado;             // ← enum unificado
+  total_sin_descuento: number;
+  propina: number | null;
+  descuento: number | null;
+  total: number;
+  fecha_hora: string; // timestamptz
+}
+
+export interface PedidoDetalle {
+  id: number;
+  pedido_id: number;
+  producto_id: number;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+  estado: EstadoItem;
 }
 
 

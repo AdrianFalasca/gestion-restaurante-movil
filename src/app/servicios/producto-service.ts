@@ -154,4 +154,17 @@ export class ProductoService {
       tipo: data.tipo,
     };
   }
+
+  /**
+   * Trae todos los productos de la BBDD
+   * @returns any[]
+   */
+  async traerProductos(){
+    const { data, error } = await this.sb.supabase
+    .from('productos')
+    .select('*')
+
+    if (error) throw error;
+    return (data);
+  }
 }

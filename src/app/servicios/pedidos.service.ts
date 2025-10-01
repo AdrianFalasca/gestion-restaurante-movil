@@ -1,34 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 import { PedidoEstado } from 'src/app/enums/enums';
+import { Pedido, PedidoDetalle } from '../interfaces/interfaces';
 
-// (opcional) alias para no romper imports antiguos que usaban EstadoPedido
-export type EstadoPedido = PedidoEstado;
 
-// Estados de ítems del detalle (pueden quedarse como string union)
-export type EstadoItem   = 'pendiente' | 'en_preparacion' | 'listo' | 'cancelado';
+// Fer: volé los enums e interfaces del service y los puse en sus respectivas carpetas 🔫
 
-export interface Pedido {
-  id: number;
-  mesa_id: number | null;
-  usuario_id: number | null;
-  estado: PedidoEstado;             // ← enum unificado
-  total_sin_descuento: number;
-  propina: number | null;
-  descuento: number | null;
-  total: number;
-  fecha_hora: string; // timestamptz
-}
 
-export interface PedidoDetalle {
-  id: number;
-  pedido_id: number;
-  producto_id: number;
-  cantidad: number;
-  precio_unitario: number;
-  subtotal: number;
-  estado: EstadoItem;
-}
+
+
 
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
@@ -397,6 +377,21 @@ export class PedidosService {
     if (error) throw error;
     return (data);
   }
+
+  /**
+   * Trae todos los productos de BBDD
+   */
+  async traerPedidos() {
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .order('fecha_hora', { ascending: false })
+
+    if (error) throw error;
+    return (data);
+  }
+
+
 
 
 }

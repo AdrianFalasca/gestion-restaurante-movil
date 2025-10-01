@@ -1,13 +1,14 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import {
-  IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
+  IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
   IonSegment, IonSegmentButton, IonSpinner
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe } from '@angular/common';
-import { PedidosService, Pedido } from 'src/app/servicios/pedidos.service';
+import { PedidosService} from 'src/app/servicios/pedidos.service';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 import { PedidoEstado } from 'src/app/enums/enums';
+import { Pedido } from 'src/app/interfaces/interfaces';
 
 type EstadoFiltro = PedidoEstado | 'todos';
 
@@ -18,7 +19,7 @@ type EstadoFiltro = PedidoEstado | 'todos';
   styleUrls: ['./pedidos.page.scss'],
   imports: [
     CommonModule, DatePipe,
-    IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
+    IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
     IonSegment, IonSegmentButton, IonSpinner,
     NavbarComponent

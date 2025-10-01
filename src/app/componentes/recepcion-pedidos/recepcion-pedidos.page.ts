@@ -8,8 +8,13 @@ import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-
 import { IonicModule } from "@ionic/angular";
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
-import { Rol } from 'src/app/enums/enums';
+import { EstadoItem, PedidoEstado, Rol } from 'src/app/enums/enums';
 import { SaosaCardComponent } from "src/app/comp-reutilizables/saosa-card/saosa-card.component";
+import { Pedido, PedidoDetalle, Producto } from 'src/app/interfaces/interfaces';
+import { PedidoDetalleService } from 'src/app/servicios/pedido-detalle.service';
+import { ProductoService } from 'src/app/servicios/producto-service';
+import { MesaRow, MesasService } from 'src/app/servicios/mesas-service';
+import { PushService } from 'src/app/servicios/push-service';
 
 
 @Component({
@@ -22,7 +27,26 @@ import { SaosaCardComponent } from "src/app/comp-reutilizables/saosa-card/saosa-
 export class RecepcionPedidosPage implements OnInit {
   auth = inject(AuthService);
   pedidosService = inject(PedidosService);
-  listaPendientes: any[] = [];
+  pedidoDetalleService = inject(PedidoDetalleService);
+  productoService = inject(ProductoService);
+  mesaService = inject(MesasService);
+  pushService = inject(PushService);
+
+  pedidosConfirmados: Pedido[] = [];
+  pedidoDetallesNoCancelados: PedidoDetalle[] = [];
+  productos: Producto[] = [];
+
+  pedidosFiltradosSector: Pedido[] = [];
+  pedidoDetallesFiltradosSector: PedidoDetalle[] = [];
+  productosFiltradosSector: Producto[] = [];
+
+
+  readonly detalleEstadoCancelado: EstadoItem = "cancelado";
+  readonly detalleEstadoPendiente: EstadoItem = "pendiente";
+  readonly detalleEstadoPreparacion: EstadoItem = "en_preparacion";
+  readonly detalleEstadoListo: EstadoItem = "listo";
+
+  mesas: MesaRow[] = [];
 
   // Modal: inicializacion
   tituloModal = '';
@@ -34,53 +58,143 @@ export class RecepcionPedidosPage implements OnInit {
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
-  tipoProductos = "";
+  filtroTipoProducto = "";
   mensajeError = "";
+  detalleAModificar: PedidoDetalle | null = null;
+  nuevoEstadoDetalle: EstadoItem | null = null;
+  anteriorEstadoDetalle: EstadoItem | null = null;
 
   constructor() { }
 
   ngOnInit() {
-    this.traerProductosPendientes();
     console.log("usuario: ", this.auth.usuarioActual);
     if (this.auth.usuarioActual!.rol == Rol.Cocinero) {
-      this.tipoProductos = "plato";
+      this.filtroTipoProducto = "plato";
       console.log("cocinero");
     } else if (this.auth.usuarioActual!.rol == Rol.Bartender) {
-      this.tipoProductos = "bebida";
+      this.filtroTipoProducto = "bebida";
     } else {
+      this.filtroTipoProducto = "";
       this.mensajeError = "Solo los cocineros o bartenders pueden recibir pedidos!";
       console.log(this.mensajeError);
     }
+    this.traerDatos();
   }
 
-  async traerProductosPendientes() {
-    const productos = await this.pedidosService.listarProductosPendientes();
-    this.listaPendientes = productos;
-    console.log("pruductos pendientes: ", productos);
-    return productos;
+  get getProductosFiltradosSector(): Producto[] {
+    return this.productos.filter(p => p.tipo == this.filtroTipoProducto) as Producto[];
   }
 
-  marcarTodosListos() {
-    console.log("listos!");
+  get getIdProductosFiltradosSegunSector(): number[] {
+    return this.getProductosFiltradosSector.map(p => p.id) as number[];
+  }
+
+  get getPedidosDetalleConProductosFiltradosSector(): PedidoDetalle[] {
+    return this.pedidoDetallesNoCancelados.filter(p => this.getIdProductosFiltradosSegunSector.includes(p.producto_id)) as PedidoDetalle[];
+  }
+
+  get getIdpedidosFiltradosSector(): number[] {
+    return this.getPedidosDetalleConProductosFiltradosSector.map(p => p.pedido_id) as number[];
+  }
+
+  get getPedidosFiltradosSector(): Pedido[] {
+    return this.pedidosConfirmados.filter(p => this.getIdpedidosFiltradosSector.includes(p.id)) as Pedido[];
+  }
+
+  marcarTodosListos(id_detalle_pedido: number) {
+    console.log("listo! ", id_detalle_pedido);
   }
 
   // ------------------- MODAL CONFIRMACION ----------------------
-  abrirModalConfirm(titulo: string, mensaje: string) {
+  abrirModalConfirm(titulo: string, mensaje: string, pedidoDetalleAlter: PedidoDetalle, nuevoEstadoDetalle: EstadoItem) {
     this.tituloModal = titulo;
     this.mensajeModal = mensaje;
     this.mostrarModalConfirm = true;
+    this.detalleAModificar = pedidoDetalleAlter;
+    this.anteriorEstadoDetalle = this.detalleAModificar.estado;
+    this.nuevoEstadoDetalle = nuevoEstadoDetalle;
   }
 
   cerrarModalConfirm(respuesta: boolean) {
     if (respuesta) {
-      this.mostrarToast('Pedido listo!', 'success')
-      console.log('Pedido listo!: ✅');
-      this.marcarTodosListos();
+      this.detalleAModificar!.estado = this.nuevoEstadoDetalle!;
+      this.pedidoDetalleService.modificarPedidoDetalle(this.detalleAModificar!).then(({ error }) => {
+        if (!error) {
+          this.mostrarToast('Pedido modificado!', 'success');
+          if (this.nuevoEstadoDetalle == "listo") {
+            this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
+              if (!error) {
+                if (data) {
+                  this.consultarTodosListos(this.detalleAModificar!);
+                }
+              }
+            });
+          }
+        } else {
+          this.detalleAModificar!.estado = this.anteriorEstadoDetalle!;
+          this.mostrarToast('error!', 'danger')
+        }
+      });
+      // this.marcarTodosListos(this.detalleAModificar);
     } else {
       // this.mostrarToast('modal cancelado', 'danger')
       console.log('Modal Confirmacion: ❌');
     }
     this.mostrarModalConfirm = false;
+  }
+
+  async traerDatos() {
+    this.pedidosConfirmados = ((await this.pedidosService.traerPedidos()) as Pedido[]).filter((p => p.estado == PedidoEstado.Confirmado));
+    this.pedidoDetallesNoCancelados = ((await this.pedidoDetalleService.traerPedidoDetalle()) as PedidoDetalle[]).filter((p => p.estado != "cancelado"));
+    this.productos = await this.productoService.traerProductos();
+    this.mesas = await this.mesaService.listarMesas();
+    console.log("mesas ", this.mesas);
+
+    this.productosFiltradosSector = this.getProductosFiltradosSector;
+    console.log("this.productosFiltradosSector ", this.productosFiltradosSector);
+
+    this.pedidoDetallesFiltradosSector = this.getPedidosDetalleConProductosFiltradosSector;
+    console.log("this.pedidoDetallesFiltradosSector ", this.pedidoDetallesFiltradosSector);
+
+    this.pedidosFiltradosSector = this.getPedidosFiltradosSector;
+    console.log("this.pedidosFiltradosSector ", this.pedidosFiltradosSector);
+  }
+
+  consultarTodosListos(detallePedido: PedidoDetalle) {
+    console.log("detallePedido ---: ", detallePedido);
+    this.pedidoDetalleService.consultarSiDetallesListosPedidoId(detallePedido.pedido_id).then(({ data, error }) => {
+      if (!error && data) {
+        if (data.length > 0) {
+          let detallesNoCancelados = (data.filter((p => p.estado != "cancelado"))) as PedidoDetalle[];
+          let todosDetallesListos = detallesNoCancelados.every( p => p.estado == "listo");
+          if(todosDetallesListos){
+            this.mostrarToast(`PUSH MOZO TODOS PEDIDOS LISTOS EN Pedido iD ${detallePedido.pedido_id}`, 'success');
+          } else {
+            this.mostrarToast(`No todos pedidos listos ${detallePedido.pedido_id}`, 'danger');
+
+          }
+        }
+      }
+    });
+  }
+
+    // ---------------------- PUSH para mozo : Pedido Listo ----------------------
+  enviarNotiMozo(pedidoListo: Pedido) {
+    this.pushService.enviarPushPorRol(['mozo'], 'Pedido listo!', `El pedido N° ${pedidoListo.id} esta listo!`)
+      .subscribe({
+        next: (res) => {
+          console.log('Push dueño:', res);
+          this.mostrarToast('Push enviada a MOZO', 'success');
+        },
+        error: (err) => {
+          console.error('Error push dueño:', err);
+          this.mostrarToast('Error push dueño', 'danger');
+        }
+      });
+  }
+
+  buscarMesa(mesaId: number) {
+    return this.mesas.find(m => m.id == mesaId) as MesaRow
   }
 
   // ---------------------- TOAST ----------------------

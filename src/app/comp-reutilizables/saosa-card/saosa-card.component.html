@@ -1,5 +1,5 @@
 <ion-card class="card-container">
-  
+
   @if(img){
   <ion-img class="foto" [src]="img"></ion-img>
   }
@@ -11,16 +11,16 @@
     }
   </ion-card-header>
 
-  @if(content || buttonText){
-    <ion-card-content>
-      @if(content){}
-      <p style="white-space: pre-line">{{ content }}</p>
-      @if(buttonText){
-        <ion-button expand="block" (click)="onButtonClick()">
-          {{ buttonText }}
-        </ion-button>
-      }
-    </ion-card-content>
+
+  @if(content){
+  <ion-card-content>
+    <p style="white-space: pre-line">{{ content }}</p>
+  </ion-card-content>
   }
-  
+  @if(buttonText){
+  <ion-button expand="block" (click)="onButtonClick()">
+    {{ buttonText }}
+  </ion-button>
+  }
+
 </ion-card>

@@ -9,16 +9,8 @@ export enum Rol {
     ClienteAnonimo = "cliente_anonimo",
 }
 
-export enum DiaSemana {
-    Domingo = "domingo",
-    Lunes = "lunes",
-    Martes = "martes",
-    Miercoles = "miercoles",
-    Jueves = "jueves",
-    Viernes = "viernes",
-    Sabado = "sabado"
-}
-
+// (opcional) alias para no romper imports antiguos que usaban EstadoPedido
+export type EstadoPedido = PedidoEstado;
 
 export enum PedidoEstado {
   Pendiente = "pendiente",            // se crea así por default en DB
@@ -31,6 +23,8 @@ export enum PedidoEstado {
   Finalizado = "finalizado"           // cuenta pagada y mesa liberada
 }
 
+// Estados de ítems del detalle (pueden quedarse como string union)
+export type EstadoItem   = 'pendiente' | 'en_preparacion' | 'listo' | 'cancelado';
 
 /** (Opcional) Lista de roles utiles para selects / checks rápidos */
 export const ROLES_ALL: Rol[] = [
@@ -43,3 +37,5 @@ export const ROLES_ALL: Rol[] = [
   Rol.ClienteRegistrado,
   Rol.ClienteAnonimo,
 ];
+
+
