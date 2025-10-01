@@ -40,3 +40,13 @@
 ion-input{
   font-size: x-large;
 }
+
+
+ion-button[fill="outline"] {
+  --border-color: var(--ion-color-saosa);   /* color del borde */
+  color: var(--ion-color-saosa);          /* color del texto/ícono */
+  --border-width: 2px;       /* grosor del borde */
+  --border-radius: 12px;     /* esquinas redondeadas */
+  --padding-start: 16px;     /* padding izq */
+  --padding-end: 16px;       /* padding der */
+}
