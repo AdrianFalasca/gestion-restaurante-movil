@@ -1,74 +1,128 @@
 :host {
-  --saosa-brown: #8b5e34;
-  --saosa-text-on-dark: #f5f5f5;
+  --saosa-card-bg: #1f1f1f;
+  --saosa-card-border: #2b2b2b;
+  --saosa-text-strong: #fafafa;
+  --saosa-text-muted: #c8c8c8;
 }
 
-/* Header sticky debajo del navbar */
-.sticky-header {
-  position: sticky;
-  top: 0;               /* queda inmediatamente debajo del ion-header del navbar */
-  z-index: 100;         /* debajo del ion-header del navbar, encima del content */
-  background: var(--ion-background-color);
-  /* mejora visual para separar */
-  box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+/* separaciones de la lista */
+ion-list { 
+  padding: 8px 12px 24px; 
 }
 
-/* Fondo claro para los filtros */
-.toolbar-filtros {
-  --background: var(--ion-color-light);
+/* Tarjeta del pedido */
+.pedido-card {
+  --background: var(--saosa-card-bg);
+  --border-color: var(--saosa-card-border);
+  --inner-padding-start: 12px;
+  --inner-padding-end: 12px;
+  --inner-padding-top: 10px;
+  --inner-padding-bottom: 10px;
+
+  margin: 10px 0;
+  border: 1px solid var(--saosa-card-border);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+
+  .item-native, .item-inner { 
+    border-radius: 14px; 
+    overflow: hidden; 
+  }
 }
 
-/* Segment que no se corta */
-.toolbar-filtros ion-segment {
-  overflow-x: auto;
-  white-space: nowrap;
-}
-.toolbar-filtros ion-segment::-webkit-scrollbar { display: none; }
-.toolbar-filtros ion-segment-button {
-  flex: 0 0 auto;
+.pedido-body { 
+  display: grid; 
+  gap: 10px; /* deja espacio entre datos y botones */
 }
 
-/* Estados de carga / error */
-.estado-carga, .estado-error {
-  display: grid;
-  place-items: center;
-  gap: 8px;
-  padding: 16px;
-  color: var(--ion-color-medium);
-}
-
-/* Ítem de pedido */
+/* Línea 1: datos */
 .fila {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
   align-items: center;
-}
-.tit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-}
-.estado {
-  text-transform: none;
-}
-.sub {
-  color: var(--ion-color-medium);
-  margin-top: 2px;
-}
-.der {
-  text-align: right;
-  .total { font-weight: 700; font-size: 15px; }
-  .fecha { color: var(--ion-color-medium); font-size: 12px; }
+  color: var(--saosa-text-muted);
 }
 
-/* Paginación */
-.paginacion {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.tit {
+  display: flex; 
+  align-items: center; 
+  gap: 10px; 
+  margin-bottom: 2px;
+}
+.numero { 
+  color: var(--saosa-text-strong); 
+  font-size: 16px; 
+  font-weight: 800; 
+}
+.estado { 
+  text-transform: none; 
+  font-weight: 700; 
+  padding: 3px 8px; 
+  border-radius: 999px; 
+  font-size: 11px; 
+}
+
+.meta-line { 
+  display: flex; 
+  flex-wrap: wrap; 
+  gap: 8px; 
+  font-size: 12.5px; 
+}
+.meta-line strong { 
+  color: var(--saosa-text-strong); 
+  font-weight: 600; 
+}
+.dot { 
+  opacity: .5; 
+}
+
+.der {
+  text-align: right; 
+  min-width: 120px;
+  .total { 
+    color: var(--saosa-text-strong); 
+    font-size: 17px; 
+    font-weight: 800; 
+    line-height: 1.1; 
+  }
+  .fecha { 
+    margin-top: 4px; 
+    font-size: 12px; 
+    opacity: .8; 
+  }
+}
+
+/* Contenedor de acciones debajo */
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* dos columnas iguales */
   gap: 12px;
-  padding: 10px 16px 24px;
-  .pagina { color: var(--ion-color-medium); }
+  margin-top: 10px;
+}
+
+/* Botones estilo texto, pero grandes */
+.acciones ion-button {
+  --background: transparent;
+  --box-shadow: none;
+  --padding-start: 0;
+  --padding-end: 0;
+
+  font-weight: 800;
+  font-size: 16px;
+  height: 48px;              /* más altos */
+  border-radius: 8px;        /* opcional: bordes suaves */
+}
+
+
+
+/* En pantallas muy angostas, apilamos botones */
+@media (max-width: 360px) {
+  .acciones { grid-template-columns: 1fr; }
+}
+
+/* Filtros (toolbar arriba) */
+.toolbar-filtros {
+  --background: rgba(255,255,255,.04);
+  border-bottom: 1px solid rgba(255,255,255,.06);
 }

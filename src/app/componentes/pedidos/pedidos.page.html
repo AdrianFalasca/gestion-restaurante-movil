@@ -43,37 +43,46 @@
   </div>
 
   <ion-list *ngIf="!cargando() && !errorMsg()">
-    <ion-item *ngFor="let p of pedidos()">
-      <ion-label>
+    <ion-item *ngFor="let p of pedidos()" lines="none" class="pedido-card">
+      <ion-label class="pedido-body">
+        <!-- Línea 1: info del pedido -->
         <div class="fila">
           <div class="izq">
             <div class="tit">
-              <strong>#{{ p.id }}</strong>
-              <ion-badge [color]="badgeColor(p.estado)" class="estado">{{ p.estado }}</ion-badge>
+              <strong class="numero">#{{ p.id }}</strong>
+              <ion-badge [color]="badgeColor(p.estado)" class="estado">
+                {{ p.estado | titlecase }}
+              </ion-badge>
             </div>
-            <div class="sub">
-              Mesa: <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
-              <ng-template #sinMesa>—</ng-template>
-              &nbsp;•&nbsp;
-              Cliente: <span>{{ p.usuario_nombre || '—' }}</span>
+            <div class="meta-line">
+              <span>Mesa:
+                <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
+                <ng-template #sinMesa>—</ng-template>
+              </span>
+              <span class="dot">•</span>
+              <span>Cliente: <strong>{{ p.usuario_nombre || '—' }}</strong></span>
             </div>
           </div>
+
           <div class="der">
             <div class="total">${{ p.total | number:'1.0-2' }}</div>
             <div class="fecha">{{ p.fecha_hora | date:'short' }}</div>
           </div>
         </div>
-      </ion-label>
 
-      <!-- Botones de acción -->
-      <ion-buttons slot="end">
-        <ion-button color="danger" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
-          Rechazar
-        </ion-button>
-        <ion-button color="success" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
-          Confirmar
-        </ion-button>
-      </ion-buttons>
+        <!-- Línea 2: acciones (debajo) -->
+        <div class="acciones">
+          <ion-button fill="clear" color="danger" expand="block"
+                      (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
+            RECHAZAR
+          </ion-button>
+          <ion-button fill="clear" color="success" expand="block"
+                      (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
+            CONFIRMAR
+          </ion-button>
+        </div>
+
+      </ion-label>
     </ion-item>
   </ion-list>
 
@@ -85,4 +94,14 @@
     </span>
     <ion-button (click)="siguiente()" [disabled]="(from() + pageSize) >= (total() ?? 0)">Siguiente</ion-button>
   </div>
+
+  <!-- ⬇️ NUEVO: contenedor del toast -->
+  <ng-container *ngIf="toast() as t">
+    <app-toast
+      [mensaje]="t.mensaje"
+      [tipo]="t.tipo"
+      [duracion]="t.duracion">
+    </app-toast>
+  </ng-container>
+
 </ion-content>
