@@ -333,4 +333,19 @@ export class PedidosService {
     return Array.from(map.values());
   }
 
+// ---------- PEDIDOS ----------
+  /** Trar todos los pedidos pendientes */
+  async listarProductosPendientes() {
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('id_pedido: id, fecha_hora, ...mesas(numero_de_mesa), pedido_detalle(id_detalle_pedido: id, cantidad, estado , ...productos(*, producto_foto(url, orden)))')
+      .order('fecha_hora', { ascending: false })
+
+    if (error) throw error;
+    return (data);
+  }
+
+
 }
+
+

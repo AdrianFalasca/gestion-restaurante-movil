@@ -2,6 +2,75 @@
 
 <ion-content class="bg-saosa">
 
-  <ion-button (click)="traerProductos()"> traer productos</ion-button>
+  <!-- -------------HERO -------------- -->
+  <app-saosa-hero title="Recepción de pedidos." img=""></app-saosa-hero>
+
+  @if(mensajeError){
+  <h1 class="container-saosa" style="color: red;">{{mensajeError}}</h1>
+  }
+
+  @if(listaPendientes){
+  @for(pedido of listaPendientes; track pedido.id){
+  <div>
+    <h1 style="white-space: pre-line"> 👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}}
+      {{'\n'}} ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</h1>
+
+    @for(producto of pedido.pedido_detalle; track producto.id){
+    @if(producto.tipo == tipoProductos){
+    <app-saosa-card img="{{producto.producto_foto[0].url}}" title="{{producto.nombre}}" class="container-saosa"
+      subtitle="Cantidad: {{producto.cantidad}}" content=" {{'\n'}} " buttonText="✔️ Marcar como listo" 
+      (click)="abrirModalConfirm('Confirmacion', `¿ Ya preparó ${producto.cantidad} ${producto.nombre} ?`)">
+    </app-saosa-card>
+    }
+    }
+  </div>
+  }
+
+  <!-- @for(pedido of listaPendientes; track pedido.id){
+  <div class="container-saosa">
+    <ion-card-title style="white-space: pre-line">👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}} {{'\n'}} ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</ion-card-title>
+        @for(producto of pedido.pedido_detalle; track producto.id){
+          @if(producto.tipo == tipoProductos){
+            <ion-label class="ion-text-center">
+              <h1>{{ producto.nombre }}</h1>
+              <h2>Cantidad: {{producto.cantidad}}</h2>
+            </ion-label>
+          }
+        }
+      <ion-button expand="block" (click)="abrirModalConfirm('Confirmacion', '¿Ya terminó el pedido?.')">
+        ✅ Marcar todos como listos
+      </ion-button>
+  </div>
+  } -->
+
+  <!-- Muestra modal confirmacion -->
+  @if (mostrarModalConfirm) {
+  <app-confirmacion-modal titulo={{tituloModal}} mensaje={{mensajeModal}} botonAceptar="Aceptar"
+    botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+  }
+
+  <!-- Muestra toasts -->
+  @for (t of toasts; track t.id) {
+  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
+
+  <!-- <h1> 👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}}</h1> -->
+  <!-- <h1> cantidad: {{producto.cantidad}} nombre: {{producto.nombre}} precio {{producto.precio}} tipo {{producto.tipo}}</h1> -->
+  <!-- @for(pedido of listaPendientes; track pedido.id){
+  <div class="container-saosa">
+  @for(producto of pedido.pedido_detalle; track producto.id){
+    <app-saosa-card 
+    img="{{producto.producto_foto[0].url}}"
+    title="👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}}" 
+    subtitle="{{pedido.fecha_hora | date:'hh:mm:ss'}}"
+    content=" {{producto.nombre}} Cantidad: {{producto.cantidad}} {{'\n'}} " 
+    buttonText="✔️ Marcar como listo">
+    </app-saosa-card>
+  }
+</div>
+  } -->
+  }
+
+
 
 </ion-content>

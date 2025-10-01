@@ -14,7 +14,7 @@
   @if(content || buttonText){
     <ion-card-content>
       @if(content){}
-      <p>{{ content }}</p>
+      <p style="white-space: pre-line">{{ content }}</p>
       @if(buttonText){
         <ion-button expand="block" (click)="onButtonClick()">
           {{ buttonText }}
