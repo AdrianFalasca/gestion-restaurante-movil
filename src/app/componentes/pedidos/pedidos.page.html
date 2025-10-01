@@ -1,0 +1,88 @@
+<!-- Header viene desde el NavbarComponent -->
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+
+  <!-- Bloque sticky con título + filtros -->
+  <div class="sticky-header">
+    <ion-toolbar>
+      <ion-title>Pedidos — {{ tituloEstado() }}</ion-title>
+      <ion-buttons slot="end">
+        <ion-button (click)="cargar()" [disabled]="cargando()">
+          <ion-icon name="refresh"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+
+    <ion-toolbar class="toolbar-filtros">
+      <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
+        <ion-segment-button value="todos">Todos</ion-segment-button>
+        <ion-segment-button value="pendiente">Pendiente</ion-segment-button>
+        <ion-segment-button value="solicitado">Solicitado</ion-segment-button>
+        <ion-segment-button value="rechazado">Rechazado</ion-segment-button>
+        <ion-segment-button value="confirmado">Confirmado</ion-segment-button>
+        <ion-segment-button value="en_preparacion">En prep.</ion-segment-button>
+        <ion-segment-button value="listo">Listo</ion-segment-button>
+        <ion-segment-button value="entregado">Entregado</ion-segment-button>
+        <ion-segment-button value="finalizado">Finalizado</ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+  </div>
+
+  <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="estado-carga" *ngIf="cargando()">
+    <ion-spinner></ion-spinner>
+    <span>Cargando pedidos...</span>
+  </div>
+
+  <div class="estado-error" *ngIf="!cargando() && errorMsg()">
+    {{ errorMsg() }}
+  </div>
+
+  <ion-list *ngIf="!cargando() && !errorMsg()">
+    <ion-item *ngFor="let p of pedidos()">
+      <ion-label>
+        <div class="fila">
+          <div class="izq">
+            <div class="tit">
+              <strong>#{{ p.id }}</strong>
+              <ion-badge [color]="badgeColor(p.estado)" class="estado">{{ p.estado }}</ion-badge>
+            </div>
+            <div class="sub">
+              Mesa: <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
+              <ng-template #sinMesa>—</ng-template>
+              &nbsp;•&nbsp;
+              Cliente: <span>{{ p.usuario_nombre || '—' }}</span>
+            </div>
+          </div>
+          <div class="der">
+            <div class="total">${{ p.total | number:'1.0-2' }}</div>
+            <div class="fecha">{{ p.fecha_hora | date:'short' }}</div>
+          </div>
+        </div>
+      </ion-label>
+
+      <!-- Botones de acción -->
+      <ion-buttons slot="end">
+        <ion-button color="danger" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
+          Rechazar
+        </ion-button>
+        <ion-button color="success" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
+          Confirmar
+        </ion-button>
+      </ion-buttons>
+    </ion-item>
+  </ion-list>
+
+  <div class="paginacion" *ngIf="(total() ?? 0) > pageSize">
+    <ion-button fill="outline" (click)="anterior()" [disabled]="from() === 0">Anterior</ion-button>
+    <span class="pagina">
+      Página {{ paginaActual | number:'1.0-0' }}
+      de {{ totalPaginas | number:'1.0-0' }}
+    </span>
+    <ion-button (click)="siguiente()" [disabled]="(from() + pageSize) >= (total() ?? 0)">Siguiente</ion-button>
+  </div>
+</ion-content>

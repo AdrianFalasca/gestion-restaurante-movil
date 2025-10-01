@@ -1,0 +1,74 @@
+:host {
+  --saosa-brown: #8b5e34;
+  --saosa-text-on-dark: #f5f5f5;
+}
+
+/* Header sticky debajo del navbar */
+.sticky-header {
+  position: sticky;
+  top: 0;               /* queda inmediatamente debajo del ion-header del navbar */
+  z-index: 100;         /* debajo del ion-header del navbar, encima del content */
+  background: var(--ion-background-color);
+  /* mejora visual para separar */
+  box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+}
+
+/* Fondo claro para los filtros */
+.toolbar-filtros {
+  --background: var(--ion-color-light);
+}
+
+/* Segment que no se corta */
+.toolbar-filtros ion-segment {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.toolbar-filtros ion-segment::-webkit-scrollbar { display: none; }
+.toolbar-filtros ion-segment-button {
+  flex: 0 0 auto;
+}
+
+/* Estados de carga / error */
+.estado-carga, .estado-error {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--ion-color-medium);
+}
+
+/* Ítem de pedido */
+.fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.tit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.estado {
+  text-transform: none;
+}
+.sub {
+  color: var(--ion-color-medium);
+  margin-top: 2px;
+}
+.der {
+  text-align: right;
+  .total { font-weight: 700; font-size: 15px; }
+  .fecha { color: var(--ion-color-medium); font-size: 12px; }
+}
+
+/* Paginación */
+.paginacion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 24px;
+  .pagina { color: var(--ion-color-medium); }
+}

@@ -90,19 +90,20 @@ export const routes: Routes = [
   },
 
 
-  {
-    path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage)
+{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
 
+    },
+    {
+      path: 'juegos/sala-de-juegos',
+      loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then(m => m.SalaDeJuegosPage)
   },
   {
-    path: 'juegos/sala-de-juegos',
-    loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then(m => m.SalaDeJuegosPage)
-  },
+    path: 'pedidos',
+    loadComponent: () => import('./componentes/pedidos/pedidos.page').then( m => m.PedidosPage)
+    },
   {
     path: 'recepcion-pedidos',
     loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
   }
-
-
 
 ];

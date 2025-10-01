@@ -78,58 +78,72 @@
     </ng-template>
   </div>
 
-  <!-- MODAL: Carrito -->
+  <!-- MODAL Carrito -->
   <ion-modal
     [isOpen]="carritoAbierto()"
     (didDismiss)="cerrarCarrito()"
     cssClass="cart-modal"
     [backdropDismiss]="true">
+
     <ng-template>
       <ion-header>
-        <ion-toolbar>
-          <ion-title>Carrito</ion-title>
+        <ion-toolbar class="cart-toolbar">
+          <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
           <ion-buttons slot="end">
-            <ion-button (click)="cerrarCarrito()">Cerrar</ion-button>
+            <ion-button class="btn-close" strong="true" (click)="cerrarCarrito()">Cerrar</ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
 
       <div class="modal-body">
-        <app-saosa-hero
-          title="Tu pedido"
-          [subtitle]="'Mesa ' + (numero() ?? '')"
-          img="assets/imgs/logo_transparente.png">
-        </app-saosa-hero>
+        <div class="content-center">
+          <app-saosa-hero
+            title="Tu pedido"
+            [subtitle]="'Mesa ' + (numero() ?? '')"
+            img="assets/imgs/logo_transparente.png">
+          </app-saosa-hero>
 
-        <ion-list *ngIf="resumenPedido().length; else vacio">
-          <ion-item *ngFor="let it of resumenPedido()">
-            <ion-label>
-              <h3>{{ it.nombre }}</h3>
-              <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p>
-            </ion-label>
-            <div slot="end">${{ it.total }}</div>
+          <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
+            <ion-item *ngFor="let it of resumenPedido()">
+              <ion-label>
+                <h3>{{ it.nombre }}</h3>
+                <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p>
+              </ion-label>
+              <!-- Sin controles, solo el monto -->
+              <div slot="end" class="monto">${{ it.total }}</div>
+            </ion-item>
+
+            <!-- TOTAL sticky abajo -->
+          </ion-list>
+          
+          <ion-item class="total-item">
+            <ion-label><strong>Total</strong></ion-label>
+            <div slot="end" class="total-monto">${{ totalPedido() }}</div>
           </ion-item>
-        </ion-list>
-
-        <ng-template #vacio>
-          <p class="empty">No tenés ítems en el pedido.</p>
-        </ng-template>
-
-        <div class="total-box" *ngIf="resumenPedido().length">
-          <strong>Total:</strong> ${{ totalPedido() }}
+          <ng-template #vacio>
+            <p class="empty">No tenés ítems en el pedido.</p>
+          </ng-template>
         </div>
 
+        <!-- Acciones pegadas abajo -->
         <div class="modal-actions" *ngIf="resumenPedido().length">
-          <ion-button expand="block" (click)="cerrarCarrito()">Seguir pidiendo</ion-button>
+          <ion-button
+            expand="block" size="large" class="confirm-btn"
+            [disabled]="isProcesando()"
+            (click)="confirmarPedido()">
+            Confirmar pedido
+          </ion-button>
+          <ion-button expand="block" [disabled]="isProcesando()" (click)="cerrarCarrito()">
+            Seguir pidiendo
+          </ion-button>
         </div>
       </div>
     </ng-template>
   </ion-modal>
 
-
-  <!-- Overlay de acción (Agregar / Quitar) -->
+  <!-- Overlay de acción: solo visible si el modal NO está abierto -->
   <saosa-spinner
-    [show]="isProcesando()"
+    [show]="isProcesando() && !carritoAbierto()"
     [text]="spinnerText()"
     backdrop="dark"
     [size]="96"
