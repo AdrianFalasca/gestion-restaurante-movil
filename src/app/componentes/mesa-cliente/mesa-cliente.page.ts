@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
-  IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon
+  IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons
 } from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
@@ -28,7 +28,7 @@ import { PedidoEstado } from 'src/app/enums/enums';
     CommonModule,
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
-    IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonIcon,
+    IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons,
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent
