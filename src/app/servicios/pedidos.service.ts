@@ -391,9 +391,16 @@ export class PedidosService {
     return (data);
   }
 
-
-
-
+  async modificarPedido(pedido: Pedido) {
+    const { data, error } = await this.sb.supabase
+      .from("pedidos").update(pedido).eq("id", pedido.id);
+    if (error) {
+      console.log(error)
+    } else {
+      console.log("se intenta actualizar pedidoDetalle: ", pedido);
+    }
+    return { data, error };
+  }
 }
 
 
