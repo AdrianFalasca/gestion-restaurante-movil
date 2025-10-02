@@ -191,11 +191,11 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.totalPedido.set(total);
   }
 
-  irAlChat() {
+  /*irAlChat() {
     const n = this.numero();
     if (!n) return;
     this.router.navigate(['/chat/mesa', n]);
-  }
+  }*/
 
 async confirmarPedido() {
   if (this.isProcesando()) return;

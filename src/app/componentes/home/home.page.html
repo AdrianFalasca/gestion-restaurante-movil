@@ -77,6 +77,10 @@
       <p class="estado-fila">
         ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
       </p>
+       <!-- NUEVO botón de consulta al mozo -->
+    <ion-button expand="block" color="primary" (click)="irAlChatMesa()">
+      💬 Consulta al mozo
+    </ion-button>
       <ion-button expand="block" (click)="verMiMesaEscaneando()">Ver mi mesa</ion-button>
       <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
         Ver Encuestas

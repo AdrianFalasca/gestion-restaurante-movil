@@ -247,5 +247,19 @@ async verMiMesaEscaneando() {
   }
 }
 
+irAlChatMesa() {
+    // Intentamos tomar el número de mesa asignada
+    const mesa = this.mesaAsignada?.(); // asumiendo que mesaAsignada() es un signal que devuelve { numero_de_mesa: number }
+    const numero = mesa?.numero_de_mesa;
+
+    if (!numero) {
+      // Si querés, podés mostrar tu toast reutilizable si lo tenés en este componente
+      // this.mostrarToast('Necesitás tener una mesa asignada para chatear', 'info');
+      return;
+    }
+
+    this.router.navigate(['/chat/mesa', numero]);
+  }
+
 
 }
