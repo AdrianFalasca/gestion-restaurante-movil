@@ -3,156 +3,149 @@
 <ion-content [fullscreen]="true" class="ion-padding bg-saosa">
   <ion-icon src="assets/icons/person-outline.svg"></ion-icon>
 
-
-
   <div id="container">
-
     <!-- ------------------- TEST ------------------- -->
     <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
     </ion-button>
     <!-- ------------------- TEST ------------------- -->
 
-    @if(auth.usuarioActual){
-    <div>
-      <img [src]="auth.usuarioActual.foto_url" alt="Foto de perfil" class="logo-perfil" />
-    </div>
-    <div slot="end">
-      <p>({{auth.usuarioActual.rol}})</p>
-    </div>
-    <strong>
-      Bienvenido {{auth.usuarioActual.nombre}} {{auth.usuarioActual.apellido}} a saosaApp!.
-    </strong>
+    @if (auth.usuarioActual) {
+      <div>
+        <img [src]="auth.usuarioActual.foto_url" alt="Foto de perfil" class="logo-perfil" />
+      </div>
+      <div slot="end">
+        <p>({{ auth.usuarioActual.rol }})</p>
+      </div>
+      <strong>
+        Bienvenido {{ auth.usuarioActual.nombre }} {{ auth.usuarioActual.apellido }} a saosaApp!.
+      </strong>
 
-    <!-- Estado 1: aún no se escaneó nada -->
+      <!-- Estado 1: aún no se escaneó nada -->
+      @if (!scanned() && !enFila() && !mesaAsignada()) {
+        <div class="ion-margin-top">
+          <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
+            <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+            {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
+            @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
 
-    <!-- SACAR la condicion  !enFila() porque quiza tiene mesa asognada si salio de la app y volvio a entrar.-->
-    <!-- SACAR la condicion  !enFila() porque quiza tiene mesa asognada si salio de la app y volvio a entrar.-->
-    <!-- @if (!scanned() && !mesaAsignada()) { -->
-
-    @if (!scanned() && !enFila() && !mesaAsignada()) {
-    <div class="ion-margin-top">
-      <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
-        <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-        {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
-        @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-      </ion-button>
-
-      <!-- 👇 Botón extra solo para clientes -->
-      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-      <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
-        Completar Encuesta (test)
-      </ion-button>
-      }
-    </div>
-    }
-
-    <!-- Estado 2: QR válido leído, todavía NO en fila -->
-    @if (scanned() && !enFila() && !mesaAsignada()) {
-    <div class="ion-margin-top">
-      <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
-        {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
-        @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-      </ion-button>
-
-      <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-    </div>
-    }
-
-    <!-- Estado 3: ya en fila (aún sin mesa) -->
-    @if (enFila() && !mesaAsignada()) {
-    <div class="ion-margin-top">
-      <p class="estado-fila">Estamos asignando tu mesa...</p>
-      <ion-button expand="block" fill="outline" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-    </div>
-    }
-
-    <!-- Estado 4: ya tenés mesa asignada -->
-    @if (mesaAsignada()) {
-    <div class="ion-margin-top">
-      <p class="estado-fila">
-        ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
-      </p>
-       <!-- NUEVO botón de consulta al mozo -->
-    <ion-button expand="block" color="primary" (click)="irAlChatMesa()">
-      💬 Consulta al mozo
-    </ion-button>
-      <ion-button expand="block" (click)="verMiMesaEscaneando()">Ver mi mesa</ion-button>
-      <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
-        Ver Encuestas
-      </ion-button>
-    </div>
-    }
-
-    <div>
-      @if(auth.usuarioActual!.rol == "duenio" || auth.usuarioActual!.rol == "supervisor"){
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
-        ➕ Agregar usuario
-      </ion-button>
-
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
-        <ion-icon name="restaurant-outline" slot="start"></ion-icon>
-        🪑 Cargar Nueva Mesa
-      </ion-button>
-
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
-        <ion-icon name="person-outline"></ion-icon>
-        Aprobar Clientes
-      </ion-button>
+          <!-- Solo para clientes -->
+          @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+            <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
+              Completar Encuesta (test)
+            </ion-button>
+          }
+        </div>
       }
 
-      @else if (auth.usuarioActual!.rol == "cocinero") {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">
-        🍳 Pedidos
-      </ion-button>
-      <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">
-        🍽️ Agregar plato
-      </ion-button>
+      <!-- Estado 2: QR válido leído, todavía NO en fila -->
+      @if (scanned() && !enFila() && !mesaAsignada()) {
+        <div class="ion-margin-top">
+          <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
+            {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
+            @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
+
+          <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+        </div>
       }
 
-      @else if (auth.usuarioActual!.rol == 'mozo') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/consultas']">
-        💬 Consultas por mesa
-      </ion-button>
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">
-        🍲 Ver Pedidos
-      </ion-button>
+      <!-- Estado 3: ya en fila (aún sin mesa) -->
+      @if (enFila() && !mesaAsignada()) {
+        <div class="ion-margin-top">
+          <p class="estado-fila">Estamos asignando tu mesa...</p>
+          <ion-button expand="block" fill="outline" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+        </div>
       }
 
-      @else if (auth.usuarioActual!.rol == 'bartender') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">
-        🍵 Pedidos
-      </ion-button>
-      <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">
-        🍹Agregar bebida
-      </ion-button>
+      <!-- Estado 4: ya tenés mesa asignada -->
+      @if (mesaAsignada()) {
+        <div class="ion-margin-top">
+          <p class="estado-fila">
+            ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
+          </p>
+
+          <!-- Chat con mozo -->
+          <ion-button expand="block" color="primary" (click)="irAlChatMesa()">
+            💬 Consulta al mozo
+          </ion-button>
+
+          <!-- Ahora va a verMiMesa(), que usa cache/signal -->
+          <ion-button expand="block" (click)="verMiMesa()">
+            Ver mi mesa
+          </ion-button>
+
+          <ion-button class="ion-margin-top" expand="block" fill="outline" (click)="verEncuestas()">
+            Ver Encuestas
+          </ion-button>
+        </div>
       }
 
+      <!-- Acciones por rol -->
+      <div>
+        @if (auth.usuarioActual!.rol == 'duenio' || auth.usuarioActual!.rol == 'supervisor') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
+            ➕ Agregar usuario
+          </ion-button>
 
-      @else if (auth.usuarioActual!.rol == 'maitre') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
-        <ion-icon name="person-outline"></ion-icon>
-        Agregar usuario
-      </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
+            <ion-icon name="restaurant-outline" slot="start"></ion-icon>
+            🪑 Cargar Nueva Mesa
+          </ion-button>
 
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
+            <ion-icon name="person-outline"></ion-icon>
+            Aprobar Clientes
+          </ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'cocinero') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">
+            🍳 Pedidos
+          </ion-button>
+          <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">
+            🍽️ Agregar plato
+          </ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'mozo') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/consultas']">
+            💬 Consultas por mesa
+          </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">
+            🍲 Ver Pedidos
+          </ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'bartender') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">
+            🍵 Pedidos
+          </ion-button>
+          <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">
+            🍹Agregar bebida
+          </ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'maitre') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
+            <ion-icon name="person-outline"></ion-icon>
+            Agregar usuario
+          </ion-button>
 
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/maitre/asignar']">
-        <ion-icon name="restaurant-outline" slot="start"></ion-icon>
-        Asignar mesa a cliente
-      </ion-button>
-      }
-    </div>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/maitre/asignar']">
+            <ion-icon name="restaurant-outline" slot="start"></ion-icon>
+            Asignar mesa a cliente
+          </ion-button>
+        }
+      </div>
 
     } @else {
-    <!-- Logo -->
-    <div class="logo-container">
-      <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" />
-    </div>
-    <strong>Bienvenido a saosaApp.</strong>
+      <!-- Logo para no logueado -->
+      <div class="logo-container">
+        <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" />
+      </div>
+      <strong>Bienvenido a saosaApp.</strong>
     }
   </div>
 </ion-content>
