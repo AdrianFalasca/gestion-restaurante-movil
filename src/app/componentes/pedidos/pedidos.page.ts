@@ -6,11 +6,11 @@ import {
   IonSegment, IonSegmentButton, IonSpinner
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe } from '@angular/common';
-import { PedidosService} from 'src/app/servicios/pedidos.service';
+import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { PushService } from 'src/app/servicios/push-service';
-import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component'; // ⬅️ NUEVO
+import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
 import { Pedido } from 'src/app/interfaces/interfaces';
 
 type EstadoFiltro = PedidoEstado | 'todos';
@@ -26,14 +26,14 @@ type EstadoFiltro = PedidoEstado | 'todos';
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
     IonSegment, IonSegmentButton, IonSpinner,
     NavbarComponent,
-    ToastComponent // ⬅️ NUEVO
+    ToastComponent
   ]
 })
 export class PedidosPage implements OnInit {
   private pedidosSrv = inject(PedidosService);
   private push = inject(PushService);
 
-  // 👇 Exponer el enum al template
+  // Exponer enum al template
   PedidoEstado = PedidoEstado;
 
   cargando = signal<boolean>(false);
@@ -46,16 +46,16 @@ export class PedidosPage implements OnInit {
   from = signal(0);
   total = signal<number | null>(null);
 
-  // ⬇️ NUEVO: estado del toast
+  // Estado del toast
   toast = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number } | null>(null);
 
-  // ⬇️ NUEVO: helper para mostrar el toast
+  // Helper toast
   private showToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info', duracion = 2500) {
     this.toast.set({ mensaje, tipo, duracion });
-    // limpiamos el contenedor un toque después de que el toast se auto-oculte
     setTimeout(() => this.toast.set(null), duracion + 200);
   }
 
+  // Título por filtro
   tituloEstado = computed(() => {
     const e = this.estado();
     switch (e) {
@@ -76,6 +76,18 @@ export class PedidosPage implements OnInit {
   }
   get totalPaginas(): number {
     return Math.max(1, Math.ceil((this.total() ?? 0) / this.pageSize));
+  }
+
+  // === Reglas de habilitación / visibilidad ===
+  canRechazar(est: PedidoEstado) {
+    return est === PedidoEstado.Solicitado;
+  }
+  canConfirmar(est: PedidoEstado) {
+    return est === PedidoEstado.Solicitado;
+  }
+  // Se muestra el botón "Entregar" cuando está Listo
+  mostrarEntregar(est: PedidoEstado) {
+    return est === PedidoEstado.Listo;
   }
 
   ngOnInit(): void {
@@ -104,7 +116,7 @@ export class PedidosPage implements OnInit {
     }
   }
 
-  // === FILTRO (segment) ===
+  // FILTRO
   async cambiarEstadoFiltro(ev: CustomEvent) {
     const nuevo = (ev.detail?.value as EstadoFiltro) ?? 'todos';
     this.estado.set(nuevo);
@@ -112,67 +124,62 @@ export class PedidosPage implements OnInit {
     await this.cargar();
   }
 
-  // === ACCIÓN (botones por pedido) ===
+  // Acción genérica: cambiar estado
   async cambiarEstadoPedido(pedidoId: number, nuevoEstado: PedidoEstado) {
-    // obtené el pedido en memoria para saber a quién avisar
     const pedido = this.pedidos().find(p => p.id === pedidoId);
     const usuarioId = pedido?.usuario_id ?? null;
-    const usuarioNombre = pedido?.usuario_nombre || 'el usuario';
 
     try {
       await this.pedidosSrv.cambiarEstadoPedido(pedidoId, nuevoEstado);
 
-      // 1) Enviar PUSH al dueño del pedido (si tenemos usuario_id)
+      // Push opcional al usuario
       if (usuarioId) {
         const textoEstado =
           nuevoEstado === PedidoEstado.Rechazado ? 'rechazado' :
           nuevoEstado === PedidoEstado.Confirmado ? 'confirmado' :
-          nuevoEstado; // fallback por si agregás otros estados
+          nuevoEstado === PedidoEstado.Entregado ? 'entregado' :
+          nuevoEstado;
 
         const titulo =
-          nuevoEstado === PedidoEstado.Rechazado
-            ? 'Tu pedido fue rechazado'
-            : nuevoEstado === PedidoEstado.Confirmado
-            ? 'Tu pedido fue confirmado'
-            : `Pedido ${textoEstado}`;
+          nuevoEstado === PedidoEstado.Rechazado ? 'Tu pedido fue rechazado' :
+          nuevoEstado === PedidoEstado.Confirmado ? 'Tu pedido fue confirmado' :
+          nuevoEstado === PedidoEstado.Entregado ? 'Tu pedido fue entregado' :
+          `Pedido ${textoEstado}`;
 
         const mensaje = `Pedido #${pedidoId} ${textoEstado}.`;
 
         try {
           const resp: any = await lastValueFrom(
-            this.push.enviarPushAUsuario(
-              usuarioId,
-              titulo,
-              mensaje,
-              { route: '/mis-pedidos' } // opcional
-            )
+            this.push.enviarPushAUsuario(usuarioId, titulo, mensaje, { route: '/mis-pedidos' })
           );
           console.log('[Push][Pedido]', { pedidoId, usuarioId, resp });
         } catch (e) {
           console.error('[Push][Pedido] HTTP error:', e);
         }
-      } else {
-        console.warn('[Push][Pedido] sin usuario_id para el pedido', pedidoId);
       }
 
-      // ⬇️ NUEVO: feedback local con toast
+      // Feedback local
       if (nuevoEstado === PedidoEstado.Rechazado) {
         this.showToast(`Se rechazó el pedido #${pedidoId}.`, 'danger');
       } else if (nuevoEstado === PedidoEstado.Confirmado) {
         this.showToast(`Se confirmó el pedido #${pedidoId}.`, 'success');
+      } else if (nuevoEstado === PedidoEstado.Entregado) {
+        this.showToast(`Se marcó como ENTREGADO el pedido #${pedidoId}.`, 'success');
       } else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
 
-      // 2) Refrescar la lista
       await this.cargar();
-
     } catch (e: any) {
       console.error(e);
       this.errorMsg.set(e?.message ?? 'No se pudo cambiar el estado');
-      // ⬇️ NUEVO: toast de error
       this.showToast('No se pudo cambiar el estado del pedido.', 'danger');
     }
+  }
+
+  // Atajo para "Entregar"
+  async entregarPedido(pedidoId: number) {
+    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
   }
 
   async onRefresh(ev: any) {
