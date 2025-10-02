@@ -171,6 +171,22 @@ export class TestComponent {
       });
   }
 
+  enviarNotiMozo(){
+        this.pushService.enviarPushPorRol(['mozo'], 'Noti de prueba mozo', 'Hola Mozo!')
+      .subscribe({
+        next: (res) => {
+          console.log('Push mozo:', res);
+          this.mostrarToast('Push enviada al mozo', 'success');
+        },
+        error: (err) => {
+          console.error('Error push mozo:', err);
+          this.mostrarToast('Error push mozo', 'danger');
+        }
+      });
+  }
+
+  
+
   // === NUEVO: MAITRE ===
   // simple (sin botón en el toast)
   enviarNotiMaitre() {

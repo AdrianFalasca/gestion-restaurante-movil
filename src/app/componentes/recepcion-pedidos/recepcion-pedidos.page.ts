@@ -125,7 +125,16 @@ export class RecepcionPedidosPage implements OnInit {
             this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
               if (!error) {
                 if (data) {
-                  this.consultarTodosListos(this.detalleAModificar!);
+                  this.consultarTodosListos(this.detalleAModificar!).then((respuesta) =>{
+                    if (respuesta) {
+                    this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
+                    this.mostrarToast('todos lsitos!', 'success');
+                    console.log("LISTOS");
+                  } else {
+                    this.mostrarToast('no todos lsitos', 'danger');
+                    console.log("NOPE");
+                  };
+                  })
                 }
               }
             });
@@ -160,35 +169,41 @@ export class RecepcionPedidosPage implements OnInit {
     console.log("this.pedidosFiltradosSector ", this.pedidosFiltradosSector);
   }
 
-  consultarTodosListos(detallePedido: PedidoDetalle) {
+  async consultarTodosListos(detallePedido: PedidoDetalle): Promise<boolean> {
+    let retorno = false;
     console.log("detallePedido ---: ", detallePedido);
-    this.pedidoDetalleService.consultarSiDetallesListosPedidoId(detallePedido.pedido_id).then(({ data, error }) => {
+    await this.pedidoDetalleService.consultarSiDetallesListosPedidoId(detallePedido.pedido_id).then(({ data, error }) => {
+      console.log("listos?? ", data);
       if (!error && data) {
         if (data.length > 0) {
           let detallesNoCancelados = (data.filter((p => p.estado != "cancelado"))) as PedidoDetalle[];
-          let todosDetallesListos = detallesNoCancelados.every( p => p.estado == "listo");
-          if(todosDetallesListos){
-            this.mostrarToast(`PUSH MOZO TODOS PEDIDOS LISTOS EN Pedido iD ${detallePedido.pedido_id}`, 'success');
-          } else {
-            this.mostrarToast(`No todos pedidos listos ${detallePedido.pedido_id}`, 'danger');
+          console.log("detallesNoCancelados ---: ", detallesNoCancelados);
 
+          let todosDetallesListos = detallesNoCancelados.every(p => p.estado == "listo");
+          console.log("todosDetallesListos ---: ", todosDetallesListos);
+
+          if (todosDetallesListos) {
+            retorno = true;
           }
         }
       }
     });
+    return retorno;
   }
 
-    // ---------------------- PUSH para mozo : Pedido Listo ----------------------
-  enviarNotiMozo(pedidoListo: Pedido) {
-    this.pushService.enviarPushPorRol(['mozo'], 'Pedido listo!', `El pedido N° ${pedidoListo.id} esta listo!`)
+
+
+  // ---------------------- PUSH para mozo : Pedido Listo ----------------------
+  enviarNotiMozo(idPedido: number) {
+    this.pushService.enviarPushPorRol(['mozo'], 'PEDIDO LISTOS', `Pedido ID ${idPedido} listo!`)
       .subscribe({
         next: (res) => {
-          console.log('Push dueño:', res);
-          this.mostrarToast('Push enviada a MOZO', 'success');
+          console.log('Push mozo:', res);
+          this.mostrarToast('Push enviada al mozo', 'success');
         },
         error: (err) => {
-          console.error('Error push dueño:', err);
-          this.mostrarToast('Error push dueño', 'danger');
+          console.error('Error push mozo:', err);
+          this.mostrarToast('Error push mozo', 'danger');
         }
       });
   }
