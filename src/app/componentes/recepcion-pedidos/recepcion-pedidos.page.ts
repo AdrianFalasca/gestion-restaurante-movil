@@ -125,15 +125,18 @@ export class RecepcionPedidosPage implements OnInit {
             this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
               if (!error) {
                 if (data) {
-                  this.consultarTodosListos(this.detalleAModificar!).then((respuesta) =>{
+                  this.consultarTodosListos(this.detalleAModificar!).then((respuesta) => {
                     if (respuesta) {
-                    this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
-                    this.mostrarToast('todos lsitos!', 'success');
-                    console.log("LISTOS");
-                  } else {
-                    this.mostrarToast('no todos lsitos', 'danger');
-                    console.log("NOPE");
-                  };
+                      let pedidoModificar = this.pedidosFiltradosSector.find(d => d.id == this.detalleAModificar!.pedido_id)! as Pedido;
+                      pedidoModificar.estado = PedidoEstado.Listo;
+                      this.pedidosService.modificarPedido(pedidoModificar);
+                      this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
+                      this.mostrarToast('todos lsitos!', 'success');
+                      console.log("LISTOS");
+                    } else {
+                      this.mostrarToast('no todos lsitos', 'danger');
+                      console.log("NOPE");
+                    };
                   })
                 }
               }
