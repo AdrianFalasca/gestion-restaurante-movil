@@ -1,4 +1,3 @@
-<!-- Header viene desde el NavbarComponent -->
 <app-navbar></app-navbar>
 
 <ion-content [fullscreen]="true">
@@ -70,15 +69,36 @@
           </div>
         </div>
 
-        <!-- Línea 2: acciones (debajo) -->
+        <!-- Línea 2: acciones -->
         <div class="acciones">
-          <ion-button fill="clear" color="danger" expand="block"
-                      (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
+          <!-- Rechazar: habilitado solo en 'solicitado' -->
+          <ion-button
+            fill="clear"
+            color="danger"
+            expand="block"
+            (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)"
+            [disabled]="!canRechazar(p.estado)">
             RECHAZAR
           </ion-button>
-          <ion-button fill="clear" color="success" expand="block"
-                      (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
+
+          <!-- Confirmar: habilitado solo en 'solicitado' -->
+          <ion-button
+            fill="clear"
+            color="success"
+            expand="block"
+            (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)"
+            [disabled]="!canConfirmar(p.estado)">
             CONFIRMAR
+          </ion-button>
+
+          <!-- Entregar: visible solo en 'listo' -->
+          <ion-button
+            *ngIf="mostrarEntregar(p.estado)"
+            fill="solid"
+            color="primary"
+            expand="block"
+            (click)="entregarPedido(p.id)">
+            ENTREGAR
           </ion-button>
         </div>
 
@@ -95,7 +115,7 @@
     <ion-button (click)="siguiente()" [disabled]="(from() + pageSize) >= (total() ?? 0)">Siguiente</ion-button>
   </div>
 
-  <!-- ⬇️ NUEVO: contenedor del toast -->
+  <!-- Toast -->
   <ng-container *ngIf="toast() as t">
     <app-toast
       [mensaje]="t.mensaje"
