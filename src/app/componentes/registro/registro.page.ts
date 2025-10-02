@@ -382,7 +382,7 @@ export class RegistroPage implements OnInit {
         `${emailDestinatario}`,
         `${emailAsunto}`,
         `
-          <div style="font-family: 'Comic Sans MS', cursive, sans-serif;">
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif;">
             <p>Hola <b> ${this.nuevoUsuario?.nombre} ${this.nuevoUsuario?.apellido}</b> 👋</p>
             <p>Usted ha sido dado de alta como usuario registrado del sistema <b style="color: #f48c2b;" >Saosa App</b> </p>
               <p> Actualmente se encuentra en estado de <b> pendiente de aprobación</b>.</p>

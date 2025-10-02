@@ -1,5 +1,8 @@
-# Grupo SAOSA           
-![Icono app Saosa](https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/icon100x100.png)  
+# Grupo SAOSA.
+<p align="center">
+  <img src= "https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/splash.jpg" alt="Bienvenida" width="140"/>
+</p> 
+
 
 
 Grupo de trabajo SAOSA de la materia Práctica Profesional Supervisada 2° 2025 Tecnicatura Universitaria en Programación UTN - PLAN 2003
@@ -23,6 +26,7 @@ Integrantes:
 | -   | Lector de QR DNI                                       | Adrián Falasca       | ✔️ |
 | -   | Push notification                                      | Matias Donati        | ✔️ |
 | -   | Vibración                                              | Adrián Falasca       | ✔️ |
+| -   | Chat                                                   | Adrián Falasca       | ✔️ |
 | -   | Envio mails por correo empresarial                     | Fernando Malinowski  | ✔️ |
 | **Altas** |                                                  |                      |        |
 | A   | Alta Dueño / Supervisor                                | Fernando Malinowski  | ✔️ |
@@ -31,7 +35,7 @@ Integrantes:
 | D   | Alta Productos                                         | Adrián Falasca       | ✔️ |
 | E   | Alta Mesa                                              | Matias Donati        | ✔️ |
 | **Códigos QR** |                                             |                      |        |
-| F   | QR Ingreso al local                                    |                      | ❌ |
+| F   | QR Ingreso al local                                    |                      | ✔️ |
 | G   | QR de la Mesa                                          | Matias Donati        | ✔️ |
 | H   | QR de la propina                                       |                      | ❌ |
 | **Encuestas** |                                              |                      |        |
@@ -41,7 +45,7 @@ Integrantes:
 | **Gestión** |                                                |                      |        |
 | L   | Gestión - Agregar nuevo cliente                        | Fernando Malinowski  | ✔️ |
 | M   | Ingresar al local                                      |                      | ❌ |
-| N   | Realizar pedidos                                       |                      | ❌ |
+| N   | Realizar pedidos                                       | Fernando Malinowski  | ✔️ |
 | O   | Confirmar Pedidos                                      |                      | ❌ |
 | P   | Generar reservas agendadas                             |                      | ❌ |
 | **Push Notification** |                                      |                      |        |
@@ -49,28 +53,118 @@ Integrantes:
 | R   | Push - Ingreso al local                                |                      | ❌ |
 | S   | Push - Consultar al mozo                               |                      | ❌ |
 | T   | Push - Confirmar pedido (parte del mozo)               |                      | ❌ |
-| U   | Push - Confirmar pedido (parte del cocinero/bartender) |                      | ❌ |
+| U   | Push - Confirmar pedido (parte del cocinero/bartender) |                      | ✔️ |
 | V   | Generar reservas agendadas / Delivery                  |                      | ❌ |
 | **Juegos** |                                                 |                      |        |
-| W   | Juego 10% descuento                                    |                      | ❌ |
-| X   | Juego 15% descuento                                    |                      | ❌ |
-| Z   | Juego 20% descuento                                    |                      | ❌ |
+| W   | Juego 10% descuento                                    |  Matias Donati       | ✔️ |
+| X   | Juego 15% descuento                                    |  Adrián Falasca       | ✔️ |
+| Z   | Juego 20% descuento                                    |  Fernando Malinowski   | ❌ |
 
-##  Codigos QR
+##  Codigos QR.
 
-### QR de ingreso al local 
+### QR de ingreso al local.
 
 <p  align="center">
 <img src= "https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/qr%20lista_espera.jpeg" alt="QR de ingreso" width="250"/>
 </p>
 
-### QR de ingreso al local 
+### QR de mesas.
 
 
-| Mesa 1 | Mesa 2 | Mesa 3 |  Mesa 4 |
-|--------|--------|--------|--------|
-| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-4-1758331129554.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-1-1758331226391.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-2-1758214945160.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-3-1758331122931.png" width="190"/> |
-
-| Mesa 5 | Mesa 6 | Mesa 7 |
+| Mesa 1 | Mesa 2 | Mesa 3 |
 |--------|--------|--------|
-| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-5-1758331134741.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-6-1758221729347.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-7-1758331065409.png" width="190"/> |
+| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-1-1758214419649.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-2-1758214945160.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-3-1758331122931.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-4-1758331129554.png" width="190"/> |
+
+| Mesa 4 | Mesa 5 | Mesa 6 |
+|--------|--------|--------|
+| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-4-1758331129554.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-5-1758331134741.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-6-1758221729347.png" width="190"/> |
+
+ Mesa 7 |
+--------|
+| <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs/mesa-7-1758331065409.png" width="190"/> |
+
+### Capturas de pantalla.
+#### Splash Screen e ícono
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/splash.jpg" alt="Splash Screen" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/icono.jpg" alt="inono" width="300" />
+</p>
+
+###  Inicio sesión y registro
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20sesion.jpg" alt="Inicio sesión" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/registro.jpg" alt="registro" width="300" />
+</p>
+
+###  Página inicio (sin sesión)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/bienvenida.jpg" alt="Página Principal (sin sesión)" width="300" />
+</p>
+
+###  Páginas de inicio
+<p align="center">
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20duenio.jpg" alt="inicio Dueño" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20superv.jpg" alt="inicio supervisor" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20maitre.jpg" alt="inicio maitre" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20mozo.jpg" alt="inicio mozo" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20cocinero.jpg" alt="inicio cocinero" width="300" >
+  
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20bartender.jpg" alt="inicio bartender" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20cliente%20registrado.jpg" alt="inicio cliente registrado" width="300" />
+  
+</p>
+
+### Aprobar - rechazar clientes pendientes (dueño / supervisor)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/clientes%20pendientes.jpg" alt="clientes pendientes " width="300" />
+</p>
+
+### Agregar producto (cocinero / bartender)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20plato.jpg" alt="Agregar plato" width="300" />
+</p>
+
+### Recepcion de pedidos (cocinero / bartender)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/recepcion%20de%20pedidos%20cocina.jpg" alt="Recepcion de pedidos" width="300" />
+</p>
+
+### Salas de chat y conversación (usuarios mozo / cliente)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/consultas%20por%20mesa.jpg" alt="Salas de chat" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/chat%20con%20mesa.jpg" alt="conversacion" width="300" />
+</p>
+
+### Agregar nueva mesa (dueño / supervisor)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/clientes%20pendientes.jpg" alt="Agregar mesa" width="300" />
+</p>
+
+
+### Mail Bienvenida Nuevo Cliente Registrado
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20bienvenida.jpg" alt="mail bienvenida" width="300" />
+</p>
+
+### Mail Aprobación Cliente Registrado
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20aprobacion.jpg" alt="mail aprobación" width="300" />
+</p>
+
+### Mail Rechazo Cliente Registrado
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20rechazo.jpg" alt="mail rechazo" width="300" />
+</p>
+
+
+
+

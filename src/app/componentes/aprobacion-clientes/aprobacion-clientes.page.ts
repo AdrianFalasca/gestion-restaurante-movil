@@ -9,13 +9,15 @@ import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
 import { SaosaCardComponent } from 'src/app/comp-reutilizables/saosa-card/saosa-card.component';
 import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component";
+import {UpperCasePipe } from '@angular/common';
 
 @Component({
   selector: 'app-aprobacion-clientes',
   templateUrl: './aprobacion-clientes.page.html',
   styleUrls: ['./aprobacion-clientes.page.scss'],
   standalone: true,
-  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent, SaosaCardComponent, SaosaHeroComponent]
+  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent,
+     SaosaHeroComponent, UpperCasePipe]
 })
 export class AprobacionClientesPage implements OnInit {
   us = inject(UsuarioService);
@@ -136,7 +138,7 @@ export class AprobacionClientesPage implements OnInit {
       this.cambiarEstadoAprobacion(this.clienteSeleccionadoCopia!, this.proximoEstado, this.nuevoClienteRegistrado); // tu función de actualización
       // this.mostrarToast('modal confirmado', 'success');
     } else {
-      this.mostrarToast('accion cancelada', 'info');
+      // this.mostrarToast('accion cancelada', 'info');
     }
     this.mostrarModalConfirm = false;
   }
@@ -154,14 +156,15 @@ export class AprobacionClientesPage implements OnInit {
 
   // ---------------------- EMAIL ----------------------
   enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
+    let nombreTitleCase = `${this.clienteSeleccionadoEnMemoria?.nombre} ${this.clienteSeleccionadoEnMemoria?.apellido}`;
     this.emailService
       .enviarEmail(
         `${emailDestinatario}`,
         `${emailAsunto}`,
                 `
-          <div style="font-family: 'Comic Sans MS', cursive, sans-serif;">
-            <p>Hola <b> ${this.clienteSeleccionadoEnMemoria?.nombre} ${this.clienteSeleccionadoEnMemoria?.apellido}</b> 👋</p>
-            <p> ${this.clienteSeleccionadoEnMemoria?.aprobado ? "😎 Su cuenta se encuentra <b>aprobada</b> por el staff de " : "😅 Su cuenta fue <b>rechazada</b> por el staff de "} <b style="color: #f48c2b;" >Saosa App</b> </p>
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
+            <p>Hola <b> ${nombreTitleCase}</b> 👋</p>
+            <p> ${this.clienteSeleccionadoEnMemoria?.aprobado ? "😎 Su cuenta se encuentra <b>aprobada</b> por el staff de " : "Lamentablemente su cuenta fue <b>rechazada</b> por el staff de "} <b style="color: #f48c2b;" >Saosa App</b> </p>
               <p> Ante cualquier cambio del estado de su cuenta se le notificará por este medio.</p>
               <p>Saludos,<br/> <b style="color: #f48c2b;">Equipo de Saosa App.</b></p>
               <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" alt="Logo" width="120" />
@@ -171,11 +174,11 @@ export class AprobacionClientesPage implements OnInit {
       .subscribe({
         next: (res) => {
           console.log('Correo enviado:', res);
-          this.mostrarToast(`${(res as any).message}`, 'success')
+          // this.mostrarToast(`${(res as any).message}`, 'success')
         },
         error: (err) => {
           console.error('Error al enviar correo:', err);
-          this.mostrarToast(`${(err as any).error.message}`, 'danger');
+          // this.mostrarToast(`${(err as any).error.message}`, 'danger');
         },
       });
   }

@@ -1,0 +1,16 @@
+.foto {
+    margin-top: 1.5rem;
+    width: 95%;
+    height: 150px;
+    object-fit: cover;
+    object-position: top center; // toma la parte superior centrada
+    /* controla cómo se ajusta la imagen */
+    border-radius: 8px;
+    /* opcional */
+    margin: 0 auto;
+    /*centrada horizontalmente*/
+    border-radius: 10%;
+    /* mientras más grande, más redondo */
+    overflow: hidden;
+    /* importante para que no se desborde la imagen */
+}

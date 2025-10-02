@@ -12,7 +12,7 @@ export class SupabaseService {
   supabase: SupabaseClient<any, "public", any>;
 
   bucketPerfil = "foto_perfil";
-  mbMax = 2;
+  mbMax = 5;
   tamañoMaximoFoto = this.mbMax * 1024 * 1024;
 
   constructor() {
@@ -34,7 +34,7 @@ export class SupabaseService {
 
   async subirFotoPerfil(archivo: File, nombreFoto: string) {
     if (!archivo || archivo.size > this.tamañoMaximoFoto) {
-      let error =  new Error(`El archivo es muy grande. Máximo ${this.mbMax} MB. existe?  ${archivo == null} name ${archivo!.name} size ${archivo!.size} `);
+      let error =  new Error(`El archivo es muy grande. Máximo ${this.mbMax} MB. El archivo (${archivo == null}) tiene ${archivo!.size} mb.`);
       return error;
     } else {
       const nombreArchivo = `${nombreFoto}_${Date.now()}_${archivo.name}`;

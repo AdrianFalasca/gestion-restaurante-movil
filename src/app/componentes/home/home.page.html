@@ -5,7 +5,7 @@
 
   <div id="container">
     <!-- ------------------- TEST ------------------- -->
-    <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
+    <!-- <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
     </ion-button>
     <!-- ------------------- TEST ------------------- -->
@@ -15,10 +15,10 @@
         <img [src]="auth.usuarioActual.foto_url" alt="Foto de perfil" class="logo-perfil" />
       </div>
       <div slot="end">
-        <p>({{ auth.usuarioActual.rol }})</p>
+        <h3 style="color: var(--ion-color-primary);">  ({{ auth.usuarioActual.rol! | rolPipe}}) </h3>
       </div>
       <strong>
-        Bienvenido {{ auth.usuarioActual.nombre }} {{ auth.usuarioActual.apellido }} a saosaApp!.
+        Bienvenido {{ auth.usuarioActual.nombre | uppercase }}  {{ auth.usuarioActual.apellido | uppercase}} a saosaApp!.
       </strong>
 
       <!-- Estado 1: aún no se escaneó nada -->
@@ -142,10 +142,10 @@
 
     } @else {
       <!-- Logo para no logueado -->
-      <div class="logo-container">
+      <div class="logo-container texto">
         <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" />
+        <strong >Bienvenido a saosaApp.</strong>
       </div>
-      <strong>Bienvenido a saosaApp.</strong>
     }
   </div>
 </ion-content>

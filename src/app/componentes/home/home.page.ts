@@ -12,6 +12,8 @@ import { PushService } from 'src/app/servicios/push-service';
 
 // Mesas
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
+import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
+import { UpperCasePipe } from '@angular/common';
 
 type MesaVerificadaStore = { uid: number; numero: number };
 
@@ -27,6 +29,7 @@ type MesaVerificadaStore = { uid: number; numero: number };
     IonSpinner,
     NavbarComponent,
     RouterLink, // necesario para [routerLink]
+    RolPipePipe, UpperCasePipe
   ],
 })
 export class HomePage implements OnInit, OnDestroy {
