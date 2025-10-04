@@ -51,7 +51,7 @@ Integrantes:
 | **Push Notification** |                                      |                      |        |
 | Q   | Push - Agregar cliente nuevo                           | Matias Donati        | ✔️ |
 | R   | Push - Ingreso al local                                |                      | ❌ |
-| S   | Push - Consultar al mozo                               |                      | ❌ |
+| S   | Push - Consultar al mozo                               | Adrián Falasca       | ✔️ |
 | T   | Push - Confirmar pedido (parte del mozo)               |                      | ❌ |
 | U   | Push - Confirmar pedido (parte del cocinero/bartender) |                      | ✔️ |
 | V   | Generar reservas agendadas / Delivery                  |                      | ❌ |
