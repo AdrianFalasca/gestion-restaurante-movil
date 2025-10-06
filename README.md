@@ -146,21 +146,21 @@ Integrantes:
 
 ### Agregar nueva mesa (dueño / supervisor)
 <p align="center">
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/clientes%20pendientes.jpg" alt="Agregar mesa" width="300" />
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/crear%20mesa.jpg" alt="Agregar mesa" width="300" />
 </p>
 
 
-### Mail Bienvenida Nuevo Cliente Registrado
+### Correo de Bienvenida Nuevo Cliente Registrado
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20bienvenida.jpg" alt="mail bienvenida" width="300" />
 </p>
 
-### Mail Aprobación Cliente Registrado
+### Correo de Aprobación Cliente Registrado
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20aprobacion.jpg" alt="mail aprobación" width="300" />
 </p>
 
-### Mail Rechazo Cliente Registrado
+### Correo de Rechazo Cliente Registrado
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20rechazo.jpg" alt="mail rechazo" width="300" />
 </p>
