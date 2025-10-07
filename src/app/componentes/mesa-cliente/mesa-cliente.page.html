@@ -5,24 +5,40 @@
     <!-- Header con botón de carrito -->
     <div class="header-line">
       <h2>Menú de productos</h2>
-      <ion-button
-        class="cart-btn"
-        (click)="abrirCarrito()"
-        [disabled]="!estaLogueado() || isProcesando()"
-        aria-label="Abrir carrito">
-        Tu Pedido
-      </ion-button>
+
+      <div class="pedido-status-wrap">
+        <ion-button
+          class="cart-btn"
+          (click)="abrirCarrito()"
+          [disabled]="!estaLogueado() || isProcesando()"
+          aria-label="Abrir carrito">
+          Tu Pedido
+        </ion-button>
+
+        <!-- Estado al lado del botón -->
+        <!-- <ion-badge
+          *ngIf="pedidoActual() && pedidoActual()?.estado !== PedidoEstado.Pendiente"
+          [color]="
+            pedidoActual()?.estado === PedidoEstado.Rechazado ? 'danger' :
+            pedidoActual()?.estado === PedidoEstado.Confirmado ? 'success' :
+            pedidoActual()?.estado === PedidoEstado.Solicitado ? 'medium' :
+            pedidoActual()?.estado === PedidoEstado.Entregado ? 'tertiary' : 'light'
+          "
+          class="estado-badge">
+          {{ pedidoActual()?.estado }}
+        </ion-badge> -->
+      </div>
     </div>
+
 
     <ng-container *ngIf="cargando(); else listo">
       <saosa-spinner
         *ngIf="cargando()"
         [show]="true"
         backdrop="none"
-        [size]="48"
+        [size]="96"
         [speedSec]="1.4"
-        logoSrc="assets/imgs/logo_transparente.png"
-        class="thumb-spinner">
+        logoSrc="assets/imgs/logo_transparente.png">
       </saosa-spinner>
     </ng-container>
 
@@ -46,7 +62,7 @@
               <ion-button
                 expand="block"
                 (click)="agregarProducto(p)"
-                [disabled]="!numero() || !estaLogueado() || isProcesando()">
+                [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
                 ➕ Agregar
               </ion-button>
 
@@ -54,21 +70,24 @@
                 expand="block"
                 fill="outline"
                 (click)="quitarProducto(p)"
-                [disabled]="!numero() || !estaLogueado() || isProcesando()">
+                [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
                 ➖ Quitar
               </ion-button>
 
-              <small *ngIf="!numero()" class="hint">
+              <small *ngIf="edicionBloqueada()" class="hint">
+                Ya enviaste tu pedido. Podés verlo desde “Tu Pedido”.
+              </small>
+
+              <small *ngIf="!numero() && !edicionBloqueada()" class="hint">
                 Escaneá tu mesa para realizar pedidos.
               </small>
-              <small *ngIf="numero() && !estaLogueado()" class="hint">
+              <small *ngIf="numero() && !estaLogueado() && !edicionBloqueada()" class="hint">
                 Iniciá sesión para realizar pedidos.
               </small>
             </div>
           </ion-card-content>
         </ion-card>
       </div>
-
     </ng-template>
   </div>
 
@@ -82,7 +101,23 @@
     <ng-template>
       <ion-header>
         <ion-toolbar class="cart-toolbar">
+          <!-- Badge si está Rechazado -->
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" color="danger" slot="start">
+            Rechazado
+          </ion-badge>
+
+          <!-- Badge si está Solicitado -->
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" color="medium" slot="start">
+            Enviado
+          </ion-badge>
+
+          <!-- ✅ Badge si está Confirmado -->
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" color="success" slot="start">
+            Confirmado
+          </ion-badge>
+
           <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
+
           <ion-buttons slot="end">
             <ion-button class="btn-close" strong="true" (click)="cerrarCarrito()">Cerrar</ion-button>
           </ion-buttons>
@@ -97,23 +132,35 @@
             img="assets/imgs/logo_transparente.png">
           </app-saosa-hero>
 
+          <!-- Mensajes de estado -->
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
+            Tu pedido fue rechazado por el mozo. Podés corregirlo y reenviarlo.
+          </p>
+
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" class="hint" style="margin:8px 0;">
+            Tu pedido fue enviado. Solo lectura hasta que el mozo responda.
+          </p>
+
+          <!-- ✅ Mensaje cuando el mozo confirma -->
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">
+            ¡Tu pedido fue <strong>confirmado</strong> por el mozo! Ya está en preparación 🍽️
+          </p>
+
           <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
             <ion-item *ngFor="let it of resumenPedido()">
               <ion-label>
                 <h3>{{ it.nombre }}</h3>
                 <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p>
               </ion-label>
-              <!-- Sin controles, solo el monto -->
               <div slot="end" class="monto">${{ it.total }}</div>
             </ion-item>
-
-            <!-- TOTAL sticky abajo -->
           </ion-list>
           
           <ion-item class="total-item">
             <ion-label><strong>Total</strong></ion-label>
             <div slot="end" class="total-monto">${{ totalPedido() }}</div>
           </ion-item>
+
           <ng-template #vacio>
             <p class="empty">No tenés ítems en el pedido.</p>
           </ng-template>
@@ -121,21 +168,25 @@
 
         <!-- Acciones pegadas abajo -->
         <div class="modal-actions" *ngIf="resumenPedido().length">
+          <!-- Si editable: Confirmar o Reenviar -->
           <ion-button
+            *ngIf="!(edicionBloqueada())"
             expand="block" size="large" class="confirm-btn"
             [disabled]="isProcesando()"
             (click)="confirmarPedido()">
-            Confirmar pedido
+            {{ pedidoActual()?.estado === PedidoEstado.Rechazado ? 'Reenviar pedido' : 'Confirmar pedido' }}
           </ion-button>
+
+          <!-- Si no editable -->
           <ion-button expand="block" [disabled]="isProcesando()" (click)="cerrarCarrito()">
-            Seguir pidiendo
+            Cerrar
           </ion-button>
         </div>
       </div>
     </ng-template>
   </ion-modal>
 
-  <!-- Overlay de acción: solo visible si el modal NO está abierto -->
+  <!-- Overlay de acción -->
   <saosa-spinner
     [show]="isProcesando() && !carritoAbierto()"
     [text]="spinnerText()"

@@ -2,13 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido, PedidoDetalle } from '../interfaces/interfaces';
-
+import type { RealtimeChannel } from '@supabase/supabase-js'; // ✅ para Realtime
 
 // Fer: volé los enums e interfaces del service y los puse en sus respectivas carpetas 🔫
-
-
-
-
 
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
@@ -366,13 +362,13 @@ export class PedidosService {
     return Array.from(map.values());
   }
 
-// ---------- PEDIDOS ----------
+  // ---------- PEDIDOS ----------
   /** Trar todos los pedidos pendientes */
   async listarProductosPendientes() {
     const { data, error } = await this.sb.supabase
       .from('pedidos')
       .select('id_pedido: id, fecha_hora, ...mesas(numero_de_mesa), pedido_detalle(id_detalle_pedido: id, cantidad, estado , ...productos(*, producto_foto(url, orden)))')
-      .order('fecha_hora', { ascending: false })
+      .order('fecha_hora', { ascending: false });
 
     if (error) throw error;
     return (data);
@@ -385,7 +381,7 @@ export class PedidosService {
     const { data, error } = await this.sb.supabase
       .from('pedidos')
       .select('*')
-      .order('fecha_hora', { ascending: false })
+      .order('fecha_hora', { ascending: false });
 
     if (error) throw error;
     return (data);
@@ -401,6 +397,68 @@ export class PedidosService {
     }
     return { data, error };
   }
+
+  /** Fallback visible para el cliente: prioriza Pendiente, luego Rechazado (para reintentar) */
+  async obtenerPedidoVisibleParaCliente(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
+    // 1) Si hay Pendiente, ese va primero
+    const pendiente = await this.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
+    if (pendiente) return pendiente;
+
+    // 2) Si no hay Pendiente, buscamos un Rechazado reciente
+    const mesaId = await this.getMesaIdPorNumero(mesaNumero);
+    if (!mesaId) return null;
+
+    const visibles: (PedidoEstado | string)[] = [PedidoEstado.Rechazado as any];
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('mesa_id', mesaId)
+      .eq('usuario_id', usuarioId)
+      .in('estado', visibles as any) // columna texto/enum
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  /** (Opcional) Último pedido para mesa+usuario, cualquier estado (útil para bloqueo rápido en cliente) */
+  async obtenerUltimoPedidoPorMesaUsuario(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
+    const mesaId = await this.getMesaIdPorNumero(mesaNumero);
+    if (!mesaId) return null;
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('mesa_id', mesaId)
+      .eq('usuario_id', usuarioId)
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  // ---------- REALTIME ----------
+  /** Suscribe a cambios de un pedido específico y notifica por callback; devuelve función para desuscribir */
+  subscribePedido(pedidoId: number, onChange: (p: Pedido) => void): () => void {
+    const channel: RealtimeChannel = this.sb.supabase
+      .channel(`pedidos:id=${pedidoId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'pedidos', filter: `id=eq.${pedidoId}` },
+        (payload) => {
+          const nuevo = payload.new as Pedido;
+          try { onChange(nuevo); } catch (e) { console.error('[subscribePedido] onChange error:', e); }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      this.sb.supabase.removeChannel(channel);
+    };
+  }
 }
-
-

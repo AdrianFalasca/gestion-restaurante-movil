@@ -5,7 +5,7 @@
 
   <div id="container">
     <!-- ------------------- TEST ------------------- -->
-    <!-- <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
+    <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
     </ion-button>
     <!-- ------------------- TEST ------------------- -->
@@ -32,9 +32,9 @@
 
           <!-- Solo para clientes -->
           @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-            <!-- <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
+            <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
               Completar Encuesta (test)
-            </ion-button> -->
+            </ion-button>
           }
         </div>
       }
