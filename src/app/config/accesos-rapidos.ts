@@ -16,6 +16,7 @@ export const ACCESOS_RAPIDOS: AccesoRapido[] = [
   { role: Rol.Mozo,               label: 'Mozo',               email: 'mozo@demo.com',      password: '123456' },
   { role: Rol.Cocinero,           label: 'Cocinero',           email: 'cocinero@demo.com',  password: '123456' },
   { role: Rol.Bartender,          label: 'Bartender',          email: 'bartender@demo.com', password: '123456' },
-  { role: Rol.ClienteRegistrado,  label: 'Cliente Registrado', email: 'cliente@demo.com',   password: '123456' },
+  { role: Rol.ClienteRegistrado,  label: 'Cliente Registrado', email: 'fernandojose595@gmail.com',   password: '123456' },
+  // { role: Rol.ClienteRegistrado,  label: 'Cliente Registrado', email: 'cliente@demo.com',   password: '123456' },
   // { role: Rol.ClienteAnonimo,     label: 'Cliente Anónimo',    email: '',   password: '' },
 ];
