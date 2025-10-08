@@ -5,7 +5,8 @@ import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
-import { Rol } from 'src/app/enums/enums';
+import { Rol, PedidoEstado } from 'src/app/enums/enums';
+import { PedidosService } from 'src/app/servicios/pedidos.service';
 
 // Push
 import { PushService } from 'src/app/servicios/push-service';
@@ -14,8 +15,6 @@ import { PushService } from 'src/app/servicios/push-service';
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
 import { UpperCasePipe } from '@angular/common';
-
-type MesaVerificadaStore = { uid: number; numero: number };
 
 @Component({
   selector: 'app-home',
@@ -28,7 +27,7 @@ type MesaVerificadaStore = { uid: number; numero: number };
     IonIcon,
     IonSpinner,
     NavbarComponent,
-    RouterLink, // necesario para [routerLink]
+    RouterLink,
     RolPipePipe, UpperCasePipe
   ],
 })
@@ -40,6 +39,7 @@ export class HomePage implements OnInit, OnDestroy {
   private push = inject(PushService);
   private mesas = inject(MesasService);
   private zone = inject(NgZone);
+  private pedidos = inject(PedidosService);
   protected readonly Rol = Rol;
 
   // Estado de UI (signals)
@@ -49,9 +49,8 @@ export class HomePage implements OnInit, OnDestroy {
   enFila     = signal(false);
   private lastScanText: string | null = null;
 
-  // Mesa asignada y verificación de primer uso
-  mesaAsignada     = signal<MesaRow | null>(null);
-  mesaVerificada   = signal(false); // ← NUEVO: exige QR la primera vez
+  // Mesa asignada
+  mesaAsignada = signal<MesaRow | null>(null);
 
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
@@ -71,35 +70,12 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // ===== Helpers de cache de número de mesa (comodidad) =====
+  // ===== Helpers de cache de número de mesa =====
   private setMesaNumeroCache(n: number) { try { localStorage.setItem('miMesaNumero', String(n)); } catch {} }
   private getMesaNumeroCache(): number | null {
     try { const v = localStorage.getItem('miMesaNumero'); return v ? Number(v) : null; } catch { return null; }
   }
   private clearMesaNumeroCache() { try { localStorage.removeItem('miMesaNumero'); } catch {} }
-
-  // ===== Verificación de primer uso por QR (anti-trampa) =====
-  private setMesaVerificada(uid: number, numero: number) {
-    try { localStorage.setItem('mesaVerificada', JSON.stringify({ uid, numero } satisfies MesaVerificadaStore)); } catch {}
-    this.mesaVerificada.set(true);
-  }
-  private getMesaVerificada(uid: number, numero: number): boolean {
-    try {
-      const raw = localStorage.getItem('mesaVerificada');
-      if (!raw) return false;
-      const parsed = JSON.parse(raw) as MesaVerificadaStore;
-      return parsed.uid === uid && parsed.numero === numero;
-    } catch { return false; }
-  }
-  private clearMesaVerificada() {
-    try { localStorage.removeItem('mesaVerificada'); } catch {}
-    this.mesaVerificada.set(false);
-  }
-  private syncMesaVerificada(uid: number, mesa: MesaRow | null) {
-    if (!mesa) { this.clearMesaVerificada(); return; }
-    const ok = this.getMesaVerificada(uid, mesa.numero_de_mesa);
-    this.mesaVerificada.set(ok);
-  }
 
   // === Flujo de QR / Lista de espera ===
   async escanearListaEspera() {
@@ -118,7 +94,6 @@ export class HomePage implements OnInit, OnDestroy {
 
       if (!esListaEspera) throw new Error(`QR inválido para la sala de espera (leído: ${txtRaw})`);
 
-      // QR válido: luego el usuario decide si entrar a la fila o ver encuestas
       this.lastScanText = txtRaw;
       this.scanned.set(true);
 
@@ -143,7 +118,7 @@ export class HomePage implements OnInit, OnDestroy {
     if (this.isJoining() || this.enFila()) return;
     this.isJoining.set(true);
     try {
-      await this.espera.anotarme();  // se escribe en la tabla
+      await this.espera.anotarme();
       this.enFila.set(true);
 
       (await this.toast.create({
@@ -152,7 +127,6 @@ export class HomePage implements OnInit, OnDestroy {
         color: 'success',
       })).present();
 
-      // Push al maître
       this.push.enviarPushPorRolConLink(
         ['maitre'],
         'Asignar Mesa a Cliente',
@@ -183,27 +157,23 @@ export class HomePage implements OnInit, OnDestroy {
     const user = this.auth.usuarioActual;
     if (!user?.id) return;
 
-    const uid = user.id; // congelado para closures
+    const uid = user.id;
 
-    // 1) Chequeo inicial SIEMPRE
     try {
       const mesa = await this.mesas.getMesaAsignadaDeUsuario(uid);
       this.zone.run(() => {
         this.mesaAsignada.set(mesa);
         if (mesa) {
-          this.enFila.set(false); // deja de estar en fila
+          this.enFila.set(false);
           this.setMesaNumeroCache(mesa.numero_de_mesa);
         } else {
           this.clearMesaNumeroCache();
         }
-        // Sincroniza flag de verificación en base a storage
-        this.syncMesaVerificada(uid, mesa);
       });
     } catch (e) {
       console.error('Error consulta inicial mesa asignada:', e);
     }
 
-    // 2) Si ya tenés mesa y no estás en fila, no abrimos canal
     if (this.mesaAsignada() && !this.enFila()) return;
 
     if (this.mesaChannel) {
@@ -237,25 +207,12 @@ export class HomePage implements OnInit, OnDestroy {
           this.enFila.set(false);
           this.setMesaNumeroCache(mesa.numero_de_mesa);
 
-          // Si cambió el número de mesa respecto a la verificada, obligamos a re-verificar
-          const sigueVerificada = this.getMesaVerificada(usuarioId, mesa.numero_de_mesa);
-          this.mesaVerificada.set(sigueVerificada);
-          if (!sigueVerificada) this.clearMesaVerificada();
-
-          // Si ya tenés mesa y no estás en fila, podemos cerrar el canal
           if (this.mesaChannel) {
             this.supa.removeChannel(this.mesaChannel);
             this.mesaChannel = null;
           }
         } else {
-          // ya no hay mesa asignada -> limpiar todo
           this.clearMesaNumeroCache();
-          this.clearMesaVerificada();
-        }
-
-        // Si el número de mesa cambió, también invalida verificación
-        if (mesa && mesaAnterior && mesa.numero_de_mesa !== mesaAnterior.numero_de_mesa) {
-          this.clearMesaVerificada();
         }
       });
     } catch (e) {
@@ -263,28 +220,11 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-  // ===== Navegación a "mi mesa" con política: PRIMERA VEZ = QR obligatorio =====
+  // ===== Escanear SIEMPRE =====
   verMiMesa() {
-    const uid    = this.auth.usuarioActual?.id ?? null;
-    const numero = this.mesaAsignada()?.numero_de_mesa ?? null;
-
-    // Si no hay mesa asignada, no podemos navegar
-    if (!uid || !numero) {
-      // opcional: toast
-      return;
-    }
-
-    // Si NO está verificada, la primera vez obliga a escanear
-    if (!this.mesaVerificada()) {
-      this.verMiMesaEscaneando(); // esto valida QR y recién ahí navega
-      return;
-    }
-
-    // Ya verificado previamente → navegación directa
-    this.router.navigate(['/mesa', numero]);
+    this.verMiMesaEscaneando();
   }
 
-  // ===== Fallback/Primera vez: escanea y valida que el QR coincide con la mesa asignada =====
   async verMiMesaEscaneando() {
     try {
       const txt = await this.qr.leerTextoQR();
@@ -293,7 +233,6 @@ export class HomePage implements OnInit, OnDestroy {
       const numeroQR = this.mesas.parseMesaIdFromQr(String(txt));
       if (!numeroQR || Number.isNaN(numeroQR)) throw new Error('QR inválido: no se detectó número de mesa.');
 
-      // Validamos contra la asignación real
       const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
       const miUsuarioId = this.auth.usuarioActual?.id ?? null;
 
@@ -306,7 +245,6 @@ export class HomePage implements OnInit, OnDestroy {
         return;
       }
 
-      // Además, chequear que el número del QR sea el mismo que la mesa asignada actual
       const numeroAsignadoActual = this.mesaAsignada()?.numero_de_mesa ?? null;
       if (numeroAsignadoActual == null || numeroAsignadoActual !== numeroQR) {
         (await this.toast.create({
@@ -317,10 +255,19 @@ export class HomePage implements OnInit, OnDestroy {
         return;
       }
 
-      // OK: marcar verificada y cachear
+      // Cache opcional del número para otras vistas (chat)
       this.setMesaNumeroCache(numeroQR);
-      this.setMesaVerificada(miUsuarioId, numeroQR);
 
+      // 👇 NUEVO: chequear estado del último pedido (mesa + usuario)
+      const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+
+      if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
+        // Ir directo a la sala de juegos si el pedido está confirmado
+        await this.router.navigate(['/juegos/sala-de-juegos']);
+        return;
+      }
+
+      // Caso normal: ir a la vista de la mesa
       await this.router.navigate(['/mesa', numeroQR]);
 
     } catch (e: any) {
@@ -332,6 +279,7 @@ export class HomePage implements OnInit, OnDestroy {
       })).present();
     }
   }
+
 
   irAlChatMesa() {
     const numero = this.mesaAsignada()?.numero_de_mesa ?? this.getMesaNumeroCache();

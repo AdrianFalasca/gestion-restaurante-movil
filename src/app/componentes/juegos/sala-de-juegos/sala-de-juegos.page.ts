@@ -20,6 +20,6 @@ export class SalaDeJuegosPage {
   juegos = [
     { nombre: 'Tateti', ruta: '/juegos/tateti', icono: '❌⭕' },
     { nombre: 'Ahorcado', ruta: '/juegos/ahorcado', icono: '🪢' },
-    { nombre: 'Próximamente', ruta: '/juegos/proximamente', icono: '🎮' }
+    { nombre: 'Mayor - Menor', ruta: '/juegos/mayor-menor', icono: '🎮' }
   ];
 }
