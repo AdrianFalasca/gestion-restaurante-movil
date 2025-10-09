@@ -70,9 +70,18 @@
             ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
           </p>
 
-          @if (ultimoPedidoEstado != null) {
-            <div>🍔 Estado de tu pedido -> {{ ultimoPedidoEstado | uppercase}} 🍔</div>
-          }
+        @if (ultimoPedidoEstado != null) {
+          <div class="estado-pedido">
+            Estado de tu pedido: 
+            <ion-badge [color]="badgeColor(ultimoPedidoEstado)" class="estado-badge">
+              {{ ultimoPedidoEstado | titlecase }}
+            </ion-badge>
+          </div>
+        }
+
+
+
+
 
 
           <!-- ACA si escanea la mesa verMiMesa() y el estado del pedido es confirmado en ves de dirigir a juegos poner el boton aca que diriga a juegus  -->

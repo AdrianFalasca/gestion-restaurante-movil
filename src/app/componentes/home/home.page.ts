@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
@@ -8,14 +8,14 @@ import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol, PedidoEstado } from 'src/app/enums/enums';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 
-
 // Push
 import { PushService } from 'src/app/servicios/push-service';
 
 // Mesas
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
-import { UpperCasePipe } from '@angular/common';
+import { UpperCasePipe, TitleCasePipe } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-home',
@@ -29,8 +29,10 @@ import { UpperCasePipe } from '@angular/common';
     IonSpinner,
     NavbarComponent,
     RouterLink,
-    RolPipePipe, UpperCasePipe
-  ],
+    RolPipePipe, UpperCasePipe,
+    IonBadge,
+    TitleCasePipe
+],
 })
 export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -55,7 +57,7 @@ export class HomePage implements OnInit, OnDestroy {
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
 
-  ultimoPedidoEstado: any = null;
+  ultimoPedidoEstado: PedidoEstado | null = null;
 
 
   private supa = this.auth.supabaseService.supabase;
@@ -300,6 +302,37 @@ export class HomePage implements OnInit, OnDestroy {
 
   irASalaDeJuegos() {
     this.router.navigate(['/juegos/sala-de-juegos']);
+  }
+
+
+  badgeColor(estado: PedidoEstado | string | number | null): string {
+    switch (estado) {
+      case PedidoEstado.Pendiente:
+      case 'Pendiente':      return 'medium';
+
+      case PedidoEstado.Solicitado:
+      case 'Solicitado':     return 'warning';
+
+      case PedidoEstado.Rechazado:
+      case 'Rechazado':      return 'danger';
+
+      case PedidoEstado.Confirmado:
+      case 'Confirmado':     return 'success';
+
+      case PedidoEstado.EnPreparacion:
+      case 'EnPreparacion':  return 'tertiary';
+
+      case PedidoEstado.Listo:
+      case 'Listo':          return 'success';
+
+      case PedidoEstado.Entregado:
+      case 'Entregado':      return 'secondary';
+
+      case PedidoEstado.Finalizado:
+      case 'Finalizado':     return 'dark';
+
+      default:               return 'medium';
+    }
   }
 
 }
