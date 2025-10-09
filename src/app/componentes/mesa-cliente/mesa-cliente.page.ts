@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, inject, signal, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge
@@ -20,6 +20,8 @@ import { PushService } from 'src/app/servicios/push-service';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido } from 'src/app/interfaces/interfaces';
 
+
+
 @Component({
   standalone: true,
   selector: 'app-mesa-cliente',
@@ -30,7 +32,8 @@ import { Pedido } from 'src/app/interfaces/interfaces';
     IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
     NavbarComponent,
     ToastComponent,
-    SaosaHeroComponent
+    SaosaHeroComponent, 
+    RouterLink
   ],
   templateUrl: './mesa-cliente.page.html',
   styleUrls: ['./mesa-cliente.page.scss']
@@ -139,8 +142,19 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.unsubscribePedido = this.pedidosSrv.subscribePedido(ped.id, (nuevo) => {
       // ⚠️ MUY IMPORTANTE: forzar change detection
       this.zone.run(() => {
+        const prev = this.pedidoActual();            // estado anterior 
         this.pedidoActual.set(nuevo);
         this.edicionBloqueada.set(!(nuevo.estado === PedidoEstado.Pendiente || nuevo.estado === PedidoEstado.Rechazado));
+        
+         // Si pasó a LISTO y antes no estaba así, avisamos al cliente
+      if (prev?.estado !== PedidoEstado.Listo && nuevo.estado === PedidoEstado.Listo) {
+        this.mostrarToast('✅ ¡Tu pedido está listo! El mozo se acercará a tu mesa.', 'success', 2200);
+      }
+      // Si entra en preparación (y antes no lo estaba), mostramos toast
+      if (prev?.estado !== PedidoEstado.EnPreparacion && nuevo.estado === PedidoEstado.EnPreparacion) {
+        this.mostrarToast('👩‍🍳 Tu pedido está en preparación', 'info', 2000);
+      }
+
         if (this.carritoAbierto()) {
           this.cargarResumenCarrito(nuevo.id).catch(console.error);
         }
@@ -346,4 +360,35 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.spinnerText.set('');
     }
   }
+
+
+// confirmar recepción del cliente
+async confirmarRecepcion() {
+  try {
+    const ped = this.pedidoActual();
+    if (!ped?.id) throw new Error('No hay pedido para confirmar.');
+
+    await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
+
+    this.pedidoActual.set({ ...ped, cliente_recibio: true });
+
+    this.carritoAbierto.set(false);
+
+    this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
+  } catch (e:any) {
+    this.mostrarToast(e?.message ?? 'No se pudo confirmar', 'danger', 1800);
+  }
+}
+
+    //  mostrar la vista post-entrega cuando el mozo entregó y el cliente confirmó
+    mostrarVistaPostEntrega(): boolean {
+      const p = this.pedidoActual();
+      return !!(p && p.estado === PedidoEstado.Entregado && (p as any).cliente_recibio);
+    }
+
+  
+    pedirLaCuenta() {
+      this.mostrarToast('¡Pediste la cuenta!.', 'success', 1800);
+    }
+
 }

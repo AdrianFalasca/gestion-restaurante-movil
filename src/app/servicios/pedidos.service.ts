@@ -8,6 +8,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 export class PedidosService {
   private sb = inject(SupabaseService);
 
+
   // ===== Store: "pedido actual" para que Juegos sepan dónde están parados =====
   private _pedidoActualId = signal<number | null>(null);
   pedidoActualId = this._pedidoActualId.asReadonly();
@@ -20,6 +21,8 @@ export class PedidosService {
     this.setPedidoActualId(ultimo?.id ?? null);
     return ultimo?.id ?? null;
   }
+
+
 
   // ---------- MESAS ----------
   async getMesaIdPorNumero(numeroMesa: number): Promise<number | null> {
@@ -516,4 +519,58 @@ export class PedidosService {
       this.sb.supabase.removeChannel(channel);
     };
   }
+
+
+    /////////////////////////////////////////////
+   async verificarPedidoCompleto(pedidoId: number) {
+      const { data: detalles, error } = await this.sb.supabase
+        .from('pedido_detalle')
+        .select('estado')
+        .eq('pedido_id', pedidoId);
+
+      if (error) throw error;
+
+      const hay = Array.isArray(detalles) && detalles.length > 0;
+      const todosListos = hay && detalles.every(d => d.estado === 'listo');
+      const algunEnPrep = hay && detalles.some(d => d.estado === 'en_preparacion');
+
+      
+      const nuevoEstado: PedidoEstado =
+        todosListos ? PedidoEstado.Listo :
+        (algunEnPrep ? PedidoEstado.EnPreparacion : PedidoEstado.Confirmado);
+
+      const { error: errUpd } = await this.sb.supabase
+        .from('pedidos') 
+        .update({ estado: nuevoEstado })
+        .eq('id', pedidoId);
+
+      if (errUpd) throw errUpd;
+
+  
+  }
+
+  //  El mozo marca ENTREGADO
+    async marcarEntregado(pedidoId: number) {
+      const { error } = await this.sb.supabase
+        .from('pedidos')
+        .update({ estado: PedidoEstado.Entregado })
+        .eq('id', pedidoId);
+      if (error) throw error;
+
+      
+    }
+
+    // El cliente confirma recepción (flag booleano)
+    async confirmarRecepcionCliente(pedidoId: number) {
+      const { error } = await this.sb.supabase
+        .from('pedidos')
+        .update({ cliente_recibio: true }) 
+        .eq('id', pedidoId);
+      if (error) throw error;
+
+      
+    }
+
+
+
 }

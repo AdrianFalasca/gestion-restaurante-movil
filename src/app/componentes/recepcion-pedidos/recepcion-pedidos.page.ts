@@ -64,6 +64,7 @@ export class RecepcionPedidosPage implements OnInit {
   nuevoEstadoDetalle: EstadoItem | null = null;
   anteriorEstadoDetalle: EstadoItem | null = null;
 
+
   constructor() { }
 
   ngOnInit() {
@@ -113,15 +114,29 @@ export class RecepcionPedidosPage implements OnInit {
     this.detalleAModificar = pedidoDetalleAlter;
     this.anteriorEstadoDetalle = this.detalleAModificar.estado;
     this.nuevoEstadoDetalle = nuevoEstadoDetalle;
+
   }
 
-  cerrarModalConfirm(respuesta: boolean) {
+cerrarModalConfirm(respuesta: boolean) {
+
+
     if (respuesta) {
       this.detalleAModificar!.estado = this.nuevoEstadoDetalle!;
       this.pedidoDetalleService.modificarPedidoDetalle(this.detalleAModificar!).then(({ error }) => {
         if (!error) {
           this.mostrarToast('Pedido modificado!', 'success');
+
+           // si se puso un ítem en preparación, marcar el pedido en preparación
+        if (this.nuevoEstadoDetalle === 'en_preparacion') {
+            this.pedidosService.cambiarEstadoPedido(
+            this.detalleAModificar!.pedido_id,
+            PedidoEstado.EnPreparacion   
+          );
+        }
+        // y para listo!!
           if (this.nuevoEstadoDetalle == "listo") {
+            this.pedidosService.verificarPedidoCompleto(this.detalleAModificar!.pedido_id); 
+
             this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
               if (!error) {
                 if (data) {
@@ -131,10 +146,10 @@ export class RecepcionPedidosPage implements OnInit {
                       pedidoModificar.estado = PedidoEstado.Listo;
                       this.pedidosService.modificarPedido(pedidoModificar);
                       this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
-                      this.mostrarToast('todos lsitos!', 'success');
+                      this.mostrarToast('todos listos!', 'success');
                       console.log("LISTOS");
                     } else {
-                      this.mostrarToast('no todos lsitos', 'danger');
+                      this.mostrarToast('no todos listos', 'danger');
                       console.log("NOPE");
                     };
                   })

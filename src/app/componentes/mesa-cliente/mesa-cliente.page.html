@@ -1,10 +1,16 @@
 <app-navbar></app-navbar>
+
 <ion-content [fullscreen]="true" class="bg-saosa">
+
+
+  <ng-container *ngIf="!mostrarVistaPostEntrega(); else postEntrega">
+  
+
   <div class="wrap">
 
     <!-- Header con botón de carrito -->
     <div class="header-line">
-      <h2>Menú de productos</h2>
+      <h2>Menú</h2>
 
       <div class="pedido-status-wrap">
         <ion-button
@@ -116,6 +122,22 @@
             Confirmado
           </ion-badge>
 
+          <!-- Badge si está En preparación -->
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" color="warning" slot="start">
+            En preparación
+          </ion-badge>
+
+          <!-- Badge si está Listo -->
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" color="tertiary" slot="start">
+            Listo
+          </ion-badge>
+
+          <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" color="tertiary" slot="start">
+            Entregado
+          </ion-badge>
+
+
+
           <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
 
           <ion-buttons slot="end">
@@ -145,6 +167,31 @@
           <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">
             ¡Tu pedido fue <strong>confirmado</strong> por el mozo! Ya está en preparación 🍽️
           </p>
+          
+            <!--Mensaje para en prep -->
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" class="hint" style="margin:8px 0;">
+             Tu pedido está <strong>en preparación</strong>. ¡Ya casi sale!
+          </p>
+
+          <!--Mensaje para listo -->
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" class="hint success" style="margin:8px 0;">
+            ¡Tu pedido está <strong>listo</strong>! El mozo se acercará con tu pedido.
+          </p>
+
+          <!-- cuando el mozo marcó Entregado pero el cliente aún NO confirmó -->
+          <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado && !pedidoActual()?.cliente_recibio"
+            class="hint" style="margin:8px 0;">
+            Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
+          </p>
+
+          <ion-button
+            *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado && !pedidoActual()?.cliente_recibio"
+            expand="block" size="default"
+            (click)="confirmarRecepcion()">
+            ✅ Confirmar recepción
+          </ion-button>
+
+        
 
           <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
             <ion-item *ngFor="let it of resumenPedido()">
@@ -203,4 +250,50 @@
     [tipo]="toastTipo()"
     [duracion]="toastDuracion()">
   </app-toast>
+
+</ng-container>
+
+  <!--  NUEVA VISTA POST-ENTREGA -->
+  <ng-template #postEntrega>
+    <div class="wrap">
+      <ion-header>
+        <ion-toolbar class="cart-toolbar">
+          <ion-badge color="tertiary" slot="start">Recibido</ion-badge>
+          <ion-title>🥙 Disfrute de su pedido!</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <div class="modal-body">
+        <div class="content-center">
+          <app-saosa-hero
+            title="¡Pedido recibido!"
+            [subtitle]="'Mesa ' + (numero() ?? '')"
+            img="assets/imgs/logo_transparente.png">
+          </app-saosa-hero>
+     
+          <p class="hint success" style="margin:12px 0;">
+            Confirmaste la recepción.
+          </p>
+
+          <ion-button expand="block" [routerLink]="['/juegos/sala-de-juegos']">
+            🎮 SALA DE JUEGOS
+          </ion-button>
+
+          <ion-button expand="block" [routerLink]="['/encuesta-cliente']">
+            📝 COMPLETAR ENCUESTA
+          </ion-button>
+
+          <ion-button expand="block"  (click)="pedirLaCuenta()">
+            💳 PEDIR LA CUENTA
+          </ion-button>
+
+          <ion-button expand="block" [routerLink]="['/encuestas']">
+            📊 VER ENCUESTAS
+          </ion-button>
+
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
 </ion-content>

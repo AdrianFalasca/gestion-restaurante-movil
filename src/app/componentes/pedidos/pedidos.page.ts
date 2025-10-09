@@ -1,5 +1,5 @@
 import { lastValueFrom } from 'rxjs';
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed} from '@angular/core';
 import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
@@ -12,6 +12,7 @@ import { PedidoEstado } from 'src/app/enums/enums';
 import { PushService } from 'src/app/servicios/push-service';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
 import { Pedido } from 'src/app/interfaces/interfaces';
+
 
 type EstadoFiltro = PedidoEstado | 'todos';
 
@@ -32,6 +33,7 @@ type EstadoFiltro = PedidoEstado | 'todos';
 export class PedidosPage implements OnInit {
   private pedidosSrv = inject(PedidosService);
   private push = inject(PushService);
+
 
   // Exponer enum al template
   PedidoEstado = PedidoEstado;
@@ -90,9 +92,12 @@ export class PedidosPage implements OnInit {
     return est === PedidoEstado.Listo;
   }
 
-  ngOnInit(): void {
-    this.cargar();
-  }
+ ngOnInit() {
+
+  this.cargar();                       
+}
+      
+  
 
   async cargar(refresher?: HTMLIonRefresherElement) {
     this.cargando.set(true);
@@ -216,4 +221,6 @@ export class PedidosPage implements OnInit {
       default: return 'medium';
     }
   }
+
+   
 }
