@@ -1,13 +1,161 @@
+$saosa-primary: #F48C2B;
+$saosa-primary-25: rgba(244,140,43,.25);
+$saosa-primary-20: rgba(244,140,43,.20);
+$saosa-primary-12: rgba(244,140,43,.12);
+$saosa-text-soft: #FFF3E9;
+$saosa-status: #FFD9B3;
+
+.saosa-bg { --background: #0b0b10; }
+
+.wrap {
+  max-width: 520px; margin: 0 auto; padding: 20px 16px 28px;
+  display: grid; gap: 16px;
+}
+
+.header {
+  background: rgba(22,22,30,.85);
+  border: 1px solid $saosa-primary-25;
+  border-radius: 18px; padding: 14px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  box-shadow: 0 10px 30px $saosa-primary-12, inset 0 1px 0 rgba(255,255,255,.04);
+
+  .title { display: flex; align-items: center; gap: 10px; }
+  h2 { margin: 0; font-weight: 800; color: $saosa-text-soft; }
+  .logo-dot {
+    width: 12px; height: 12px; border-radius: 999px;
+    background: linear-gradient(135deg, $saosa-primary, darken($saosa-primary, 12%));
+    box-shadow: 0 0 12px rgba(244,140,43,.55);
+  }
+  .status { font-weight: 700; color: $saosa-status; }
+}
+
+.gallows-card {
+  background: rgba(22,22,30,.55);
+  border: 1px solid $saosa-primary-20;
+  border-radius: 22px;
+  padding: 16px 0;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+  display: grid; place-items: center;
+
+  ion-img {
+    display: block;
+    width: 90%;        
+    max-width: 400px;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+}
+
+/* Palabra */
+.word-card {
+  background: rgba(22,22,30,.55);
+  border: 1px solid $saosa-primary-20;
+  border-radius: 18px;
+  padding: 10px 12px;
+}
+
 .palabra {
   display: flex;
   justify-content: center;
-  gap: 12px; // espacio entre casilleros
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;         /* una sola línea */
+  transform: scale(0.9);     /* ajusta si es larga */
+  transform-origin: center;
+  overflow: hidden;
 }
 
 .casillero {
+  display: inline-block;
   font-size: 2rem;
-  font-weight: bold;
-  border-bottom: 2px solid #333; // simula la línea de casillero
-  min-width: 24px; // ancho mínimo para que todos ocupen lugar aunque sea "_"
+  font-weight: 900;
+  border-bottom: 2px solid #ccc; /* línea clara sobre fondo oscuro */
+  min-width: 24px;
+  line-height: 2.2rem;
   text-align: center;
+  padding: 0 6px;
+  color: #ffffff;            /* letras descubiertas bien visibles */
+}
+
+/* Teclado */
+.keyboard-card {
+  background: rgba(22,22,30,.55);
+  border: 1px solid $saosa-primary-20;
+  border-radius: 22px;
+  padding: 14px 10px 18px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+}
+
+.keyboard {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 10px;
+  justify-items: center;
+}
+
+.tecla {
+  --border-radius: 10px;
+  --background: #F48C2B;    
+  --color: #0b0b10;        
+  --border-color: #F48C2B;
+  --background-activated: rgba(244,140,43,.85);
+  --background-focused: rgba(244,140,43,.85);
+  --ripple-color: #0b0b10;
+  min-width: 44px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: 0 8px 18px $saosa-primary-12;
+}
+
+/* Estados de la tecla */
+ion-button.ok {
+  --background: #2ecc71; --color: #ffffff; --border-color: #2ecc71;
+}
+ion-button.bad {
+  --background: #e74c3c; --color: #ffffff; --border-color: #e74c3c;
+}
+ion-button.tecla[disabled] {
+  opacity: .85;
+  --background: #222;  --color: #ccc;  --border-color: #444;
+}
+
+/* Resultado */
+.alerta-card {
+  background: rgba(22,22,30,.85);
+  border-radius: 18px; padding: 16px;
+  text-align: center; border: 1px solid $saosa-primary-20;
+  h3 { margin: 0 0 12px; color: #fff; font-weight: 800; }
+  &.win { box-shadow: 0 0 20px rgba(46,204,113,.25) inset; }
+  &.lose { box-shadow: 0 0 20px rgba(231,76,60,.25) inset; }
+
+  ion-button {
+    --border-radius: 999px;
+    --border-color: rgba(244,140,43,.6);
+    --color: #FFF3E9;
+    --background: rgba(244,140,43,.15);
+    --background-activated: rgba(244,140,43,.25);
+    --border-width: 1px;
+    box-shadow: 0 10px 26px $saosa-primary-12;
+  }
+}
+
+@media (max-width: 400px) {
+  .keyboard { grid-template-columns: repeat(6, minmax(40px, 1fr)); gap: 8px; }
+  .casillero { font-size: 1.8rem; }
+}
+
+
+/* Reducir la imagen del ahorcado */
+.gallows-card ion-img {
+  max-width: 320px;               
+  max-height: min(28dvh, 260px); 
+}
+
+.word-card .casillero {
+  font-size: clamp(18px, 4.6vw, 26px);  
+  min-width: 18px;                   
+  padding: 0 3px;                      
 }
