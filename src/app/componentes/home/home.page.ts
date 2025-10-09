@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonContent, IonButton, IonIcon, IonSpinner, ToastController } from '@ionic/angular/standalone';
+import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
@@ -14,7 +14,8 @@ import { PushService } from 'src/app/servicios/push-service';
 // Mesas
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
-import { UpperCasePipe } from '@angular/common';
+import { UpperCasePipe, TitleCasePipe } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-home',
@@ -28,8 +29,10 @@ import { UpperCasePipe } from '@angular/common';
     IonSpinner,
     NavbarComponent,
     RouterLink,
-    RolPipePipe, UpperCasePipe
-  ],
+    RolPipePipe, UpperCasePipe,
+    IonBadge,
+    TitleCasePipe
+],
 })
 export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -49,8 +52,13 @@ export class HomePage implements OnInit, OnDestroy {
   enFila     = signal(false);
   private lastScanText: string | null = null;
 
+  pedidoConfirmado = signal(false);
+
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
+
+  ultimoPedidoEstado: PedidoEstado | null = null;
+
 
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
@@ -260,14 +268,16 @@ export class HomePage implements OnInit, OnDestroy {
 
       // 👇 NUEVO: chequear estado del último pedido (mesa + usuario)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+      this.ultimoPedidoEstado = ultimo ? ultimo.estado : null;  // 👈 solo el estado
 
       if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
-        // Ir directo a la sala de juegos si el pedido está confirmado
-        
-        // Guarda el número de pedido para que los juegos lo lean
+        // guardar el pedido actual pero no redigire
         this.pedidos.setPedidoActualId(ultimo.id);
 
-        await this.router.navigate(['/juegos/sala-de-juegos']);
+      //  señal nueva para mostrar el boton de IR A JUEGOS!!
+      //  señal nueva para mostrar el boton de IR A JUEGOS!!
+      //  PARA SACARLA PONER EL FALSE DONDE SE ENECESITA
+        this.pedidoConfirmado.set(true); 
         return;
       }
 
@@ -284,10 +294,45 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-
   irAlChatMesa() {
     const numero = this.mesaAsignada()?.numero_de_mesa ?? this.getMesaNumeroCache();
     if (!numero) return;
     this.router.navigate(['/chat/mesa', numero]);
   }
+
+  irASalaDeJuegos() {
+    this.router.navigate(['/juegos/sala-de-juegos']);
+  }
+
+
+  badgeColor(estado: PedidoEstado | string | number | null): string {
+    switch (estado) {
+      case PedidoEstado.Pendiente:
+      case 'Pendiente':      return 'medium';
+
+      case PedidoEstado.Solicitado:
+      case 'Solicitado':     return 'warning';
+
+      case PedidoEstado.Rechazado:
+      case 'Rechazado':      return 'danger';
+
+      case PedidoEstado.Confirmado:
+      case 'Confirmado':     return 'success';
+
+      case PedidoEstado.EnPreparacion:
+      case 'EnPreparacion':  return 'tertiary';
+
+      case PedidoEstado.Listo:
+      case 'Listo':          return 'success';
+
+      case PedidoEstado.Entregado:
+      case 'Entregado':      return 'secondary';
+
+      case PedidoEstado.Finalizado:
+      case 'Finalizado':     return 'dark';
+
+      default:               return 'medium';
+    }
+  }
+
 }

@@ -176,3 +176,42 @@
   .mesa { gap: 10px; }
   .card { min-height: 82px; }
 }
+
+/* --- CTA Siguiente (protagonista) --- */
+.next-wrap { margin: 8px 0 4px; }
+
+.btn-next {
+  --border-radius: 9999px;
+  --padding-start: 22px;
+  --padding-end: 22px;
+  --background: var(--accent);
+  --color: #0b0f1a; /* texto oscuro sobre acento */
+  --background-activated: color-mix(in oklab, var(--accent) 92%, black);
+  --background-focused:   color-mix(in oklab, var(--accent) 85%, black);
+  font-weight: 800;
+  letter-spacing: .3px;
+  box-shadow: 0 12px 28px color-mix(in oklab, var(--accent) 45%, transparent);
+  transform: translateZ(0);
+}
+
+/* sutil “tap” */
+.btn-next:active { transform: translateY(1px); }
+
+/* --- Reiniciar (secundario) --- */
+.restart-wrap { margin: 8px 0 0; }
+
+.btn-restart {
+  --border-radius: 9999px;
+  --padding-start: 18px;
+  --padding-end: 18px;
+  --color: var(--text-soft);
+  --border-color: color-mix(in oklab, var(--accent) 40%, white);
+  --background: transparent;
+  opacity: .9;
+}
+
+/* Responsive tweaks */
+@media (max-width: 480px) {
+  .btn-next { font-size: 16px; }
+  .btn-restart { font-size: 14px; }
+}

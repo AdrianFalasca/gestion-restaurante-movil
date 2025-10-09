@@ -88,3 +88,18 @@
 //   --ripple-color: rgba(255, 255, 255, 0.25);
 //   min-width: 130px;
 // }
+
+
+.estado-pedido {
+  font-size: 1.1rem;        // texto general
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.estado-badge {
+  font-size: 1rem;          // tamaño del estado dentro del badge
+  padding: 4px 10px;
+  font-weight: bold;
+  vertical-align: middle;
+}
+

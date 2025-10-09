@@ -168,7 +168,7 @@ export class PedidosPage implements OnInit {
         this.showToast(`Se rechazó el pedido #${pedidoId}.`, 'danger');
       } else if (nuevoEstado === PedidoEstado.Confirmado) {
       this.showToast(
-          `Se confirmó el pedido #${pedidoId}. ¡A jugar para obtener descuentos!!`,
+          `Se confirmó el pedido #${pedidoId}.!`,
           'success'
         );      
       } else if (nuevoEstado === PedidoEstado.Entregado) {
