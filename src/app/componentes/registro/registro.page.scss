@@ -1,11 +1,11 @@
 
 /* ===== Hero ===== */
 
-.bg-saosa {
-  --background:
-    linear-gradient(rgba(12,12,14,.55), rgba(10,10,12,.75)),
-    url('../../../assets/imgs/fondo.jpg') center center / cover no-repeat;
-}
+// .bg-saosa {
+//   --background:
+//     linear-gradient(rgba(12,12,14,.55), rgba(10,10,12,.75)),
+//     url('../../../assets/imgs/fondo.jpg') center center / cover no-repeat;
+// }
 
 
 .form-container {
@@ -30,23 +30,24 @@
   min-height: clamp(260px, 46vh, 520px);
 }
 
-ion-item {
-  display: block;
-  margin-top: 5px;
-  --background: rgba(255,255,255,.06);
-  --border-radius: 12px;
-  --highlight-color-focused: var(--saosa-brand);
-  --color: #fff;
-  --placeholder-color: rgba(255,255,255,.65);
-}
+// ion-item {
+//   display: block;
+//   margin-top: 5px;
+//   --background: rgba(255,255,255,.06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255,255,255,.65);
+// }
 
-ion-input {
-  --color: #fff;
-  --placeholder-color: rgba(243, 14, 14, 0.65);
-  --highlight-color-focused: var(--saosa-brand);
-  --highlight-color-invalid: #ff6b6b;
-  --highlight-color-valid: #5dd6a3;
-}
+// ion-input {
+//   --color: #fff;
+//   --placeholder-color: rgba(243, 14, 14, 0.65);
+//   --highlight-color-focused: var(--saosa-brand);
+//   --highlight-color-invalid: #ff6b6b;
+//   --highlight-color-valid: #5dd6a3;
+//   font-size: large;
+// }
 
 .foto {
   height: 12vh;
@@ -58,9 +59,9 @@ ion-input {
   overflow: hidden;    /* importante para que no se desborde la imagen */
 }
 
-ion-input{
-  font-size: large;
-}
+// ion-input{
+//   font-size: large;
+// }
 
 .error-msg {
   font-size: large;   /* 👈 lo ajustás a tu gusto */
@@ -68,15 +69,26 @@ ion-input{
   margin-left: 16px;
 }
 
-.field {
-  display: block;
-  margin-top: 4px;
-  --background: rgba(255,255,255,.06);
-  --border-radius: 12px;
-  --highlight-color-focused: var(--saosa-brand);
-  --color: #fff;
-  --placeholder-color: rgba(255,255,255,.65);
-}
+
+// .field {
+//   display: block;
+//   margin-top: 4px;
+//   --background: rgba(8, 8, 8, 0.8);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #0b0b0be7;
+//   --placeholder-color: rgba(19, 18, 18, 0.859);
+// }
+
+// .field {
+//   display: block;
+//   margin-top: 4px;
+//   --background: rgba(255,255,255,.06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255,255,255,.65);
+// }
 
 .dni-row {
   display: flex;
@@ -152,3 +164,8 @@ ion-input{
 //   .spin { animation: none; }
 //   .saosa-loading-overlay { animation: none; }
 // }
+
+
+ion-select-option{
+  background-color: black;
+}

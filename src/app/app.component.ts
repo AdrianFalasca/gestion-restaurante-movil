@@ -23,6 +23,7 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
+    document.documentElement.setAttribute('data-theme', 'dark');
     // 1) Esperar a que la plataforma y los plugins estén listos
     await this.platform.ready();
 
@@ -43,7 +44,7 @@ export class AppComponent implements OnInit {
     try {
       await StatusBar.setOverlaysWebView({ overlay: false });
       await StatusBar.setBackgroundColor({ color: SAOSA_COLORS.saosaOrange });
-      await StatusBar.setStyle({ style: Style.Light });
+      await StatusBar.setStyle({ style: Style.Dark });
     } catch {
       console.warn('StatusBar no disponible (web o plataforma sin plugin)');
     }

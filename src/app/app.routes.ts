@@ -5,6 +5,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
+      // import('./componentes/home/home.page').then(m => m.HomePage),
       import('./componentes/splash/splash.component').then(m => m.SplashComponent),
     pathMatch: 'full',
   },
@@ -58,7 +59,6 @@ export const routes: Routes = [
     path: 'encuesta-cliente',
     loadComponent: () => import('./componentes/encuesta-cliente/encuesta-cliente.page').then(m => m.EncuestaClientePage)
   },
-
   {
     path: 'asignar-mesas',
     loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then(m => m.AsignarMesasPage)
@@ -79,7 +79,6 @@ export const routes: Routes = [
     path: 'juegos/mayor-menor',
     loadComponent: () => import('./componentes/juegos/mayor-menor/mayor-menor.page').then(m => m.MayorMenorPage)
   },
-
   {
     path: 'mesa/:numero',
     loadComponent: () => import('./componentes/mesa-cliente/mesa-cliente.page').then(m => m.MesaClientePage)
@@ -88,22 +87,19 @@ export const routes: Routes = [
     path: 'chat/mesa/:numero',
     loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
   },
-
-
-{ path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage) 
-
-    },
-    {
-      path: 'juegos/sala-de-juegos',
-      loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then(m => m.SalaDeJuegosPage)
+  {
+    path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage)
+  },
+  {
+    path: 'juegos/sala-de-juegos',
+    loadComponent: () => import('./componentes/juegos/sala-de-juegos/sala-de-juegos.page').then(m => m.SalaDeJuegosPage)
   },
   {
     path: 'pedidos',
-    loadComponent: () => import('./componentes/pedidos/pedidos.page').then( m => m.PedidosPage)
-    },
+    loadComponent: () => import('./componentes/pedidos/pedidos.page').then(m => m.PedidosPage)
+  },
   {
     path: 'recepcion-pedidos',
     loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
   }
-
 ];

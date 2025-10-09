@@ -1,52 +1,125 @@
-/* Paleta “oficial” de Ionic (para usar color="primary", etc.) */
 :root {
-  --ion-color-primary: #f48c2b;
-  --ion-color-primary-rgb: 244, 140, 43;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #d77b26;
-  --ion-color-primary-tint: #f59d4b;
+    --ion-color-primary: #f48c2b;
+    --ion-color-primary-rgb: 244, 140, 43;
+    --ion-color-primary-contrast: #ffffff;
+    --ion-color-primary-contrast-rgb: 255, 255, 255;
+    --ion-color-primary-shade: #d77b26;
+    --ion-color-primary-tint: #f59d4b;
+    --ion-color-medium: #f5f5f5;
+    --ion-color-light: #f5f5f5;
+    --ion-color-dark: #f5f5f5;
+    /* Fondo y texto base */
+    --ion-background-color: --saosa-black;
+    --ion-text-color: --saosa-text-on-dark;
 
-  --saosa-brown: #8b5e34;
-  --saosa-brown-700: #6f4522;
-  --saosa-black: #0f0f0f;
-  --saosa-text-on-dark: #f5f5f5;
+    --saosa-brown: #8b5e34;
+    --saosa-brown-700: #6f4522;
+    --saosa-black: #0f0f0f;
+    --saosa-text-on-dark: #f5f5f5;
+    --saosa-accent: #f4b04a;
 
-  /* Opcional: warning/danger alineados a la  paleta */
-  --ion-color-warning: #ffb84d;
-  --ion-color-tertiary: #5a2e0e;
-}
+    /* Color principal pedido */
+    --saosa-brand: #F48C2B;
 
-/* Color personalizado “saosa” */
-:root {
-  --ion-color-saosa: #f48c2b;
-  --ion-color-saosa-rgb: 244, 140, 43;
-  --ion-color-saosa-contrast: #ffffff;
-  --ion-color-saosa-contrast-rgb: 255, 255, 255;
-  --ion-color-saosa-shade: #d77b26;
-  --ion-color-saosa-tint: #f59d4b;
-}
+    /* Opcional: warning/danger alineados a la  paleta */
+    --ion-color-warning: #ffb84d;
+    --ion-color-tertiary: #5a2e0e;
 
-/* REGISTRO necesario para que color="saosa" funcione */
-.ion-color-saosa {
-  --ion-color-base: var(--ion-color-saosa);
-  --ion-color-base-rgb: var(--ion-color-saosa-rgb);
-  --ion-color-contrast: var(--ion-color-saosa-contrast);
-  --ion-color-contrast-rgb: var(--ion-color-saosa-contrast-rgb);
-  --ion-color-shade: var(--ion-color-saosa-shade);
-  --ion-color-tint: var(--ion-color-saosa-tint);
-}
-
-ion-input{
-  font-size: x-large;
+    --ion-color-saosa: #f48c2b;
+    --ion-color-saosa-rgb: 244, 140, 43;
+    --ion-color-saosa-contrast: #ffffff;
+    --ion-color-saosa-contrast-rgb: 255, 255, 255;
+    --ion-color-saosa-shade: #d77b26;
+    --ion-color-saosa-tint: #f59d4b;
 }
 
 
-ion-button[fill="outline"] {
-  --border-color: var(--ion-color-saosa);   /* color del borde */
-  color: var(--ion-color-saosa);          /* color del texto/ícono */
-  --border-width: 2px;       /* grosor del borde */
-  --border-radius: 12px;     /* esquinas redondeadas */
-  --padding-start: 16px;     /* padding izq */
-  --padding-end: 16px;       /* padding der */
-}
+
+
+
+// ion-item {
+//   display: block;
+//   margin-top: 14px;
+//   --background: rgba(255, 255, 255, .06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255, 255, 255, .65);
+// }
+
+// ion-input::part(error-text) {
+//   font-size: 20px;
+//   /* cambia el tamaño */
+//   font-weight: bold;
+//   /* opcional */
+// }
+
+// .field {
+//   display: block;
+//   margin-top: 4px;
+//   --background: rgba(255,255,255,.06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255,255,255,.65);
+// }
+
+// ion-input {
+//   --color: #fff;
+//   --placeholder-color: rgba(243, 14, 14, 0.65);
+//   --highlight-color-focused: var(--saosa-brand);
+//   --highlight-color-invalid: #ff6b6b;
+//   --highlight-color-valid: #5dd6a3;
+// }
+
+
+
+
+
+// ion-content{
+//   color: rgb(236, 6, 6);
+//   background-color: aqua;
+// }
+
+
+// |------------------------------------------------------------------------------|
+// |---------------------------------COLORES GLOBALES--------------------------------|
+// |------------------------------------------------------------------------------|
+// :root {
+//   --saosa-primary: #f5f5f5;
+//   --saosa-brown: #8b5e34;
+//   --saosa-brown-700: #6f4522;
+//   --saosa-black: #0f0f0f;
+//   --saosa-text-on-dark: #f5f5f5;
+
+// .field {
+// display: block;
+// margin-top: 4px;
+// --background: rgba(255, 255, 255, .06);
+// --border-radius: 12px;
+// --highlight-color-focused: #0ef121;
+// --color: #fff;
+// --placeholder-color: rgba(246, 17, 17, 0.65);
+// }
+
+
+
+// }
+
+// .field {
+//   display: block;
+//   margin-top: 4px;
+//   --background: rgba(255,255,255,.06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255,255,255,.65);
+// }
+
+// ion-input {
+//   --color: #fff;
+//   --placeholder-color: rgba(243, 14, 14, 0.65);
+//   --highlight-color-focused: var(--saosa-brand);
+//   --highlight-color-invalid: #ff6b6b;
+//   --highlight-color-valid: #5dd6a3;
+// }

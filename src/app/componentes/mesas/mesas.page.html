@@ -1,6 +1,6 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="bg-saosa">
   <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
     <!-- Número de mesa -->
     <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
@@ -28,7 +28,7 @@
     <!-- Tipo -->
     <ion-item [class.err]="f.tipo.invalid && (f.tipo.dirty || f.tipo.touched)">
       <ion-label>Tipo</ion-label>
-      <ion-select formControlName="tipo" interface="action-sheet">
+      <ion-select formControlName="tipo" interface="popover">
         <ion-select-option value="standard">Estándar</ion-select-option>
         <ion-select-option value="vip">VIP</ion-select-option>
         <ion-select-option value="mov_reducida">Mov. reducida</ion-select-option>

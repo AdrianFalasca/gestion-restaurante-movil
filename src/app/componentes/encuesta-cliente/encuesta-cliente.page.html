@@ -1,6 +1,6 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="bg-saosa">
   <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
     <div *ngIf="msgOk()" class="msg ok">{{ msgOk() }}</div>
     <div *ngIf="msgErr()" class="msg err">{{ msgErr() }}</div>

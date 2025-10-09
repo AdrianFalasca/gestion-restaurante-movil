@@ -11,9 +11,9 @@
       <!-- <h3 style="margin: 0px 0px;">Por favor, seleccione un rol:</h3> -->
       <h3 style="margin: 0px 0px;">Registro</h3>
 
-      <ion-select style="font-size: larger; margin: 0px 0px;" class="field" label="Tipo de cliente"
-        label-placement="stacked" aria-label="Fruit" formControlName="rol" interface="popover"
-        placeholder="Seleccionar rol" label="ROL" fill="solid" errorText="">
+      <ion-select label="Tipo de cliente"
+         formControlName="rol" interface="popover" [interfaceOptions]="customSelectOptions"
+        placeholder="Seleccionar rol" label="ROL" errorText="" class="field">
         @if(auth.usuarioActual?.rol == "duenio"){
         <ion-select-option value="duenio">Dueño</ion-select-option>
         <ion-select-option value="supervisor">Supervisor</ion-select-option>
@@ -35,6 +35,7 @@
         }
       </ion-select>
 
+
       <!-- @if(miFormulario.get('rol')?.invalid && miFormulario.get('rol')?.touched){
       <p class="error-msg">
         Rol obligatorio
@@ -45,7 +46,7 @@
 
       <div class="dni-row">
         <ion-input class="field" style="margin: 0px;" formControlName="documento" type="number" label="Documento"
-          fill="solid" errorText="">
+          fill="outline" errorText="">
         </ion-input>
 
 
@@ -74,7 +75,7 @@
       </ion-button> -->
 
 
-      <ion-input class="field" formControlName="nombre" label="Nombre" fill="solid"></ion-input>
+      <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
       @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
       <p class="error-msg">
         Nombre obligatorio (mínimo 3 caracteres alfabéticos)
@@ -89,7 +90,7 @@
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
 
 
-      <ion-input class="field" formControlName="apellido" label="Apellido" fill="solid" errorText=""></ion-input>
+      <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
 
 
       @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
@@ -99,8 +100,8 @@
       }
 
 
-      <ion-input class="field" type="email" formControlName="email" label="Correo" fill="solid"
-        errorText=""></ion-input>
+      <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline"
+        errorText="" ></ion-input>
 
       @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
       <p class="error-msg">
@@ -108,7 +109,7 @@
       </p>
       }
 
-      <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="solid"
+      <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline"
         errorText=""></ion-input>
 
 
@@ -118,7 +119,7 @@
       </p>
       }
 
-      <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña" fill="solid"
+      <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña" fill="outline"
         errorText=""></ion-input>
 
       @if(miFormulario.get('contraseniaDos')?.invalid && miFormulario.get('contraseniaDos')?.touched){

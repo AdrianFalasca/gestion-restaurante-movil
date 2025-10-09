@@ -1,9 +1,7 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true">
-  <ion-toolbar class="ion-padding">
-    <ion-title size="large">Agregar Plato</ion-title>
-  </ion-toolbar>
+<ion-content [fullscreen]="true" class="bg-saosa ion-text-center">
+  <h3 >Agregar Plato</h3>
 
   <form [formGroup]="miFormulario" (ngSubmit)="guardar()">
 
@@ -11,8 +9,9 @@
       <ion-input
         formControlName="nombre"
         label="Nombre del plato"
-        fill="solid"
-        errorText="Obligatorio: 3 a 60 caracteres">
+        fill="outline"
+        errorText="Obligatorio: 3 a 60 caracteres"
+        class="field">
       </ion-input>
     </ion-item>
 
@@ -21,9 +20,10 @@
       <ion-textarea
         formControlName="descripcion"
         label="Descripción"
-        fill="solid"
+        fill="outline"
         [autoGrow]="true"
-        errorText="Obligatoria: 10 a 500 caracteres">
+        errorText="Obligatoria: 10 a 500 caracteres"
+        class="field">
       </ion-textarea>
     </ion-item>
 
@@ -34,8 +34,9 @@
         inputmode="numeric"
         formControlName="tiempo_prep_min"
         label="Tiempo de preparación"
-        fill="solid"
-        errorText="Debe estar entre 15 y 150 minutos">
+        fill="outline"
+        errorText="Debe estar entre 15 y 150 minutos"
+        class="field">
       </ion-input>
     </ion-item>
 
@@ -46,8 +47,9 @@
         inputmode="numeric"
         formControlName="precio"
         label="Precio ($)"
-        fill="solid"
-        errorText="Mínimo $300">
+        fill="outline"
+        errorText="Mínimo $300"
+        class="field">
       </ion-input>
     </ion-item>
 

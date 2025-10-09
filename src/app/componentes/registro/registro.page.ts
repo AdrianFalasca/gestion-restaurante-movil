@@ -24,6 +24,7 @@ import { EmailService } from 'src/app/servicios/email-service';
 import { SaosaHeroComponent } from '../../comp-reutilizables/saosa-hero/saosa-hero.component';
 import { OkModalComponent } from '../modales/ok-modal/ok-modal.component';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
+import { IonicModule } from "@ionic/angular";
 
 // Registrar los íconos que vas a usar
 addIcons({
@@ -50,11 +51,14 @@ addIcons({
     // Componentes propios
     NavbarComponent,
     ToastComponent,
-    ConfirmacionModalComponent
+    ConfirmacionModalComponent,
+    IonicModule
   ],
 })
 export class RegistroPage implements OnInit {
-
+  customSelectOptions = {
+    cssClass: 'my-custom-select-class',
+  };
   // Modal: inicializacion
   titulo = '';
   mensaje = '';
@@ -90,6 +94,8 @@ export class RegistroPage implements OnInit {
   constructor(private fb: FormBuilder, private router: Router, private emailService: EmailService,) { }
 
   ngOnInit() {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    
     // (Opcional) inicializar push si no lo hacés en app.component.ts
     this.push.init().catch(err => console.warn('[Push] init error:', err));
 
@@ -305,7 +311,7 @@ export class RegistroPage implements OnInit {
       this.miFormulario.reset();
       this.fotoUrl = null;
       this.mostrarToast("! Éxito, nuevo usuario creado ¡", "success");
-      if (nuevoUsuario.rol == Rol.ClienteAnonimo){
+      if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
         await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!).then(() => {
           // this.router.navigate(['/home']);
         });

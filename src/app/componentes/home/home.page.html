@@ -7,7 +7,7 @@
     <!-- ------------------- TEST ------------------- -->
     <!-- <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
-    </ion-button>
+    </ion-button> -->
     <!-- ------------------- TEST ------------------- -->
 
     @if (auth.usuarioActual) {
@@ -17,9 +17,9 @@
       <div slot="end">
         <h3 style="color: var(--ion-color-primary);">  ({{ auth.usuarioActual.rol! | rolPipe}}) </h3>
       </div>
-      <strong>
-        Bienvenido {{ auth.usuarioActual.nombre | uppercase }}  {{ auth.usuarioActual.apellido | uppercase}} a saosaApp!.
-      </strong>
+      
+        <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }}  {{ auth.usuarioActual.apellido | uppercase}} a saosaApp!.</h1>
+      
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (!scanned() && !enFila() && !mesaAsignada()) {
@@ -144,7 +144,7 @@
       <!-- Logo para no logueado -->
       <div class="logo-container texto">
         <img src="assets/imgs/logo_transparente.png" alt="Logo SaosaApp" />
-        <strong >Bienvenido a saosaApp.</strong>
+        <h1>Bienvenido a saosaApp.</h1>
       </div>
     }
   </div>

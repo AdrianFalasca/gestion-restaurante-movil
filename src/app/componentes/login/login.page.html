@@ -21,7 +21,7 @@
     <!-- Formulario -->
     <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="login-form" [attr.aria-busy]="isLoading()">
 
-      <ion-input class="field error-big" type="email" label="Correo" formControlName="email" fill="solid">
+      <ion-input class="field error-big" type="email" label="Correo" formControlName="email" fill="outline">
       </ion-input>
 
       @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
@@ -31,7 +31,7 @@
       }
 
 
-      <ion-input class="field error-big" type="password" formControlName="contrasenia" label="Contraseña" fill="solid">
+      <ion-input class="field error-big" type="password" formControlName="contrasenia" label="Contraseña" fill="outline">
         <ion-input-password-toggle slot="end"></ion-input-password-toggle>
       </ion-input>
 

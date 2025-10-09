@@ -56,23 +56,23 @@
   min-height: clamp(260px, 46vh, 520px);
 }
 
-ion-input {
-  --color: #fff;
-  --placeholder-color: rgba(243, 14, 14, 0.65);
-  --highlight-color-focused: var(--saosa-brand);
-  --highlight-color-invalid: #ff6b6b;
-  --highlight-color-valid: #5dd6a3;
-}
+// ion-input {
+//   --color: #fff;
+//   --placeholder-color: rgba(243, 14, 14, 0.65);
+//   --highlight-color-focused: var(--saosa-brand);
+//   --highlight-color-invalid: #ff6b6b;
+//   --highlight-color-valid: #5dd6a3;
+// }
 
-.field {
-  display: block;
-  margin-top: 14px;
-  --background: rgba(255,255,255,.06);
-  --border-radius: 12px;
-  --highlight-color-focused: var(--saosa-brand);
-  --color: #fff;
-  --placeholder-color: rgba(255,255,255,.65);
-}
+// .field {
+//   display: block;
+//   margin-top: 14px;
+//   --background: rgba(255,255,255,.06);
+//   --border-radius: 12px;
+//   --highlight-color-focused: var(--saosa-brand);
+//   --color: #fff;
+//   --placeholder-color: rgba(255,255,255,.65);
+// }
 
 .btn-submit {
   --background: linear-gradient(180deg, var(--saosa-brand), #e17c1f);
@@ -114,9 +114,9 @@ ion-modal.saosa-sheet::part(content) {
   box-shadow: none;
 }
 
-ion-input{
-  font-size: x-large;
-}
+// ion-input{
+//   font-size: x-large;
+// }
 
 .error-msg {
   font-size: large;   /* 👈 lo ajustás a tu gusto */
@@ -215,6 +215,7 @@ ion-input{
 /* Footer del modal */
 .sheet-footer { text-align: center; margin-top: 4px; }
 .btn-close {
+  color: var(--saosa-black);
   --background: linear-gradient(180deg, var(--saosa-brand), #e17c1f);
   --box-shadow: 0 8px 20px rgba(244,140,43,.25);
   font-weight: 800; border-radius: 12px;
