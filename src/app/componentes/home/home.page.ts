@@ -8,6 +8,7 @@ import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol, PedidoEstado } from 'src/app/enums/enums';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 
+
 // Push
 import { PushService } from 'src/app/servicios/push-service';
 
@@ -51,9 +52,11 @@ export class HomePage implements OnInit, OnDestroy {
 
   pedidoConfirmado = signal(false);
 
-
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
+
+  ultimoPedidoEstado: any = null;
+
 
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
@@ -263,6 +266,7 @@ export class HomePage implements OnInit, OnDestroy {
 
       // 👇 NUEVO: chequear estado del último pedido (mesa + usuario)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+      this.ultimoPedidoEstado = ultimo ? ultimo.estado : null;  // 👈 solo el estado
 
       if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
         // guardar el pedido actual pero no redigire

@@ -7,7 +7,7 @@
     <!-- ------------------- TEST ------------------- -->
     <ion-button color="secondary" class="ion-margin-top" [routerLink]="['/test']">
       Test
-    </ion-button> -->
+    </ion-button>
     <!-- ------------------- TEST ------------------- -->
 
     @if (auth.usuarioActual) {
@@ -69,6 +69,10 @@
           <p class="estado-fila">
             ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
           </p>
+
+          @if (ultimoPedidoEstado != null) {
+            <div>🍔 Estado de tu pedido -> {{ ultimoPedidoEstado | uppercase}} 🍔</div>
+          }
 
 
           <!-- ACA si escanea la mesa verMiMesa() y el estado del pedido es confirmado en ves de dirigir a juegos poner el boton aca que diriga a juegus  -->
