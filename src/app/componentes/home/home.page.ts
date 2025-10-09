@@ -49,6 +49,9 @@ export class HomePage implements OnInit, OnDestroy {
   enFila     = signal(false);
   private lastScanText: string | null = null;
 
+  pedidoConfirmado = signal(false);
+
+
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
 
@@ -262,12 +265,13 @@ export class HomePage implements OnInit, OnDestroy {
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
 
       if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
-        // Ir directo a la sala de juegos si el pedido está confirmado
-        
-        // Guarda el número de pedido para que los juegos lo lean
+        // guardar el pedido actual pero no redigire
         this.pedidos.setPedidoActualId(ultimo.id);
 
-        await this.router.navigate(['/juegos/sala-de-juegos']);
+      //  señal nueva para mostrar el boton de IR A JUEGOS!!
+      //  señal nueva para mostrar el boton de IR A JUEGOS!!
+      //  PARA SACARLA PONER EL FALSE DONDE SE ENECESITA
+        this.pedidoConfirmado.set(true); 
         return;
       }
 
@@ -284,10 +288,14 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-
   irAlChatMesa() {
     const numero = this.mesaAsignada()?.numero_de_mesa ?? this.getMesaNumeroCache();
     if (!numero) return;
     this.router.navigate(['/chat/mesa', numero]);
   }
+
+  irASalaDeJuegos() {
+    this.router.navigate(['/juegos/sala-de-juegos']);
+  }
+
 }

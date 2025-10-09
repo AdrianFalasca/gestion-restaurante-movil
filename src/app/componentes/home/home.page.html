@@ -70,6 +70,9 @@
             ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
           </p>
 
+
+          <!-- ACA si escanea la mesa verMiMesa() y el estado del pedido es confirmado en ves de dirigir a juegos poner el boton aca que diriga a juegus  -->
+
           <!-- Chat con mozo -->
           <ion-button expand="block" class="ion-margin-top"(click)="irAlChatMesa()">
             💬 Consulta al mozo
@@ -83,6 +86,13 @@
           <ion-button class="ion-margin-top" expand="block"  (click)="verEncuestas()">
             Ver Encuestas
           </ion-button>
+
+          @if (pedidoConfirmado()) {
+            <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
+              🎮 Ir a la sala de juegos
+            </ion-button>
+          }
+
         </div>
       }
 
