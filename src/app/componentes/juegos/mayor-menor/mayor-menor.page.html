@@ -1,4 +1,5 @@
 <app-navbar></app-navbar>
+
 <ion-content [fullscreen]="true" class="saosa-bg">
   <div class="wrap">
     <header class="header">
@@ -9,56 +10,96 @@
       <div class="status">{{ message() }}</div>
     </header>
 
-    
-      <section class="mesa">
-        <div class="card big">{{ actual()?.label ?? '—' }}</div>
-        <div class="flecha">→</div>
-        <div class="card next">
-          {{ revelada() ? (proxima()?.label ?? '—') : '¿?' }}
-        </div>
-      </section>
+    <!-- === Mesa === -->
+    <section class="mesa">
+      <div class="card big">{{ actual()?.label ?? '—' }}</div>
+      <div class="flecha">→</div>
+      <div class="card next">
+        {{ revelada() ? (proxima()?.label ?? '—') : '¿?' }}
+      </div>
+    </section>
 
-      <footer class="actions">
+    <!-- === Contador de intento actual === -->
+    <p class="intentos">
+      Intento <b>{{ intentoActual() < total ? intentoActual() + 1 : total }}</b> de {{ total }}
+    </p>
+
+
+    <!-- === Botones principales: Mayor / Menor === -->
+    <footer class="actions">
+      <ion-button
+        shape="round"
+        fill="outline"
+        (click)="jugar('MENOR')"
+        [disabled]="finished() || thinking() || revelada()">
+        Menor
+      </ion-button>
+
+      <ion-button
+        shape="round"
+        (click)="jugar('MAYOR')"
+        [disabled]="finished() || thinking() || revelada()">
+        Mayor
+      </ion-button>
+    </footer>
+
+    <!-- === Siguiente: más visible y destacado === -->
+    @if (revelada() && !finished()) {
+      <div class="next-wrap">
         <ion-button
+          class="btn-next"
+          expand="block"
+          size="large"
           shape="round"
-          fill="outline"
-          (click)="jugar('MENOR')"
-          [disabled]="finished() || thinking() || revelada()">
-          Menor
+          (click)="siguiente()">
+          Siguiente
         </ion-button>
+      </div>
+    }
 
-        <ion-button
-          shape="round"
-          (click)="jugar('MAYOR')"
-          [disabled]="finished() || thinking() || revelada()">
-          Mayor
-        </ion-button>
+    <!-- === Reiniciar: debajo, secundario === -->
+    <div class="restart-wrap">
+      <ion-button
+        class="btn-restart"
+        expand="block"
+        fill="outline"
+        shape="round"
+        (click)="reiniciar()">
+        Reiniciar
+      </ion-button>
+    </div>
 
-        @if (revelada() && !finished()) {
-          <ion-button shape="round" fill="clear" (click)="siguiente()">Siguiente</ion-button>
-        }
+    <!-- === Estado del juego === -->
+    <p class="score">Aciertos: <b>{{ score() }}</b> / {{ total }}</p>
 
-        <ion-button shape="round" fill="outline" (click)="reiniciar()">Reiniciar</ion-button>
-      </footer>
+    <p class="hint">
+      La ronda tiene 5 intentos. Ganás con 3 o más aciertos.
+    </p>
 
-      <p class="score">Aciertos: <b>{{ score() }}</b> / {{ total }}</p>
-
-      <p class="hint">
-        La ronda tiene 5 intentos. Ganás con 3 o más aciertos.
-      </p>
-
-      <p class="hint">
-      Podés jugar todas las veces que quieras. <br>
+    <p class="hint">
+      Podés jugar todas las veces que quieras. <br />
       <strong>Solo si ganás en tu primer intento obtenés descuento.</strong>
     </p>
 
-      @if (mostrarModalOk()) {
-        <app-ok-modal
-          [titulo]="titulo()"
-          [mensaje]="mensaje()"
-          [botonAceptar]="botonAceptar()"
-          (cerrar)="cerrarModalOk()" />
-      }
-    
+    <!-- === DEV: simular victoria en primer intento === -->
+    @if (dev) {
+      <ion-button
+        class="ion-margin-top"
+        color="success"
+        fill="solid"
+        expand="block"
+        (click)="devGanarAhora()">
+        Ganar ahora (primer intento - test)
+      </ion-button>
+    }
+
+    <!-- === Modal de resultado === -->
+    @if (mostrarModalOk()) {
+      <app-ok-modal
+        [titulo]="titulo()"
+        [mensaje]="mensaje()"
+        [botonAceptar]="botonAceptar()"
+        (cerrar)="cerrarModalOk()" />
+    }
   </div>
 </ion-content>

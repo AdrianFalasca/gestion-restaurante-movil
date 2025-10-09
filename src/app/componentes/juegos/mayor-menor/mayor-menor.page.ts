@@ -1,26 +1,50 @@
-import { Component, computed, effect, inject, signal, NgZone, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  NgZone,
+  ChangeDetectorRef,
+  OnInit,
+  isDevMode,
+} from '@angular/core';
 import { IonContent, IonButton } from '@ionic/angular/standalone';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 
+// 👇 Nuevo: servicios de pedido y juegos (primer intento + descuento)
+import { PedidosService } from 'src/app/servicios/pedidos.service';
+import { JuegosService } from 'src/app/servicios/juegos.service';
+
 type Carta = { valor: number; label: string };
+
+// % de descuento para este juego
+const DESCUENTO_PCT = 20;
 
 @Component({
   selector: 'app-mayor-menor',
   standalone: true,
-  imports: [ IonContent, IonButton, OkModalComponent, NavbarComponent ],
+  imports: [IonContent, IonButton, OkModalComponent, NavbarComponent],
   templateUrl: './mayor-menor.page.html',
-  styleUrls: ['./mayor-menor.page.scss']
+  styleUrls: ['./mayor-menor.page.scss'],
 })
-export class MayorMenorPage {
+export class MayorMenorPage implements OnInit {
   private router = inject(Router);
   readonly auth = inject(AuthService);
   private zone = inject(NgZone);
-  private cdr  = inject(ChangeDetectorRef);
+  private cdr = inject(ChangeDetectorRef);
 
-  // ===== Estado =====
+  // 👇 Nuevo
+  private pedidos = inject(PedidosService);
+  private juegos = inject(JuegosService);
+  private pedidoId!: number | null;
+  private partidasJugadas = signal(0); // cuenta RONDAS (no comparaciones)
+  private descuentoAplicado = signal(false);
+
+  // ===== Estado del juego =====
   private mazo = signal<Carta[]>([]);
   private idx = signal(0);
   private _revelada = signal(false);
@@ -36,17 +60,17 @@ export class MayorMenorPage {
   private _thinking = signal(false);
 
   // Modal OK
-  private _showOk  = signal(false);
+  private _showOk = signal(false);
   private _okTitle = signal('');
-  private _okMsg   = signal('');
-  private _okBtn   = signal('Aceptar');
+  private _okMsg = signal('');
+  private _okBtn = signal('Aceptar');
 
   // ===== Selectores =====
-  actual   = computed<Carta | null>(() => this.mazo()[this.idx()] ?? null);
-  proxima  = computed<Carta | null>(() => this.mazo()[this.idx() + 1] ?? null);
+  actual = computed<Carta | null>(() => this.mazo()[this.idx()] ?? null);
+  proxima = computed<Carta | null>(() => this.mazo()[this.idx() + 1] ?? null);
   revelada = computed(() => this._revelada());
-  end      = computed(() => this._end());
-  score    = computed(() => this._score());
+  end = computed(() => this._end());
+  score = computed(() => this._score());
   finalMsg = computed(() => this._finalMsg());
   thinking = computed(() => this._thinking());
   finished = computed(() => this._end());
@@ -62,24 +86,33 @@ export class MayorMenorPage {
   });
 
   mostrarModalOk = computed(() => this._showOk());
-  titulo         = computed(() => this._okTitle());
-  mensaje        = computed(() => this._okMsg());
-  botonAceptar   = computed(() => this._okBtn());
+  titulo = computed(() => this._okTitle());
+  mensaje = computed(() => this._okMsg());
+  botonAceptar = computed(() => this._okBtn());
+
+  // 👇 Solo en dev mostramos el botón de prueba
+  readonly dev = isDevMode();
 
   constructor() {
     this.reiniciar();
     effect(() => {
-      
+      // no-op: hook para futuros side-effects
     });
   }
 
-  
+  ngOnInit(): void {
+    // tomar pedido actual para poder registrar primer intento
+    this.pedidoId = this.pedidos.pedidoActualId();
+  }
+
+  // ===== Lógica de juego =====
   private crearMazo(): Carta[] {
     const base = Array.from({ length: 10 }, (_, i) => i + 1);
-    const barajado = base.map(v => ({ v, r: Math.random() }))
-                         .sort((a, b) => a.r - b.r)
-                         .map(({ v }) => v);
-    return barajado.map(n => ({ valor: n, label: String(n) }));
+    const barajado = base
+      .map((v) => ({ v, r: Math.random() }))
+      .sort((a, b) => a.r - b.r)
+      .map(({ v }) => v);
+    return barajado.map((n) => ({ valor: n, label: String(n) }));
   }
 
   jugar(eleccion: 'MAYOR' | 'MENOR') {
@@ -87,28 +120,31 @@ export class MayorMenorPage {
 
     const act = this.actual();
     const prox = this.proxima();
-    if (!act || !prox) { this.terminar('No hay suficientes cartas.'); return; }
+    if (!act || !prox) {
+      this.terminar('No hay suficientes cartas.');
+      return;
+    }
 
     this._thinking.set(true);
 
     setTimeout(() => {
       const esMayor = prox.valor > act.valor;
-      const acierto = (eleccion === 'MAYOR') ? esMayor : !esMayor;
+      const acierto = eleccion === 'MAYOR' ? esMayor : !esMayor;
 
       this._revelada.set(true);
       this._thinking.set(false);
 
       if (acierto) {
-        this._score.update(s => s + 1);
+        this._score.update((s) => s + 1);
         this._finalMsg.set('¡Bien! Adivinaste.');
       } else {
         this._finalMsg.set('Fallaste.');
       }
 
-      // Contabilizar intento
-      this.intentos.update(n => n + 1);
+      // Contabilizar intento de la RONDA
+      this.intentos.update((n) => n + 1);
 
-      // Si llegamos a 5, evaluamos victoria (≥3 aciertos)
+      // Fin de ronda (5 comparaciones)
       if (this.intentos() >= this.RONDA_TOTAL) {
         const gano = this._score() >= 3;
         this._end.set(true);
@@ -117,18 +153,63 @@ export class MayorMenorPage {
             ? `¡Ganaste! Aciertos ${this._score()}/${this.RONDA_TOTAL}`
             : `Perdiste. Aciertos ${this._score()}/${this.RONDA_TOTAL}`
         );
+
+        // Modal base
         this._okTitle.set(gano ? '¡Ronda ganada!' : 'Ronda finalizada');
         this._okMsg.set(this._finalMsg());
         this._showOk.set(true);
+
+        // 👇 Primer intento del pedido (global): si ganó en su primera ronda
+        this.partidasJugadas.update((v) => v + 1);
+        if (gano && this.partidasJugadas() === 1 && !this.descuentoAplicado()) {
+          this.onWinFirstTry();
+        }
       }
 
       this.zone.run(() => this.cdr.detectChanges());
     }, 180);
   }
 
+  private async onWinFirstTry() {
+    this.descuentoAplicado.set(true);
+
+    if (!this.pedidoId) {
+      // Sin pedido activo: informamos pero no rompemos
+      this._okTitle.set('¡Ganaste!');
+      this._okMsg.set('Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.');
+      this._showOk.set(true);
+      return;
+    }
+
+    try {
+      const r = await this.juegos.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'mayor_menor',
+        true, // ganó
+        DESCUENTO_PCT
+      );
+
+      if (r.esPrimerIntento && r.descuentoAplicado) {
+        this._okTitle.set('¡Felicitaciones!');
+        this._okMsg.set(`Se aplicó un ${DESCUENTO_PCT}% de descuento 🎉`);
+      } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+        this._okTitle.set('¡Ganaste!');
+        this._okMsg.set('Fue tu primer intento, pero el pedido ya tenía descuento.');
+      } else {
+        this._okTitle.set('¡Ganaste!');
+        this._okMsg.set('Ya habías obtenido el descuento por tu primer intento en este pedido 🎉');
+      }
+    } catch {
+      this._okTitle.set('¡Ganaste!');
+      this._okMsg.set('No pudimos registrar el premio. Intentá de nuevo.');
+    } finally {
+      this._showOk.set(true);
+    }
+  }
+
   siguiente() {
     if (!this.revelada() || this.finished()) return;
-    this.idx.update(i => i + 1);
+    this.idx.update((i) => i + 1);
     this._revelada.set(false);
   }
 
@@ -142,6 +223,7 @@ export class MayorMenorPage {
     this._thinking.set(false);
     this._showOk.set(false);
     this.intentos.set(0);
+    // NO reseteamos partidasJugadas: el "primer intento" lo define la DB por pedido_id
   }
 
   private terminar(msg: string) {
@@ -149,7 +231,44 @@ export class MayorMenorPage {
     this._finalMsg.set(msg);
   }
 
-  cerrarModalOk() { this._showOk.set(false); }
+  cerrarModalOk() {
+    this._showOk.set(false);
+  }
 
- 
+  // ====== DEV: simular victoria en primer intento con flujo real ======
+  async devGanarAhora() {
+    if (!this.pedidoId) {
+      this._okTitle.set('Ups…');
+      this._okMsg.set('No se detectó un pedido activo. Volvé desde “Mi Mesa”.');
+      this._okBtn.set('Ok');
+      this._showOk.set(true);
+      return;
+    }
+
+    try {
+      const r = await this.juegos.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'mayor_menor',
+        true,
+        DESCUENTO_PCT
+      );
+
+      if (r.esPrimerIntento && r.descuentoAplicado) {
+        this._okTitle.set('¡Listo!');
+        this._okMsg.set(`Se registró el primer intento y se aplicó el ${DESCUENTO_PCT}% de descuento 🎉`);
+      } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+        this._okTitle.set('Aviso');
+        this._okMsg.set('Fue primer intento, pero el pedido ya tenía descuento.');
+      } else {
+        this._okTitle.set('Aviso');
+        this._okMsg.set('Ya se había consumido el primer intento de este pedido.');
+      }
+    } catch (e: any) {
+      this._okTitle.set('Error');
+      this._okMsg.set(e?.message ?? 'No se pudo simular la victoria.');
+    } finally {
+      this._okBtn.set('Aceptar');
+      this._showOk.set(true);
+    }
+  }
 }
