@@ -18,8 +18,8 @@ import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.compon
 })
 export class SalaDeJuegosPage {
   juegos = [
-    { nombre: 'Tateti', ruta: '/juegos/tateti', icono: '❌⭕' },
-    { nombre: 'Ahorcado', ruta: '/juegos/ahorcado', icono: '🪢' },
-    { nombre: 'Mayor - Menor', ruta: '/juegos/mayor-menor', icono: '🎮' }
+    { nombre: 'Tateti', ruta: '/juegos/tateti', icono: '❌⭕', descuento: '10%' },
+    { nombre: 'Ahorcado', ruta: '/juegos/ahorcado', icono: '🪢', descuento: '15%' },
+    { nombre: 'Mayor - Menor', ruta: '/juegos/mayor-menor', icono: '🎮', descuento: '20%' }
   ];
 }

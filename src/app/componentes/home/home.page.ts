@@ -263,6 +263,10 @@ export class HomePage implements OnInit, OnDestroy {
 
       if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
         // Ir directo a la sala de juegos si el pedido está confirmado
+        
+        // Guarda el número de pedido para que los juegos lo lean
+        this.pedidos.setPedidoActualId(ultimo.id);
+
         await this.router.navigate(['/juegos/sala-de-juegos']);
         return;
       }

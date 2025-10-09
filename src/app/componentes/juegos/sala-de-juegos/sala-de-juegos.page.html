@@ -13,7 +13,10 @@
   <div class="juegos-container">
     <ion-card *ngFor="let juego of juegos" [routerLink]="juego.ruta" class="juego-card">
       <ion-card-header>
-        <ion-card-title>{{ juego.icono }} {{ juego.nombre }}</ion-card-title>
+      <ion-card-title>
+        {{ juego.icono }} {{ juego.nombre }}
+        <span class="descuento-blanco">{{ juego.descuento }}</span>
+      </ion-card-title>
       </ion-card-header>
       <ion-card-content>
         <ion-button expand="block" class="btn-saosa">JUGAR</ion-button>
