@@ -1,10 +1,10 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true" class="bg-saosa">
-  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
+<ion-content [fullscreen]="true">
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa">
     <!-- Número de mesa -->
     <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
-      <ion-label position="floating">Número de mesa</ion-label>
+      <ion-label>Número de mesa:</ion-label>
       <ion-input type="number" inputmode="numeric" formControlName="numero_de_mesa"></ion-input>
     </ion-item>
     <ion-note *ngIf="f.numero_de_mesa.errors && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)" color="danger">
@@ -16,7 +16,7 @@
 
     <!-- Capacidad -->
     <ion-item [class.err]="f.capacidad.invalid && (f.capacidad.dirty || f.capacidad.touched)">
-      <ion-label position="floating">Capacidad</ion-label>
+      <ion-label>Capacidad:</ion-label>
       <ion-input type="number" inputmode="numeric" formControlName="capacidad"></ion-input>
     </ion-item>
     <ion-note *ngIf="f.capacidad.errors && (f.capacidad.dirty || f.capacidad.touched)" color="danger">
@@ -27,7 +27,7 @@
 
     <!-- Tipo -->
     <ion-item [class.err]="f.tipo.invalid && (f.tipo.dirty || f.tipo.touched)">
-      <ion-label>Tipo</ion-label>
+      <ion-label>Tipo:</ion-label>
       <ion-select formControlName="tipo" interface="popover">
         <ion-select-option value="standard">Estándar</ion-select-option>
         <ion-select-option value="vip">VIP</ion-select-option>
@@ -49,59 +49,50 @@
     </ion-item>
 
     <div class="actions">
-      <ion-button type="submit" [disabled]="isEnviando() || form.invalid || !fotoFile">
-        {{ isEnviando() ? 'Enviando…' : 'Enviar' }}
-      </ion-button>
 
-      <ion-button fill="outline" (click)="toggleLista()">
-        {{ mostrandoLista() ? 'Ocultar mesas' : 'Ver mesas cargadas' }}
-      </ion-button>
+        <ion-button type="submit" expand="block" [disabled]="isEnviando() || form.invalid || !fotoFile">
+          {{ isEnviando() ? 'Enviando…' : 'Enviar' }}
+        </ion-button>
+
+        <div class="ion-margin-top">
+          <ion-button fill="outline" expand="block" (click)="toggleLista()">
+            {{ mostrandoLista() ? 'Ocultar mesas' : 'Ver mesas cargadas' }}
+          </ion-button>
+        </div>
     </div>
   </form>
 
 
   <!-- Listado -->
-  <div *ngIf="mostrandoLista()" class="list-wrap">
+  <div *ngIf="mostrandoLista()" class="list-wrap" >
     <h2 class="list-title">Mesas cargadas</h2>
 
     <div class="list-actions">
-      <ion-button size="small" fill="outline" (click)="refrescarLista()" [disabled]="cargandoLista()">
+      <ion-button size="small" fill="outline" expand="block" (click)="refrescarLista()" [disabled]="cargandoLista()">
         Refrescar
       </ion-button>
     </div>
 
-    <div class="mesas-scroll">
+    <div class="mesas-scroll" >
       <ion-list *ngIf="mesas().length > 0">
         <ion-item *ngFor="let m of mesas()">
           <div class="thumb-wrap">
-            <img
-              class="thumb"
-              [src]="m.foto_url"
-              loading="lazy"
-              (load)="onImgDidLoad(m.numero_de_mesa)"
-              (error)="onImgError(m)"
-            />
+            <img class="thumb" [src]="m.foto_url" loading="lazy" (load)="onImgDidLoad(m.numero_de_mesa)"
+              (error)="onImgError(m)" />
 
-            <saosa-spinner
-              *ngIf="imgLoading()[m.numero_de_mesa]"
-              [show]="true"
-              backdrop="none"
-              [size]="40"
-              [speedSec]="1.4"
-              logoSrc="assets/imgs/logo_transparente.png"
-              class="thumb-spinner">
+            <saosa-spinner *ngIf="imgLoading()[m.numero_de_mesa]" [show]="true" backdrop="none" [size]="40"
+              [speedSec]="1.4" logoSrc="assets/imgs/logo_transparente.png" class="thumb-spinner">
             </saosa-spinner>
           </div>
 
           <ion-label class="mesa-info">
-            <h3>Mesa {{ m.numero_de_mesa }} — {{ m.tipo | uppercase }}</h3>
-            <p>Capacidad: {{ m.capacidad }} • Estado: {{ m.estado }}</p>
+            <h2>Mesa {{ m.numero_de_mesa }} - {{ m.tipo | uppercase }}</h2>
+            <h2>Capacidad: {{ m.capacidad }}</h2>
+            <h2>Estado: {{ m.estado }}</h2>
 
             <div class="qr-actions">
-              <ion-button size="small" (click)="verQr(m)">Ver QR</ion-button>
-              <ion-button size="small" fill="outline"
-                          (click)="generarQr(m)"
-                          [disabled]="generandoQr()[m.id]">
+              <ion-button size="small" expand="block" (click)="verQr(m)">Ver QR</ion-button>
+              <ion-button size="small" expand="block" fill="outline" (click)="generarQr(m)" [disabled]="generandoQr()[m.id]">
                 {{ generandoQr()[m.id] ? 'Regenerando…' : 'Regenerar' }}
               </ion-button>
             </div>
@@ -116,58 +107,43 @@
 
   <!-- Modal OK estilo navbar -->
   @if (mostrarOk()) {
-    <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
-      <div class="saosa-modal">
-        <h2 id="ok-title">¡Listo!</h2>
+  <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
+    <div class="saosa-modal">
+      <h2 id="ok-title">¡Listo!</h2>
 
-        <p>{{ okMsg() }}</p>
+      <p>{{ okMsg() }}</p>
 
-        <div class="qr-preview">
-          <!-- El <img> se renderiza cuando hay URL, aunque haya spinner -->
-          <div class="qr-img-wrap">
-            <img
-              *ngIf="qrPreviewUrl()"
-              [src]="qrPreviewUrl()!"
-              alt="QR de la mesa"
-              (load)="onQrImgLoaded()"
-              (error)="onQrImgError()"
-            />
+      <div class="qr-preview">
+        <!-- El <img> se renderiza cuando hay URL, aunque haya spinner -->
+        <div class="qr-img-wrap" >
+          <img *ngIf="qrPreviewUrl()" [src]="qrPreviewUrl()!" alt="QR de la mesa" (load)="onQrImgLoaded()"
+            (error)="onQrImgError()" />
 
-            <!-- Spinner superpuesto mientras qrCargando = true -->
-            <saosa-spinner
-              *ngIf="qrCargando()"
-              [show]="true"
-              backdrop="none"
-              [size]="80"
-              [speedSec]="1.2"
-              logoSrc="assets/imgs/logo_transparente.png"
-              class="qr-spinner-overlay">
-            </saosa-spinner>
-          </div>
-
-          <ion-note *ngIf="qrCargando()" color="medium" style="margin-top:8px; display:block;">
-            <!-- Cargando imagen del QR… -->
-          </ion-note>
+          <!-- Spinner superpuesto mientras qrCargando = true -->
+          <saosa-spinner *ngIf="qrCargando()" [show]="true" backdrop="none" [size]="80" [speedSec]="1.2"
+            logoSrc="assets/imgs/logo_transparente.png" class="qr-spinner-overlay">
+          </saosa-spinner>
         </div>
 
-        <div class="qr-actions-modal" *ngIf="!qrCargando() && qrPreviewUrl()">
-          <ion-button (click)="compartirQr()">Compartir</ion-button>
-        </div>
+        <ion-note *ngIf="qrCargando()" color="medium" style="margin-top:8px; display:block;">
+          <!-- Cargando imagen del QR… -->
+        </ion-note>
+      </div>
 
-        <div class="saosa-actions">
-          <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
-        </div>
+      <div class="qr-actions-modal" *ngIf="!qrCargando() && qrPreviewUrl()">
+        <ion-button (click)="compartirQr()">Compartir</ion-button>
+      </div>
+
+      <div class="saosa-actions">
+        <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
       </div>
     </div>
+  </div>
   }
 
 
   <!-- Spinner overlay general -->
-  <saosa-spinner
-    [show]="isEnviando() || cargandoLista()"
-    backdrop="dark"
-    [size]="140"
-    [speedSec]="1.4"
+  <saosa-spinner [show]="isEnviando() || cargandoLista()" backdrop="dark" [size]="140" [speedSec]="1.4"
     logoSrc="assets/imgs/logo_transparente.png">
   </saosa-spinner>
 </ion-content>

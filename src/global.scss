@@ -50,13 +50,13 @@
 
 // |---------------------------------  Contener negro transparente --------------------------------|
 .container-saosa {
-  margin: 1rem;
-  padding: 5px;
+  margin: 2px;
+  padding: 2px;
   display: grid;
-  gap: 14px;
+  gap: 10px;
   background: rgba(18, 18, 20, .52);
   border: 1px solid var(--saosa-brown);
-  border-radius: 16px;
+  border-radius: 15px;
   backdrop-filter: blur(6px);
 }
 
@@ -230,13 +230,6 @@ ion-select:focus-within {
       /* color del item seleccionado */
       --color: #000000ef;
     }
-
-    ion-item {
-      color: #ffffff;
-      --background: #000000ef;
-      /* color del item seleccionado */
-      --color: #000000ef;
-    }
   }
 }
 
@@ -307,6 +300,9 @@ ion-label {
   margin-bottom: 2px;
 }
 
+ion-textarea{
+  font-size: x-large;
+}
 // .field {
 //   display: block;
 //   margin-top: 4px;

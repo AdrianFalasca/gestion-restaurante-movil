@@ -1,6 +1,6 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true" class="bg-saosa">
+<ion-content [fullscreen]="true">
 
   <!-- Bloque sticky con título + filtros -->
   <div class="sticky-header">
@@ -73,9 +73,8 @@
         <div class="acciones">
           <!-- Rechazar: habilitado solo en 'solicitado' -->
           <ion-button
-            fill="clear"
+            fill="outline"
             color="danger"
-            expand="block"
             (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)"
             [disabled]="!canRechazar(p.estado)">
             RECHAZAR
@@ -83,9 +82,7 @@
 
           <!-- Confirmar: habilitado solo en 'solicitado' -->
           <ion-button
-            fill="clear"
             color="success"
-            expand="block"
             (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)"
             [disabled]="!canConfirmar(p.estado)">
             CONFIRMAR
@@ -94,9 +91,8 @@
           <!-- Entregar: visible solo en 'listo' -->
           <ion-button
             *ngIf="mostrarEntregar(p.estado)"
-            fill="solid"
+            fill="outline"
             color="primary"
-            expand="block"
             (click)="entregarPedido(p.id)">
             ENTREGAR
           </ion-button>

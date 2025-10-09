@@ -4,31 +4,63 @@
   display: grid;
   gap: 12px;
 }
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
-.desc { opacity: .9; margin: 6px 0; }
-.tiempo { font-weight: 600; margin: 4px 0 8px; }
-.fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.fotos ion-img { aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; }
-.cta { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 16px 0 40px; }
-.hint { opacity: .8; }
+
+.desc {
+  opacity: .9;
+  margin: 6px 0;
+}
+
+.tiempo {
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fotos ion-img {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 40px;
+}
+
+.hint {
+  opacity: .8;
+}
 
 /* ====== Modal del carrito ====== */
-.cart-modal { --backdrop-opacity: .6; }
+.cart-modal {
+  background: #0f0f0f;
+  --backdrop-opacity: .1;
+
+}
 
 .cart-modal .cart-toolbar {
   --background: #0f0f0f;
   --color: #f5f5f5;
-  border-bottom: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
 /* Contenedor del modal: contenido arriba (1fr), acciones abajo (auto) */
 .cart-modal .modal-body {
-  min-height: calc(100vh - var(--ion-toolbar-height, 56px)
-                   - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100vh - var(--ion-toolbar-height, 56px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   padding: 12px 14px max(14px, env(safe-area-inset-bottom));
   display: grid;
   grid-template-rows: 1fr auto;
@@ -43,18 +75,21 @@
   max-width: 520px;
   margin: 0 auto;
   width: 100%;
-  min-height: 0; /* importante para permitir que la fila 1fr colapse y haga scroll */
+  min-height: 0;
+  /* importante para permitir que la fila 1fr colapse y haga scroll */
 }
 
 /* Lista de productos con scroll propio */
 .cart-modal .pedido-list {
   width: 100%;
   border-radius: 12px;
-  background: rgba(255,255,255,.03);
+  background: rgba(255, 255, 255, .03);
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  min-height: 120px;   /* opcional: altura mínima agradable */
-  max-height: none;    /* deja que la fila 1fr maneje la altura */
+  min-height: 120px;
+  /* opcional: altura mínima agradable */
+  max-height: none;
+  /* deja que la fila 1fr maneje la altura */
 }
 
 /* Monto por ítem (columna derecha) */
@@ -67,11 +102,12 @@
 /* Total fuera de la lista: estilo de “barra” fija antes de las acciones */
 .cart-modal .total-item {
   border-radius: 12px;
-  --background: rgba(15,15,15,.92);
+  --background: rgba(15, 15, 15, .92);
   backdrop-filter: blur(6px);
-  border: 1px solid rgba(255,255,255,.08);
-  box-shadow: 0 -6px 18px rgba(0,0,0,.18);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .18);
 }
+
 .cart-modal .total-monto {
   font-weight: 900;
   font-size: 1.1rem;
@@ -83,7 +119,7 @@
   bottom: 0;
   display: grid;
   gap: 10px;
-  background: linear-gradient(to top, rgba(15,15,15,.85), rgba(15,15,15,0));
+  background: linear-gradient(to top, rgba(15, 15, 15, .85), rgba(15, 15, 15, 0));
   padding-top: 6px;
 }
 
@@ -95,7 +131,7 @@
   --padding-start: 14px;
   --padding-end: 14px;
   font-weight: 800;
-  box-shadow: 0 6px 20px rgba(244,140,42,.35);
+  box-shadow: 0 6px 20px rgba(244, 140, 42, .35);
 }
 
 .cart-modal .confirm-btn {
@@ -104,13 +140,21 @@
   --border-radius: 14px;
   font-weight: 900;
   letter-spacing: .3px;
-  box-shadow: 0 10px 28px rgba(244,140,42,.35);
+  box-shadow: 0 10px 28px rgba(244, 140, 42, .35);
 }
-.cart-modal .confirm-btn:active { transform: translateY(1px); }
+
+.cart-modal .confirm-btn:active {
+  transform: translateY(1px);
+}
 
 /* Pequeñas mejoras responsive */
 @media (max-height: 700px) {
-  .cart-modal .pedido-list { min-height: 100px; }
+  .cart-modal .pedido-list {
+    min-height: 100px;
+  }
 }
 
 
+.container-opaco {
+  background: #0f0f0f;
+}

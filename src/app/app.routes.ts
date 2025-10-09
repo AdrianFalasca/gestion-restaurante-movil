@@ -5,8 +5,8 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      // import('./componentes/home/home.page').then(m => m.HomePage),
-      import('./componentes/splash/splash.component').then(m => m.SplashComponent),
+      import('./componentes/home/home.page').then(m => m.HomePage),
+      // import('./componentes/splash/splash.component').then(m => m.SplashComponent),
     pathMatch: 'full',
   },
   {

@@ -2,19 +2,20 @@
 
 <ion-content [fullscreen]="true" class="bg-saosa">
 
-
   <ng-container *ngIf="!mostrarVistaPostEntrega(); else postEntrega">
   
-
   <div class="wrap">
 
     <!-- Header con botón de carrito -->
     <div class="header-line">
-      <h2>Menú</h2>
+      <div class="ion-text-center">
+        <h2>Menú</h2>
+      </div>
 
       <div class="pedido-status-wrap">
         <ion-button
           class="cart-btn"
+          expand="block"
           (click)="abrirCarrito()"
           [disabled]="!estaLogueado() || isProcesando()"
           aria-label="Abrir carrito">
@@ -50,7 +51,7 @@
 
     <ng-template #listo>
       <div class="grid">
-        <ion-card *ngFor="let p of productos()">
+        <ion-card *ngFor="let p of productos()" class="container-saosa">
           <ion-card-header>
             <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
           </ion-card-header>
