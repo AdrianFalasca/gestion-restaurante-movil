@@ -1,8 +1,11 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, inject, OnInit } from '@angular/core';
 import { IonContent, IonButton } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
-import { NavbarComponent } from "../../../comp-reutilizables/navbar/navbar.component"; // <-- TU MODAL
+import { NavbarComponent } from '../../../comp-reutilizables/navbar/navbar.component';
+
+import { PedidosService } from 'src/app/servicios/pedidos.service';
+import { JuegosService } from 'src/app/servicios/juegos.service';
 
 type Mark = 'X' | 'O' | null;
 
@@ -13,7 +16,14 @@ type Mark = 'X' | 'O' | null;
   templateUrl: './tateti.page.html',
   styleUrls: ['./tateti.page.scss'],
 })
-export class TatetiPage {
+export class TatetiPage implements OnInit {
+
+  private pedidosSrv = inject(PedidosService);
+  private juegosSrv = inject(JuegosService);
+
+  // id del pedido actual
+  pedidoId!: number;
+
   // Juego
   board = signal<Mark[]>(Array(9).fill(null));
   finished = signal(false);
@@ -21,9 +31,10 @@ export class TatetiPage {
   thinking = signal(false);
 
   // Intentos y premio
-  intentos = signal(0);                 // cuenta partidas completas
-  descuentoAplicado = signal(false);    // evita doble aviso
-  // Modal OK (mismo patrón que en TestComponent)
+  intentos = signal(0);
+  descuentoAplicado = signal(false);
+
+  // Modal OK
   mostrarModalOk = signal(false);
   titulo = signal('¡Felicitaciones!');
   mensaje = signal('Ganaste un descuento 🎉');
@@ -34,6 +45,11 @@ export class TatetiPage {
     [0,3,6],[1,4,7],[2,5,8],
     [0,4,8],[2,4,6]
   ];
+
+  ngOnInit(): void {
+    const id = this.pedidosSrv.pedidoActualId();
+    if (id) this.pedidoId = id;
+  }
 
   message = computed(() => {
     if (this.finished()) return this.resultMessage();
@@ -60,7 +76,6 @@ export class TatetiPage {
 
   private cpuMove(b: Mark[]) {
     b = b.slice();
-    // IA simple: centro > ganar > bloquear > preferencia
     const win = this.findBest(b, 'O'); if (win !== -1) { b[win] = 'O'; return b; }
     const block = this.findBest(b, 'X'); if (block !== -1) { b[block] = 'O'; return b; }
     const pref = [4,0,2,6,8,1,3,5,7];
@@ -91,10 +106,9 @@ export class TatetiPage {
     const w = this.winner();
     if (w || this.full()) {
       this.finished.set(true);
-      // cerró una partida → cuenta intento
       this.intentos.update(v => v + 1);
 
-      // REGLA: solo si gana en el primer intento y aún no aplicó descuento
+      // Solo si gana en el primer intento y aún no aplicó descuento
       if (w === 'X' && this.intentos() === 1 && !this.descuentoAplicado()) {
         this.onWinFirstTry();
       }
@@ -103,28 +117,47 @@ export class TatetiPage {
     return false;
   }
 
-  private onWinFirstTry() {
-    // 1) marcamos que ya aplicó para no repetir
+  // ganador en PRIMER intento → flujo real (registra intento + aplica %)
+  private async onWinFirstTry() {
     this.descuentoAplicado.set(true);
 
-    // CARGAR DESCUENTO en la TABLA DE PEDIDO
-    // CARGAR DESCUENTO en la TABLA DE PEDIDO
-    // CARGAR DESCUENTO en la TABLA DE PEDIDO
-    // CARGAR DESCUENTO en la TABLA DE PEDIDO
+    if (!this.pedidoId) {
+      this.titulo.set('Ups…');
+      this.mensaje.set('No se detectó un pedido activo. Volvé desde “Mi Mesa”.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
 
-    
+    try {
+      const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'tateti',
+        true, // ganó
+        10    // 10% tateti
+      );
 
-    // 3) abrimos tu modal OK (igual que en TestComponent)
-    this.titulo.set('¡Felicitaciones!');
-    this.mensaje.set('Ganaste un 10% de descuento 🎉'); // cambia el % si corresponde
-    this.botonAceptar.set('Aceptar');
-    this.mostrarModalOk.set(true);
+      if (r.esPrimerIntento && r.descuentoAplicado) {
+        this.titulo.set('¡Felicitaciones!');
+        this.mensaje.set('Ganaste un 10% de descuento 🎉');
+      } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+        this.titulo.set('¡Ganaste!');
+        this.mensaje.set('Ganaste en el primer intento, pero el pedido ya tenía descuento.');
+      } else {
+        this.titulo.set('¡Ganaste!');
+        this.mensaje.set('El descuento solo aplica si ganás en el primer intento.');
+      }
+    } catch (e) {
+      this.titulo.set('Ups…');
+      this.mensaje.set('No pudimos registrar el premio. Intentá de nuevo.');
+    } finally {
+      this.botonAceptar.set('Aceptar');
+      this.mostrarModalOk.set(true);
+    }
   }
 
   cerrarModalOk() {
     this.mostrarModalOk.set(false);
-    // Si querés, podés navegar de vuelta o refrescar el pedido acá
-    // this.router.navigateByUrl('/pedido');
   }
 
   private resultMessage() {
@@ -139,5 +172,40 @@ export class TatetiPage {
     this.finished.set(false);
     this.turn.set('X');
     this.thinking.set(false);
+  }
+
+  // === DEV: “Ganar ahora (primer intento)” usando el flujo real ===
+  async devGanarAhora() {
+    if (!this.pedidoId) {
+      this.titulo.set('Ups…');
+      this.mensaje.set('No se detectó un pedido activo.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
+    try {
+      const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'tateti',
+        true,  // ganó
+        10     // %
+      );
+
+      this.titulo.set(r.descuentoAplicado ? '¡Listo!' : 'Aviso');
+      this.mensaje.set(
+        r.esPrimerIntento
+          ? (r.descuentoAplicado
+              ? 'Se registró el primer intento y se aplicó el 10% de descuento.'
+              : 'Se registró el primer intento, pero el pedido ya tenía descuento.')
+          : 'Ya no era primer intento (no se aplica descuento).'
+      );
+    } catch (e: any) {
+      this.titulo.set('Error');
+      this.mensaje.set(e?.message ?? 'No se pudo simular la victoria.');
+    } finally {
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+    }
   }
 }

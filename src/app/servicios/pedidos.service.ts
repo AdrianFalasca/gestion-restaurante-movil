@@ -1,18 +1,25 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido, PedidoDetalle } from '../interfaces/interfaces';
-
-
-// Fer: volé los enums e interfaces del service y los puse en sus respectivas carpetas 🔫
-
-
-
-
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
   private sb = inject(SupabaseService);
+
+  // ===== Store: "pedido actual" para que Juegos sepan dónde están parados =====
+  private _pedidoActualId = signal<number | null>(null);
+  pedidoActualId = this._pedidoActualId.asReadonly();
+  setPedidoActualId(id: number | null) { this._pedidoActualId.set(id); }
+  clearPedidoActualId() { this._pedidoActualId.set(null); }
+
+  // (Opcional) Resolver y fijar el pedido actual en un solo paso
+  async setPedidoActualPorMesaYUsuario(mesaNumero: number, usuarioId: number) {
+    const ultimo = await this.obtenerUltimoPedidoPorMesaUsuario(mesaNumero, usuarioId);
+    this.setPedidoActualId(ultimo?.id ?? null);
+    return ultimo?.id ?? null;
+  }
 
   // ---------- MESAS ----------
   async getMesaIdPorNumero(numeroMesa: number): Promise<number | null> {
@@ -282,13 +289,12 @@ export class PedidosService {
     await this.recalcularTotales(pedidoId);
   }
 
-  // ---------- TOTALES ----------
+// ---------- TOTALES ----------
   private async recalcularTotales(pedidoId: number): Promise<void> {
     const { data: filas, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
       .select('subtotal, estado')
       .eq('pedido_id', pedidoId);
-
     if (e1) throw e1;
 
     const totalSinDesc = (filas ?? [])
@@ -297,25 +303,30 @@ export class PedidosService {
 
     const { data: ped, error: e2 } = await this.sb.supabase
       .from('pedidos')
-      .select('propina, descuento')
+      .select('propina, descuento') // 👈 AHORA: descuento = % (10/15/20)
       .eq('id', pedidoId)
       .single();
     if (e2) throw e2;
 
-    const descuento = Number(ped?.descuento ?? 0);
-    const propina   = Number(ped?.propina ?? 0);
-    const total = Math.max(0, totalSinDesc - descuento + propina);
+    const descuentoPct = Math.max(0, Number(ped?.descuento ?? 0)); // % entre 0..100
+    const propina = Number(ped?.propina ?? 0);
+
+    // convierte % → monto para el cálculo final
+    const descuentoMonto = Math.round((totalSinDesc * (descuentoPct / 100)) * 100) / 100;
+    const total = Math.max(0, totalSinDesc - descuentoMonto + propina);
 
     const { error: e3 } = await this.sb.supabase
       .from('pedidos')
       .update({
         total_sin_descuento: totalSinDesc,
         total,
+        // si querés persistir el monto calculado, agregá una columna descuento_monto y descomentá:
+        // descuento_monto: descuentoMonto,
       })
       .eq('id', pedidoId);
-
     if (e3) throw e3;
   }
+
 
   /** Cancela la ÚLTIMA fila activa (modo “fila por toque”) */
   async cancelarUltimoItemDeProducto(pedidoId: number, productoId: number): Promise<void> {
@@ -366,26 +377,22 @@ export class PedidosService {
     return Array.from(map.values());
   }
 
-// ---------- PEDIDOS ----------
-  /** Trar todos los pedidos pendientes */
+  // ---------- PEDIDOS (listados generales) ----------
   async listarProductosPendientes() {
     const { data, error } = await this.sb.supabase
       .from('pedidos')
       .select('id_pedido: id, fecha_hora, ...mesas(numero_de_mesa), pedido_detalle(id_detalle_pedido: id, cantidad, estado , ...productos(*, producto_foto(url, orden)))')
-      .order('fecha_hora', { ascending: false })
+      .order('fecha_hora', { ascending: false });
 
     if (error) throw error;
     return (data);
   }
 
-  /**
-   * Trae todos los productos de BBDD
-   */
   async traerPedidos() {
     const { data, error } = await this.sb.supabase
       .from('pedidos')
       .select('*')
-      .order('fecha_hora', { ascending: false })
+      .order('fecha_hora', { ascending: false });
 
     if (error) throw error;
     return (data);
@@ -393,14 +400,120 @@ export class PedidosService {
 
   async modificarPedido(pedido: Pedido) {
     const { data, error } = await this.sb.supabase
-      .from("pedidos").update(pedido).eq("id", pedido.id);
+      .from('pedidos').update(pedido).eq('id', pedido.id);
     if (error) {
-      console.log(error)
+      console.log(error);
     } else {
-      console.log("se intenta actualizar pedidoDetalle: ", pedido);
+      console.log('se intenta actualizar pedidoDetalle: ', pedido);
     }
     return { data, error };
   }
+
+  /** Fallback visible para el cliente: prioriza Pendiente, luego Rechazado (para reintentar) */
+  async obtenerPedidoVisibleParaCliente(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
+    const pendiente = await this.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
+    if (pendiente) return pendiente;
+
+    const mesaId = await this.getMesaIdPorNumero(mesaNumero);
+    if (!mesaId) return null;
+
+    const visibles: (PedidoEstado | string)[] = [PedidoEstado.Rechazado as any];
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('mesa_id', mesaId)
+      .eq('usuario_id', usuarioId)
+      .in('estado', visibles as any)
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  /** Último pedido para mesa+usuario, cualquier estado (útil para bloqueo rápido en cliente) */
+  async obtenerUltimoPedidoPorMesaUsuario(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
+    const mesaId = await this.getMesaIdPorNumero(mesaNumero);
+    if (!mesaId) return null;
+
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('mesa_id', mesaId)
+      .eq('usuario_id', usuarioId)
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  // ---------- DESCUENTOS ----------
+  /**
+   * Convierte un porcentaje a MONTO y lo escribe en pedidos.descuento
+   * (solo si actualmente está NULL). Luego recalcula totales.
+   * Devuelve si se aplicó y el monto resultante.
+   */
+
+// ---------- DESCUENTOS ----------
+/**
+ * Guarda el PORCENTAJE (10/15/20) en pedidos.descuento, solo si está NULL.
+ * Luego recalcula totales (que convierte % → monto para el cálculo).
+ */
+  async aplicarDescuentoPorcentaje(
+    pedidoId: number,
+    porcentaje: number
+  ): Promise<{ aplicado: boolean; porcentaje: number | null }> {
+    // leer si ya tenía % seteado
+    const { data: ped, error: e0 } = await this.sb.supabase
+      .from('pedidos')
+      .select('descuento')
+      .eq('id', pedidoId)
+      .single();
+    if (e0) throw e0;
+
+    if (ped?.descuento != null) {
+      return { aplicado: false, porcentaje: Number(ped.descuento) };
+    }
+
+    // escribir % solo si sigue NULL (evita carrera)
+    const { data: upd, error: e1 } = await this.sb.supabase
+      .from('pedidos')
+      .update({ descuento: porcentaje })
+      .eq('id', pedidoId)
+      .is('descuento', null)
+      .select('descuento')
+      .maybeSingle();
+    if (e1) throw e1;
+
+    const aplicado = !!upd;
+    const pct = aplicado ? Number(upd!.descuento) : Number(ped?.descuento ?? null);
+
+    await this.recalcularTotales(pedidoId);
+    return { aplicado, porcentaje: pct };
+  }
+
+
+  // ---------- REALTIME ----------
+  /** Suscribe a cambios de un pedido específico y notifica por callback; devuelve función para desuscribir */
+  subscribePedido(pedidoId: number, onChange: (p: Pedido) => void): () => void {
+    const channel: RealtimeChannel = this.sb.supabase
+      .channel(`pedidos:id=${pedidoId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'pedidos', filter: `id=eq.${pedidoId}` },
+        (payload) => {
+          const nuevo = payload.new as Pedido;
+          try { onChange(nuevo); } catch (e) { console.error('[subscribePedido] onChange error:', e); }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      this.sb.supabase.removeChannel(channel);
+    };
+  }
 }
-
-

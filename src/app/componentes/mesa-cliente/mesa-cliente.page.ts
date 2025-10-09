@@ -1,9 +1,9 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
-  IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons
+  IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge
 } from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
@@ -18,8 +18,7 @@ import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-
 
 import { PushService } from 'src/app/servicios/push-service';
 import { PedidoEstado } from 'src/app/enums/enums';
-
-
+import { Pedido } from 'src/app/interfaces/interfaces';
 
 @Component({
   standalone: true,
@@ -28,7 +27,7 @@ import { PedidoEstado } from 'src/app/enums/enums';
     CommonModule,
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
-    IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons,
+    IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent
@@ -43,21 +42,28 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private mesasSrv = inject(MesasService);
   private pedidosSrv = inject(PedidosService);
   private auth = inject(AuthService);
-
   private pushService = inject(PushService);
+  private zone = inject(NgZone);
 
+
+  PedidoEstado = PedidoEstado;
 
   numero = signal<number | null>(null);
   productos = signal<any[]>([]);
-  puedeChatear = signal(false);
   cargando = signal(true);
+
+  // Estado de pedido en el modal / header
+  pedidoActual = signal<Pedido | null>(null);
+
+  // Bloqueo de edición cuando hay pedido enviado/confirmado
+  edicionBloqueada = signal<boolean>(false);
 
   // Spinner de acción
   private _procesando = signal<boolean>(false);
   isProcesando = () => this._procesando();
   spinnerText = signal<string>('Procesando…');
 
-  // Toast propio
+  // Toast
   toastMensaje = signal<string>('');
   toastTipo = signal<'success' | 'danger' | 'info'>('info');
   toastDuracion = signal<number>(3000);
@@ -69,7 +75,15 @@ export class MesaClientePage implements OnInit, OnDestroy {
   resumenPedido = signal<Array<{ producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>>([]);
   totalPedido = signal<number>(0);
 
+  // 🔴 Realtime unsubscribe
+  private unsubscribePedido?: () => void;
+
   ngOnInit() { this.init().catch(console.error); }
+
+  ngOnDestroy() {
+    if (this.toastTimeout) clearTimeout(this.toastTimeout);
+    if (this.unsubscribePedido) this.unsubscribePedido();
+  }
 
   async init() {
     try {
@@ -79,6 +93,9 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
       const data = await this.productosSrv.listarTodosConFotos();
       this.productos.set(data);
+
+      // Chequeo inicial de bloqueo (si ya hay pedido enviado/confirmado)
+      await this.actualizarPedidoYBloqueo();
     } catch (e: any) {
       console.error(e);
       this.mostrarToast('No se pudo cargar el menú', 'danger', 2200);
@@ -87,9 +104,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() { if (this.toastTimeout) clearTimeout(this.toastTimeout); }
-
-  // Auth helpers
+  // ===== Helpers =====
   estaLogueado(): boolean { return !!this.auth?.usuarioActual?.id; }
   private getUsuarioIdOrThrow(): number {
     const id = Number(this.auth?.usuarioActual?.id);
@@ -97,7 +112,6 @@ export class MesaClientePage implements OnInit, OnDestroy {
     return id;
   }
 
-  // Toast helpers
   private mostrarToast(msg: string, tipo: 'success' | 'danger' | 'info' = 'info', dur = 3000) {
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastMensaje.set(msg);
@@ -107,7 +121,68 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.toastTimeout = setTimeout(() => this.toastVisible.set(false), dur + 100);
   }
 
-  // -------- Acciones (agregar/quitar) --------
+  // ¿Es editable? (solo Pendiente o Rechazado)
+  private esEditable(estado?: PedidoEstado | string | null): boolean {
+    return estado === PedidoEstado.Pendiente || estado === PedidoEstado.Rechazado;
+  }
+
+  // 🔴 Maneja suscripción realtime al pedido actual
+  private watchPedido(ped: { id: number } | null) {
+    // limpiar suscripción previa
+    if (this.unsubscribePedido) {
+      this.unsubscribePedido();
+      this.unsubscribePedido = undefined;
+    }
+    if (!ped?.id) return;
+
+    // suscripción realtime definida en PedidosService.subscribePedido
+    this.unsubscribePedido = this.pedidosSrv.subscribePedido(ped.id, (nuevo) => {
+      // ⚠️ MUY IMPORTANTE: forzar change detection
+      this.zone.run(() => {
+        this.pedidoActual.set(nuevo);
+        this.edicionBloqueada.set(!(nuevo.estado === PedidoEstado.Pendiente || nuevo.estado === PedidoEstado.Rechazado));
+        if (this.carritoAbierto()) {
+          this.cargarResumenCarrito(nuevo.id).catch(console.error);
+        }
+      });
+    });
+  }
+
+
+  // Obtiene el último pedido del usuario en esta mesa (cualquier estado) y setea bloqueo según corresponda
+  private async actualizarPedidoYBloqueo(): Promise<void> {
+    const mesaNumero = this.numero();
+    if (!mesaNumero) return;
+    const usuarioId = this.getUsuarioIdOrThrow();
+
+    // 1) Intento traer uno editable (Pendiente/Rechazado) para trabajar
+    const editable = await this.pedidosSrv.obtenerPedidoVisibleParaCliente(mesaNumero, usuarioId);
+    if (editable) {
+      this.pedidoActual.set(editable);
+      this.edicionBloqueada.set(!this.esEditable(editable.estado));
+      this.watchPedido(editable); // 👈 suscribirse
+      return;
+    }
+
+    // 2) Si no hay editable, miro si hay uno NO editable (Solicitado/Confirmado/Entregado) para BLOQUEAR
+    const todos = await this.pedidosSrv.traerPedidos(); // trae todos; filtramos acá
+    const mesaId = await this.pedidosSrv.getMesaIdPorNumero(mesaNumero);
+    const ultimo = (todos as any[] || [])
+      .filter(p => p.mesa_id === mesaId && p.usuario_id === usuarioId)
+      .sort((a, b) => new Date(b.fecha_hora).getTime() - new Date(a.fecha_hora).getTime())[0];
+
+    if (ultimo) {
+      this.pedidoActual.set(ultimo as Pedido);
+      this.edicionBloqueada.set(!this.esEditable(ultimo.estado));
+      this.watchPedido(ultimo as Pedido); // 👈 suscribirse
+    } else {
+      this.pedidoActual.set(null);
+      this.edicionBloqueada.set(false);
+      this.watchPedido(null); // limpia suscripción
+    }
+  }
+
+  // ===== Acciones (agregar/quitar) =====
   async agregarProducto(p: any, spinnerMsg: string = '') {
     if (this.isProcesando()) return;
     try {
@@ -115,18 +190,32 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!mesaNumero) throw new Error('Mesa no detectada');
       const usuarioId = this.getUsuarioIdOrThrow();
 
+      // Refrescamos estado para asegurar bloqueo
+      await this.actualizarPedidoYBloqueo();
+
+      // Si hay pedido no editable, bloqueo
+      if (this.edicionBloqueada()) {
+        this.mostrarToast('Ya enviaste un pedido. Esperá la respuesta del mozo 🙏', 'info', 2200);
+        return;
+      }
+
       this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
 
-      const pedido = await this.pedidosSrv.getOrCreatePedidoPendiente({ mesaNumero, usuarioId });
-      const precioActual = await this.productosSrv.obtenerPrecioActual(p.id);
+      // En este punto: no hay pedido bloqueante → usamos o creamos Pendiente
+      const pedido = this.pedidoActual() ??
+        await this.pedidosSrv.getOrCreatePedidoPendiente({ mesaNumero, usuarioId });
 
+      // Guardamos referencia por si recién se creó
+      this.pedidoActual.set(pedido);
+      this.watchPedido(pedido); // 👈 suscribirse
+
+      const precioActual = await this.productosSrv.obtenerPrecioActual(p.id);
       await this.pedidosSrv.agregarItemConsolidando({
         pedidoId: pedido.id, productoId: p.id, cantidad: 1, precioUnitario: precioActual
       });
 
       this.mostrarToast(`✅ ${p.nombre} agregado al pedido`, 'success', 1600);
-
       if (this.carritoAbierto()) await this.cargarResumenCarrito(pedido.id);
     } catch (e: any) {
       console.error(e);
@@ -144,17 +233,27 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!mesaNumero) throw new Error('Mesa no detectada');
       const usuarioId = this.getUsuarioIdOrThrow();
 
+      // Refrescamos estado para asegurar bloqueo
+      await this.actualizarPedidoYBloqueo();
+
+      if (this.edicionBloqueada()) {
+        this.mostrarToast('Tu pedido ya fue enviado. Esperá la respuesta del mozo 🙏', 'info', 2200);
+        return;
+      }
+
+      const pedido = this.pedidoActual();
+      if (!pedido) throw new Error('No hay un pedido pendiente para esta mesa.');
+
       this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
-
-      const pedido = await this.pedidosSrv.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
-      if (!pedido) throw new Error('No hay un pedido pendiente para esta mesa.');
 
       await this.pedidosSrv.quitarUnaUnidadDeProducto(pedido.id, p.id);
 
       this.mostrarToast(`➖ Quitaste 1 ${p.nombre} del pedido`, 'info', 1600);
-
       if (this.carritoAbierto()) await this.cargarResumenCarrito(pedido.id);
+
+      // mantener suscripción activa al pedido actual
+      this.watchPedido(pedido);
     } catch (e: any) {
       this.mostrarToast(e?.message || 'No se pudo quitar el producto', 'danger', 2200);
     } finally {
@@ -163,21 +262,26 @@ export class MesaClientePage implements OnInit, OnDestroy {
     }
   }
 
-  // -------- Carrito (modal) --------
+  // ===== Carrito (modal) =====
   async abrirCarrito() {
     try {
       const mesaNumero = this.numero();
       if (!mesaNumero) throw new Error('Mesa no detectada');
-      const usuarioId = this.getUsuarioIdOrThrow();
+      this.getUsuarioIdOrThrow(); // valida login
 
-      const pedido = await this.pedidosSrv.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
+      // Esto setea pedidoActual + edicionBloqueada según tabla
+      await this.actualizarPedidoYBloqueo();
+
+      const pedido = this.pedidoActual();
       if (!pedido) {
         this.mostrarToast('No tenés ítems en tu pedido todavía.', 'info', 1500);
         return;
       }
+
+      this.watchPedido(pedido); // 👈 suscribirse
       await this.cargarResumenCarrito(pedido.id);
       this.carritoAbierto.set(true);
-    } catch (e:any) {
+    } catch (e: any) {
       this.mostrarToast(e?.message || 'No se pudo abrir el carrito', 'danger', 2000);
     }
   }
@@ -191,77 +295,55 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.totalPedido.set(total);
   }
 
-  /*irAlChat() {
-    const n = this.numero();
-    if (!n) return;
-    this.router.navigate(['/chat/mesa', n]);
-  }*/
+  async confirmarPedido() {
+    if (this.isProcesando()) return;
 
-async confirmarPedido() {
-  if (this.isProcesando()) return;
+    try {
+      if (!this.estaLogueado()) throw new Error('Tenés que iniciar sesión.');
+      const mesaNumero = this.numero();
+      if (!mesaNumero) throw new Error('Mesa no detectada');
+      if (!this.resumenPedido().length || this.totalPedido() <= 0) {
+        throw new Error('Tu pedido está vacío.');
+      }
 
-  try {
-    // 1) Validaciones básicas
-    if (!this.estaLogueado()) {
-      throw new Error('Tenés que iniciar sesión.');
+      // Aseguramos que sigue editable
+      await this.actualizarPedidoYBloqueo();
+      if (this.edicionBloqueada()) {
+        this.mostrarToast('Tu pedido ya fue enviado.', 'info', 2000);
+        return;
+      }
+
+      const ped = this.pedidoActual();
+      if (!ped?.id) throw new Error('No hay un pedido listo para enviar.');
+
+      this.spinnerText.set('Enviando pedido…');
+      this._procesando.set(true);
+
+      await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
+
+      this.pushService
+        .enviarPushPorRol(['mozo'], ' 🍲 Pedido solicitado!', `Mesa ${mesaNumero}`)
+        .subscribe({
+          next: (res) => console.log('[Push] mozo OK:', res),
+          error: (err) => console.error('[Push] mozo ERROR:', err),
+        });
+
+      this.mostrarToast('✅ Pedido enviado. ¡En breve lo preparamos!', 'success', 1800);
+      this.carritoAbierto.set(false);
+      this.resumenPedido.set([]);
+      this.totalPedido.set(0);
+
+      // Dejar bloqueada la edición hasta que el mozo cambie el estado (p. ej. Rechazado/Confirmado)
+      this.pedidoActual.set({ ...ped, estado: PedidoEstado.Solicitado });
+      this.edicionBloqueada.set(true);
+
+      // Mantener suscripción activa (se actualizará solo cuando el mozo cambie el estado)
+      this.watchPedido(ped);
+    } catch (e: any) {
+      this.mostrarToast(e?.message || 'No se pudo confirmar el pedido', 'danger', 2200);
+    } finally {
+      this._procesando.set(false);
+      this.spinnerText.set('');
     }
-
-    const mesaNumero = this.numero();
-    if (!mesaNumero) throw new Error('Mesa no detectada');
-
-    if (!this.resumenPedido().length || this.totalPedido() <= 0) {
-      throw new Error('Tu pedido está vacío.');
-    }
-
-    const usuarioId = this.getUsuarioIdOrThrow();
-
-    // 2) Pedido pendiente actual
-    const pedido = await this.pedidosSrv.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
-    if (!pedido) throw new Error('No hay un pedido pendiente para confirmar.');
-
-    // 3) UI: spinner y bloqueo
-    this.spinnerText.set('Enviando pedido…');
-    this._procesando.set(true);
-
-    // 4) Cambiar estado a "solicitado"
-    await this.pedidosSrv.cambiarEstadoPedido(pedido.id, PedidoEstado.Solicitado);
-
-    // 5) PUSH al mozo (no bloquea el flujo de usuario)
-    this.pushService
-      .enviarPushPorRol(
-        ['mozo'],
-        ' 🍲 Pedido solicitado!',
-        `Mesa ${mesaNumero}`
-        // `Mesa ${mesaNumero} · Total $${this.totalPedido()}`
-      )
-      .subscribe({
-        next: (res) => console.log('[Push] mozo OK:', res),
-        error: (err) => console.error('[Push] mozo ERROR:', err),
-      });
-
-    // Si preferís deep link a una vista del staff, usá:
-    // this.pushService.enviarPushPorRolConLink(
-    //   ['mozo'],
-    //   'Pedido solicitado',
-    //   `Mesa ${mesaNumero} · Total $${this.totalPedido()}`,
-    //   `/staff/pedidos/${pedido.id}`
-    // ).subscribe();
-
-    // 6) Feedback + cerrar modal + limpiar resumen local
-    this.mostrarToast('✅ Pedido enviado. ¡En breve lo preparamos!', 'success', 1800);
-    this.carritoAbierto.set(false);
-    this.resumenPedido.set([]);
-    this.totalPedido.set(0);
-
-  } catch (e: any) {
-    this.mostrarToast(e?.message || 'No se pudo confirmar el pedido', 'danger', 2200);
-  } finally {
-    this._procesando.set(false);
-    this.spinnerText.set('');
   }
-}
-
-
-
-
 }

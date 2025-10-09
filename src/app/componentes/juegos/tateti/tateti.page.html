@@ -23,12 +23,16 @@
       <ion-button shape="round" fill="outline" (click)="reset()">Reiniciar</ion-button>
     </footer>
 
+    <!-- DEV: usa el flujo real (primer intento + aplica %). Quitá esto en prod -->
+    <ion-button (click)="devGanarAhora()" color="success">
+      Ganar ahora (primer intento - test)
+    </ion-button>
+
     <p class="hint">
       Podés jugar todas las veces que quieras. <br>
       <strong>Solo si ganás en tu primer intento obtenés descuento.</strong>
     </p>
 
-    <!-- Tu OK modal, EXACTO al de TestComponent -->
     @if (mostrarModalOk()) {
       <app-ok-modal
         [titulo]="titulo()"

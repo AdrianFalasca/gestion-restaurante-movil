@@ -68,7 +68,7 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/asignar-mesas/asignar-mesas.page').then(m => m.AsignarMesasPage),
   },
   {
-    path: 'ahorcado',
+    path: 'juegos/ahorcado',
     loadComponent: () => import('./componentes/juegos/ahorcado/ahorcado.page').then(m => m.AhorcadoPage)
   },
   {
