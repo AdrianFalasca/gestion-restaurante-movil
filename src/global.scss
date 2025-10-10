@@ -204,6 +204,12 @@ ion-select:focus-within {
   --background: #00000073;
 }
 
+ion-item {
+  color: #ffffff;
+  --background: #000000e2;
+  --color: #000000ef;
+}
+
 @media (prefers-color-scheme: light) {
   ion-popover {
     color: #ffffff;
@@ -300,9 +306,10 @@ ion-label {
   margin-bottom: 2px;
 }
 
-ion-textarea{
+ion-textarea {
   font-size: x-large;
 }
+
 // .field {
 //   display: block;
 //   margin-top: 4px;
@@ -432,4 +439,38 @@ ion-button[fill="outline"] {
   /* padding izq */
   --padding-end: 16px;
   /* padding der */
+}
+
+
+//color de texto en negrita, bold
+b,
+strong,
+[style*="font-weight: bold"] {
+  color: var(--ion-text-color-strong) !important;
+}
+
+// thumb-wrap, la barra de desplazamiento
+
+/* Aplica a todo el contenido scrollable */
+::-webkit-scrollbar {
+  width: 8px;
+  /* ancho del scrollbar */
+}
+
+::-webkit-scrollbar-track {
+  background: #f3f0f050;
+  /* fondo del track (canal) */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--saosa-brand);
+  /* color del "thumb" (la parte móvil) */
+  border-radius: 10px;
+  /* bordes redondeados */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #fb3807;
+  /* color al pasar el dedo o mouse */
 }

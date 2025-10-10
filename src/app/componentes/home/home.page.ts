@@ -308,7 +308,7 @@ export class HomePage implements OnInit, OnDestroy {
   badgeColor(estado: PedidoEstado | string | number | null): string {
     switch (estado) {
       case PedidoEstado.Pendiente:
-      case 'Pendiente':      return 'medium';
+      case 'Pendiente':      return 'primary';
 
       case PedidoEstado.Solicitado:
       case 'Solicitado':     return 'warning';
@@ -331,7 +331,7 @@ export class HomePage implements OnInit, OnDestroy {
       case PedidoEstado.Finalizado:
       case 'Finalizado':     return 'dark';
 
-      default:               return 'medium';
+      default:               return 'primary';
     }
   }
 

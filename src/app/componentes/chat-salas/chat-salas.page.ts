@@ -1,15 +1,17 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { IonContent, IonList, IonItem, IonLabel, IonButton } from '@ionic/angular/standalone';
+import { IonContent, IonList, IonItem, IonLabel, IonButton, IonCardContent, IonGrid } from '@ionic/angular/standalone';
 import { SupabaseService } from 'src/app/servicios/supabase-service';
+import { IonicModule } from '@ionic/angular';
+import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 
 type Sala = { numero: number; ultimoTexto: string; ultimaHora: string; };
 
 @Component({
   standalone: true,
   selector: 'app-chat-salas',
-  imports: [CommonModule, IonContent, IonList, IonItem, IonLabel, IonButton],
+  imports: [CommonModule, IonicModule, NavbarComponent],
   templateUrl: './chat-salas.page.html'
 })
 export class ChatSalasPage implements OnInit {

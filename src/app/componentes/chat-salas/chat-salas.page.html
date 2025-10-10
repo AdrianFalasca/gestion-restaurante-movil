@@ -1,11 +1,37 @@
-<ion-content [fullscreen]="true">
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true" class="bg-saosa">
+  <div class="ion-text-center">
+    <h1>Salas de Chat</h1>
+  </div>
   <ion-list>
-    <ion-item *ngFor="let s of salas()">
+    @for(s of salas(); track s.numero){
+    <ion-card style="width: 95%; margin: auto;" class="container-saosa" style="padding-bottom: 1px;">
+
+      <ion-card-content style="padding: 0px; margin: 0px;">
+        <ion-grid>
+          <ion-row>
+            <ion-col>
+              <h2 style="color: rgb(247, 147, 47);">Mesa {{ s.numero }}</h2>
+              <h3>{{ s.ultimoTexto }} · {{ s.ultimaHora }}</h3>
+            </ion-col>
+            <ion-col>
+              <ion-button (click)="abrirChat(s.numero)">Responder</ion-button>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+
+    }
+
+    <!-- <ion-item>
       <ion-label>
         <h2>Mesa {{ s.numero }}</h2>
-        <p>{{ s.ultimoTexto }} · {{ s.ultimaHora }}</p>
+        <h3>{{ s.ultimoTexto }} · {{ s.ultimaHora }}</h3>
       </ion-label>
       <ion-button slot="end" (click)="abrirChat(s.numero)">Responder</ion-button>
-    </ion-item>
+    </ion-item> -->
+
   </ion-list>
 </ion-content>

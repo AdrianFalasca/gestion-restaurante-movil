@@ -66,9 +66,9 @@
       <!-- Estado 4: ya tenés mesa asignada -->
       @if (mesaAsignada()) {
         <div class="ion-margin-top">
-          <p class="estado-fila">
-            ✅ Tu mesa es la mesa <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
-          </p>
+          <h3 class="estado-fila">
+            ✅ Tu mesa es la <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
+          </h3>
 
         @if (ultimoPedidoEstado != null) {
           <div class="estado-pedido">

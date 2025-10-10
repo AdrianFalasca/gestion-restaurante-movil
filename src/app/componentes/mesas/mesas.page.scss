@@ -1,21 +1,57 @@
-.form-wrap { padding: 12px; }
-.err { --highlight-color-focused: var(--ion-color-danger); }
-
-.preview-wrap { border-radius: 12px; overflow: hidden; }
-.preview-wrap img { width: 100%; height: 100%; object-fit: cover; }
-
-.actions {
-  display: block; gap: 8px; align-items: center; margin-top: 12px;
+.form-wrap {
+  padding: 12px;
 }
 
-.list-wrap { padding: 12px; }
-.list-title { margin: 8px 0 4px; font-weight: 600; }
-.list-actions { margin-bottom: 8px; }
-.empty { padding: 8px; color: var(--ion-color-medium); }
+.err {
+  --highlight-color-focused: var(--ion-color-danger);
+}
+
+.preview-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.preview-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.actions {
+  display: block;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.list-wrap {
+  padding: 12px;
+}
+
+.list-title {
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+
+.list-actions {
+  margin-bottom: 8px;
+}
+
+.empty {
+  padding: 8px;
+  color: var(--ion-color-medium);
+}
 
 /* Forzar scroll del ion-content */
-:host { display: block; block-size: 100%; }
-ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
+:host {
+  display: block;
+  block-size: 100%;
+}
+
+ion-content::part(scroll) {
+  overflow-y: auto !important;
+  padding-bottom: 24px;
+}
 
 /* Thumb con spinner Saosa encima */
 .thumb-wrap {
@@ -26,8 +62,8 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0,0,0,.15);
-  background: rgba(0,0,0,.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+  background: rgba(0, 0, 0, .06);
 }
 
 .thumb-wrap .thumb,
@@ -51,29 +87,54 @@ ion-content::part(scroll) { overflow-y: auto !important; padding-bottom: 24px; }
   display: grid;
   gap: 4px;
 }
+
 .qr-actions {
-display: block; gap: 8px; align-items: center; margin-top: 10px;
+  display: block;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
 }
 
 /* Scroll propio de la lista */
-.mesas-scroll { max-block-size: 55vh; overflow-y: auto; padding-bottom: 12px; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
+.mesas-scroll {
+  max-block-size: 55vh;
+  overflow-y: auto;
+  padding-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
 
 /* ===== Modal Saosa ===== */
 .saosa-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.45); backdrop-filter: blur(2px);
-  display: grid; place-items: center; z-index: 2147483600;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  z-index: 2147483600;
 }
 
 .saosa-modal {
-  background: #111; color: #fff; border-radius: 16px; padding: 18px 16px;
-  width: min(92vw, 420px); box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  background: #111;
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 16px;
+  width: min(92vw, 420px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
 }
 
 .saosa-modal h2 {
-  margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; color: #F48C2B;
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #F48C2B;
 }
 
-.saosa-modal p { margin: 0 0 14px; opacity: .95; }
+.saosa-modal p {
+  margin: 0 0 14px;
+  opacity: .95;
+}
 
 /* Preview QR en modal */
 .qr-preview {
@@ -81,9 +142,10 @@ display: block; gap: 8px; align-items: center; margin-top: 10px;
   place-items: center;
   margin: 8px 0 12px;
   padding: 10px;
-  background: rgba(255,255,255,.06);
+  background: rgba(255, 255, 255, .06);
   border-radius: 12px;
 }
+
 .qr-preview img {
   width: min(260px, 70vw);
   height: auto;
@@ -99,25 +161,36 @@ display: block; gap: 8px; align-items: center; margin-top: 10px;
 }
 
 
-.saosa-actions { display: flex; justify-content: flex-end; gap: .6rem; }
+.saosa-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .6rem;
+}
 
 .saosa-actions .btn-confirm {
-  --background: #F48C2B; --color: #111; --border-radius: 10px;
-  font-weight: 700; letter-spacing: .3px; padding-inline: 14px;
+  --background: #F48C2B;
+  --color: #111;
+  --border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  padding-inline: 14px;
 }
 
 @media (hover:hover) {
-  .saosa-actions .btn-confirm:hover { filter: brightness(.95); }
+  .saosa-actions .btn-confirm:hover {
+    filter: brightness(.95);
+  }
 }
 
 
 .preview-wrap {
-  width: 120px;     
-  height: 120px;  
+  width: 120px;
+  height: 120px;
   border-radius: 12px;
   overflow: hidden;
-  margin: 8px auto;  /* centrado */
-  background: rgba(0,0,0,.06);
+  margin: 8px auto;
+  /* centrado */
+  background: rgba(0, 0, 0, .06);
 }
 
 .preview-wrap img {
@@ -132,7 +205,8 @@ display: block; gap: 8px; align-items: center; margin-top: 10px;
 /* Botón interno (Chrome/Edge/Safari) */
 .botonFoto::-webkit-file-upload-button {
   background: var(--ion-color-primary);
-  color: var(--ion-color-medium); /* 👈 gris */
+  color: var(--ion-color-medium);
+  /* 👈 gris */
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -151,9 +225,24 @@ display: block; gap: 8px; align-items: center; margin-top: 10px;
   cursor: pointer;
 }
 
-.qr-img-wrap { position: relative; display: grid; place-items: center; }
-.qr-img-wrap img { width: min(260px, 70vw); height: auto; display: block; }
-.qr-spinner-overlay { position: absolute; inset: 0; display: grid; place-items: center; }
+.qr-img-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.qr-img-wrap img {
+  width: min(260px, 70vw);
+  height: auto;
+  display: block;
+}
+
+.qr-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 
 
 .qr-preview {
@@ -161,19 +250,25 @@ display: block; gap: 8px; align-items: center; margin-top: 10px;
   place-items: center;
   margin: 8px 0 12px;
   padding: 10px;
-  background:#111111; // 👈 negro sólido
+  background: #111111; // 👈 negro sólido
   border-radius: 12px;
   min-height: 180px;
 }
 
-ion-input{
+ion-input {
   margin-left: 5px;
 }
 
-ion-label{
+ion-label {
   font-size: xx-large;
 }
 
-ion-note{
+ion-note {
   color: red;
+}
+
+ion-item {
+  border-bottom-style: solid !important;
+  border-width: 1px !important;
+  border-color: var(--background) !important;
 }

@@ -11,6 +11,8 @@
     /* Fondo y texto base */
     --ion-background-color: --saosa-black;
     --ion-text-color: --saosa-text-on-dark;
+    --ion-text-color: --saosa-text-on-dark; /* modo claro */
+    --ion-text-color-strong: --saosa-text-on-dark; /* para modo claro */
 
     --saosa-brown: #8b5e34;
     --saosa-brown-700: #6f4522;
@@ -35,6 +37,13 @@
     --ion-color-saosa-shade: #d77b26;
     --ion-color-saosa-tint: #f59d4b;
 }
+
+ /* modo oscuro */
+[data-theme="dark"] {
+  --ion-text-color: --saosa-text-on-dark;
+  --ion-text-color-strong: --saosa-text-on-dark; /* para modo oscuro */
+}
+
 
 
 

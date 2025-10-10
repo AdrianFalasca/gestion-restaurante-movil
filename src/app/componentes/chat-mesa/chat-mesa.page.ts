@@ -9,12 +9,14 @@ import { PushService } from 'src/app/servicios/push-service';
 import { SupabaseService } from 'src/app/servicios/supabase-service';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component'; 
 import '@angular/common/locales/global/es-AR';
+import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 
 
 @Component({
   standalone: true,
   selector: 'app-chat-mesa',
-  imports: [CommonModule, FormsModule, ToastComponent,  IonFooter, IonToolbar, IonContent, IonItem, IonInput, IonButton],
+  imports: [CommonModule, FormsModule, ToastComponent,  IonFooter, IonToolbar, IonContent,
+     IonItem, IonInput, IonButton, NavbarComponent],
   templateUrl: './chat-mesa.page.html',
   styleUrls: ['./chat-mesa.page.scss']
 })

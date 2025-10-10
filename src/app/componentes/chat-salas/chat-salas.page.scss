@@ -1,77 +1,83 @@
-/* Estilos para la lista de salas de chat (mozos) */
+// /* Estilos para la lista de salas de chat (mozos) */
 
 
-:host {
-  ion-content {
-    --background: var(--ion-color-step-50, #0f0f0f);
-  }
-}
+// :host {
+//   ion-content {
+//     --background: var(--ion-color-step-50, #0f0f0f);
+//   }
+// }
 
-/* La lista como “grid” de tarjetas */
-ion-list {
-  margin: 12px;
-  display: grid;
-  gap: 10px;
-  background: transparent;
-}
+// /* La lista como “grid” de tarjetas */
+// ion-list {
+//   margin: 12px;
+//   display: grid;
+//   gap: 10px;
+//   background: transparent;
+// }
 
-/* Ítem con look de tarjeta */
-ion-item {
-  --border-radius: 14px;
-  --background: rgba(255, 255, 255, 0.06);
-  --padding-start: 12px;
-  --inner-padding-end: 8px;
-  --min-height: 64px;
-  color: var(--ion-text-color);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(6px);
-}
+// /* Ítem con look de tarjeta */
+// ion-item {
+//   --border-radius: 14px !important;
+//   --background: rgba(240, 20, 20, 0.9) !important;
+//   background: #f48c2b;
+//   background-color: #eb445a;
+//   // --padding-start: 12px;
+//   // --inner-padding-end: 8px;
+//   // --min-height: 64px;
+//   --border-style: solid !important;
+//   --border-width: 2px !important;
+//   --border-color: #f48c2b !important;
+//   --margin: 5px !important;
+//   --padding: 10px !important;
+// }
 
-
-ion-item::part(native) {
-  border-radius: 14px;
-}
-
-/* Hover/active sutil */
-ion-item:hover {
-  --background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-/* Título (Mesa N) */
-ion-label h2 {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 6px 0 2px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Subtítulo: último mensaje + hora */
-ion-label p {
-  font-size: 14px;
-  opacity: 0.9;
-  margin: 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Botón de “Responder” alineado al borde y bien clickeable */
-ion-button[slot="end"] {
-  --padding-start: 14px;
-  --padding-end: 14px;
-  height: 36px;
-  align-self: center;
-}
+// .salas {
+//   display: flex;
+//   border-style: solid;
+//   border-width: 1px;
+//   border-color: #f48c2b;
+//   margin: 1px;
+//   padding: 10px;
+// }
 
 
-.unread-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--ion-color-danger, #eb445a);
-  border-radius: 50%;
-  display: inline-block;
-}
+
+// /* Hover/active sutil */
+
+// /* Título (Mesa N) */
+// ion-label h2 {
+//   font-size: 16px;
+//   font-weight: 700;
+//   margin: 6px 0 2px;
+//   display: flex;
+//   align-items: center;
+//   gap: 8px;
+// }
+
+// /* Subtítulo: último mensaje + hora */
+// ion-label p {
+//   font-size: 14px;
+//   opacity: 0.9;
+//   margin: 0;
+//   display: -webkit-box;
+//   -webkit-box-orient: vertical;
+//   overflow: hidden;
+//   text-overflow: ellipsis;
+// }
+
+// /* Botón de “Responder” alineado al borde y bien clickeable */
+// ion-button[slot="end"] {
+//   --padding-start: 14px;
+//   --padding-end: 14px;
+//   height: 36px;
+//   align-self: center;
+// }
+
+
+// .unread-dot {
+//   width: 8px;
+//   height: 8px;
+//   background: var(--ion-color-danger, #eb445a);
+//   border-radius: 50%;
+//   display: inline-block;
+// }

@@ -1,5 +1,5 @@
 <app-navbar></app-navbar>
-<ion-content [fullscreen]="true" class="ion-padding">
+<ion-content [fullscreen]="true" class="ion-padding bg-saosa">
 
   <!-- Pull to refresh -->
   <ion-refresher slot="fixed" (ionRefresh)="cargar($event)">
@@ -19,7 +19,7 @@
       } @else {
         <ion-list>
           @for (e of encuestas(); track e.id) {
-            <ion-card>
+            <ion-card class="container-saosa" style="margin-bottom: 3px;">
               <ion-card-header>
                 <ion-card-title>{{ e._displayName }}</ion-card-title>
               </ion-card-header>

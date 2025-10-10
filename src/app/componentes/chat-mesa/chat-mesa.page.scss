@@ -71,6 +71,10 @@
 .composer-footer ion-item {
   --padding-start: 10px;
   --inner-padding-end: 8px;
+  border-style: solid;
+  border-width: 1px;
+  border-color: rgba(255, 191, 0, 0.573);
+  margin: 1px;
 }
 
 .thread, ion-list {
