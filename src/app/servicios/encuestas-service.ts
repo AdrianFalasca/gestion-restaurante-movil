@@ -61,4 +61,73 @@ export class EncuestaService {
     }));
     }
 
+      /** TORTA: distribución “¿Volverías?” derivada de la satisfacción: * >= 4 => "si",  3 => "tal_vez", 1..2 => "no"*/
+  async distVolveria(): Promise<Record<string, number>> {
+    const { data, error } = await this.db
+      .from('encuestas')
+      .select('satisfaccion');
+
+    if (error) throw error;
+
+    type VolveriaKey = 'si' | 'tal_vez' | 'no';
+
+    const map: Record<VolveriaKey, number> = { si: 0, tal_vez: 0, no: 0 };
+
+    (data ?? []).forEach(r => {
+      const v = Number((r as any)?.satisfaccion ?? 0);
+      if (v >= 4) map.si++;
+      else if (v === 3) map.tal_vez++;
+      else if (v > 0) map.no++;
+    });
+    return map;
+
+  }
+
+  /** BARRA: distribución de satisfacción (1..5) */
+  async distSatisfaccion(): Promise<number[]> {
+    const { data, error } = await this.db
+      .from('encuestas')
+      .select('satisfaccion');
+
+    if (error) throw error;
+
+    const counts = [0, 0, 0, 0, 0]; 
+    (data ?? []).forEach(r => {
+      const v = Number((r as any)?.satisfaccion ?? 0);
+      if (v >= 1 && v <= 5) counts[v - 1]++;
+    });
+    return counts;
+  }
+
+  /** LÍNEA: promedio de satisfacción por día (últimos N días) */
+  async promedioSatisfaccionPorDia(ultimosDias = 30): Promise<{ labels: string[]; values: number[] }> {
+    const desdeISO = new Date(Date.now() - ultimosDias * 86400000).toISOString();
+
+    const { data, error } = await this.db
+      .from('encuestas')
+      .select('dia, created_at, satisfaccion')
+      .gte('created_at', desdeISO)
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+
+    const agg: Record<string, { sum: number; n: number }> = {};
+    (data ?? []).forEach(r => {
+      const dStr: string =
+        (r as any)?.dia
+          ? String((r as any).dia).slice(0, 10)
+          : new Date((r as any).created_at).toISOString().slice(0, 10);
+
+      const v = Number((r as any)?.satisfaccion ?? 0);
+      if (!agg[dStr]) agg[dStr] = { sum: 0, n: 0 };
+      agg[dStr].sum += v;
+      agg[dStr].n += 1;
+    });
+
+    const labels = Object.keys(agg).sort();
+    const values = labels.map(k => +(agg[k].sum / Math.max(1, agg[k].n)).toFixed(2));
+    return { labels, values };
+  }
+
+
 }

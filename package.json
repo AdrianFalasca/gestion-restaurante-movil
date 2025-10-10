@@ -38,6 +38,7 @@
     "@capacitor/status-bar": "7.0.3",
     "@ionic/angular": "^8.0.0",
     "@supabase/supabase-js": "^2.57.4",
+    "chart.js": "^4.5.0",
     "howler": "^2.2.4",
     "ionicons": "^7.4.0",
     "qrcode": "^1.5.4",

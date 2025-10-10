@@ -61,3 +61,24 @@
 ion-list{
   background: transparent;
 }
+
+
+#chart_pie {
+  height: 50px; 
+}
+
+.chart-block canvas {
+  width: 100%;
+  height: 300px;        
+  display: block;
+}
+
+/* cuando está cargando,los canvas montados pero atenuados */
+.resultados-wrap.is-loading {
+  opacity: .25;
+  pointer-events: none;
+}
+
+.resultados-wrap {
+  position: relative;
+}

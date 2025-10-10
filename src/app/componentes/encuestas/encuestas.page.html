@@ -6,6 +6,18 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
+ <!-- Tabs -->
+<ion-toolbar>
+  <ion-segment [value]="tab()"
+               (ionChange)="($event.detail.value === 'lista' ? setTabLista() : setTabResultados())">
+    <ion-segment-button value="lista">Lista</ion-segment-button>
+    <ion-segment-button value="resultados">Gráficos </ion-segment-button>
+  </ion-segment>
+</ion-toolbar>
+
+
+<!-- LISTA -->
+<ng-container *ngIf="tab() === 'lista'">
   @if (isLoading()) {
     <div class="spinner-center">
       <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
@@ -45,9 +57,55 @@
       }
     }
   }
-
+</ng-container>
   <!-- boton flotante -->
   <ion-fab slot="fixed" vertical="bottom" horizontal="end">
     <ion-button class="btn-volver" (click)="volver()">Volver</ion-button>
   </ion-fab>
+
+<!-- Gráficos -->
+<ng-container *ngIf="tab() === 'graficos'">
+   <div class="spinner-center" *ngIf="grafLoading()">
+    <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
+  </div>
+ <div class="resultados-wrap ion-padding" [class.is-loading]="grafLoading()">
+
+    <ion-card class="container-saosa" style="margin-bottom: 5px;">
+      <ion-card-header>
+        <ion-card-title>Barra — Satisfacción (1 a 5)</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-block">
+          <canvas id="chart_bar"></canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="container-saosa" style="margin-bottom: 5px;">
+      <ion-card-header>
+        <ion-card-title>Línea — Promedio por día</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-block">
+          <canvas id="chart_line"></canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card class="container-saosa" style="margin-bottom: 5px;">
+      <ion-card-header>
+        <ion-card-title>Torta — ¿Volverías a venir?</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="chart-block">
+          <canvas id="chart_pie"></canvas>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+
+    <div class="center error" *ngIf="grafError()">{{ grafError() }}</div>
+  </div>
+</ng-container>
+
 </ion-content>
