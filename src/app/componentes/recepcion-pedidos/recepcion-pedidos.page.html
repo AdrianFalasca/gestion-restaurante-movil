@@ -3,7 +3,7 @@
 <ion-content>
 
   <!-- -------------HERO -------------- -->
-  <app-saosa-hero title="Recepción de pedidos." img=""></app-saosa-hero>
+  <app-saosa-hero title="Recepción de pedidos" img=""></app-saosa-hero>
 
   @if(mensajeError){
   <h1 class="container-saosa" style="color: red;">{{mensajeError}}</h1>
@@ -11,29 +11,55 @@
 
   @if(pedidosConfirmados){
   @for(pedido of pedidosFiltradosSector; track pedido.id){
-  <div>
-    <h1 class="ion-text-center" style="white-space: pre-line"> 👉 MESA {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} {{'\n'}}
-      ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</h1>
-    @for(pedidoDetalle of pedidoDetallesFiltradosSector; track pedidoDetalle.id){
-      @if(pedidoDetalle.pedido_id == pedido.id){
+  <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
+    <ion-card-header>
+      <ion-card-title>👉 Mesa {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} - {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</ion-card-title>
+    </ion-card-header>
+    <ion-card-content class="mesa-card">
+      <ion-list class="mesa-card">
+        <!-- <div> -->
+        <!-- <h1 class="ion-text-center" style="white-space: pre-line"> 👉 MESA
+      {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} {{'\n'}}
+      ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</h1> -->
+        @for(pedidoDetalle of pedidoDetallesFiltradosSector; track pedidoDetalle.id){
+        @if(pedidoDetalle.pedido_id == pedido.id){
         @for(producto of productosFiltradosSector; track producto.id){
-          @if(producto.id == pedidoDetalle.producto_id){
-            <app-saosa-card img="" title="{{producto.nombre}}" class="container-saosa"
-            subtitle="Cantidad: {{pedidoDetalle.cantidad}}">
-          </app-saosa-card>
+        @if(producto.id == pedidoDetalle.producto_id){
+
+
+        <ion-item lines="none">
+          <ion-label>
+            <h2>{{producto.nombre | titlecase}}</h2>
+            <h5 style="margin-left: 20px;">Cantidad: {{pedidoDetalle.cantidad}}</h5>
+          </ion-label>
+
           @if(pedidoDetalle.estado == detalleEstadoPendiente){
-            <ion-button expand="block" (click)="abrirModalConfirm('Confirmacion', `¿ Empezó a preparar ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoPreparacion)"> 🍳 Marcar en preparación</ion-button>
+          <ion-button size="small" color="secondary"
+            (click)="abrirModalConfirm('Confirmacion', `¿ Empezó a preparar ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoPreparacion)">
+            Preparar</ion-button>
           } @else if(pedidoDetalle.estado == detalleEstadoPreparacion){
-            <ion-button expand="block"(click)="abrirModalConfirm('Confirmacion', `¿ Ya preparó ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoListo)"> 🍵 Marcar como listo</ion-button>
+          <ion-button size="small" color="success"
+            (click)="abrirModalConfirm('Confirmacion', `¿ Esta listo ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoListo)">
+            Terminar</ion-button>
           } @else if (pedidoDetalle.estado == detalleEstadoListo){
-            <ion-button expand="block" disabled="true"> ✔️ Listo </ion-button>
+          <ion-button size="small" disabled="true"> ✔️ Listo </ion-button>
           }
-        } 
-      }
-      
-    }
-    }
-  </div>
+        </ion-item>
+
+
+
+        <!-- <app-saosa-card img="" title="{{producto.nombre}}" class="container-saosa"
+            subtitle="Cantidad: {{pedidoDetalle.cantidad}}">
+          </app-saosa-card> -->
+
+        }
+        }
+
+        }
+        }
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
   }
 
   <!-- @for(pedido of listaPendientes; track pedido.id){

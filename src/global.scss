@@ -54,7 +54,8 @@
   padding: 2px;
   display: grid;
   gap: 10px;
-  background: rgba(18, 18, 20, .52);
+  background: var(--saosa-black);
+  // background: rgba(18, 18, 20, .52);
   border: 1px solid var(--saosa-brown);
   border-radius: 15px;
   backdrop-filter: blur(6px);
@@ -206,8 +207,8 @@ ion-select:focus-within {
 
 ion-item {
   color: #ffffff;
-  --background: #000000e2;
-  --color: #000000ef;
+  --background: var(--saosa-black);
+  --color: var(--saosa-black);
 }
 
 @media (prefers-color-scheme: light) {
@@ -404,7 +405,7 @@ ion-textarea {
 // |---------------------------------  BOTON  --------------------------------|
 ion-button {
   color: var(--saosa-black);
-  font-size: larger;
+  font-size: medium;
   font-weight: 800;
   height: 48px;
   border-radius: 14px;
@@ -427,9 +428,9 @@ ion-button {
 // }
 
 ion-button[fill="outline"] {
-  --border-color: var(--ion-color-saosa);
+  --border-color: var(--ion-color-saosa) !important;
   /* color del borde */
-  color: var(--ion-color-saosa);
+  color: var(--ion-color-saosa) !important;
   /* color del texto/ícono */
   --border-width: 2px;
   /* grosor del borde */

@@ -1,5 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavbarComponent } from "src/app/comp-reutilizables/navbar/navbar.component";
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -22,7 +22,8 @@ import { PushService } from 'src/app/servicios/push-service';
   templateUrl: './recepcion-pedidos.page.html',
   styleUrls: ['./recepcion-pedidos.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent, SaosaHeroComponent, IonicModule, CommonModule, ConfirmacionModalComponent, ToastComponent, SaosaCardComponent]
+  imports: [CommonModule, FormsModule, NavbarComponent, SaosaHeroComponent, 
+    IonicModule, CommonModule, ConfirmacionModalComponent, ToastComponent, TitleCasePipe]
 })
 export class RecepcionPedidosPage implements OnInit {
   auth = inject(AuthService);
@@ -31,6 +32,8 @@ export class RecepcionPedidosPage implements OnInit {
   productoService = inject(ProductoService);
   mesaService = inject(MesasService);
   pushService = inject(PushService);
+
+  contadorPedidoDetalle = 0;
 
   pedidosConfirmados: Pedido[] = [];
   pedidoDetallesNoCancelados: PedidoDetalle[] = [];
@@ -91,7 +94,9 @@ export class RecepcionPedidosPage implements OnInit {
   }
 
   get getPedidosDetalleConProductosFiltradosSector(): PedidoDetalle[] {
-    return this.pedidoDetallesNoCancelados.filter(p => this.getIdProductosFiltradosSegunSector.includes(p.producto_id)) as PedidoDetalle[];
+    return this.pedidoDetallesNoCancelados.filter(p => 
+      (p.estado == this.detalleEstadoPendiente || p.estado == this.detalleEstadoPreparacion) &&
+      this.getIdProductosFiltradosSegunSector.includes(p.producto_id)) as PedidoDetalle[];
   }
 
   get getIdpedidosFiltradosSector(): number[] {
@@ -119,7 +124,6 @@ export class RecepcionPedidosPage implements OnInit {
 
 cerrarModalConfirm(respuesta: boolean) {
 
-
     if (respuesta) {
       this.detalleAModificar!.estado = this.nuevoEstadoDetalle!;
       this.pedidoDetalleService.modificarPedidoDetalle(this.detalleAModificar!).then(({ error }) => {
@@ -146,11 +150,11 @@ cerrarModalConfirm(respuesta: boolean) {
                       pedidoModificar.estado = PedidoEstado.Listo;
                       this.pedidosService.modificarPedido(pedidoModificar);
                       this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
-                      this.mostrarToast('todos listos!', 'success');
+                      // this.mostrarToast('todos listos!', 'success');
                       console.log("LISTOS");
                     } else {
-                      this.mostrarToast('no todos listos', 'danger');
-                      console.log("NOPE");
+                      // this.mostrarToast('no todos listos', 'danger');
+                      console.log("no todos los pedidos estan listos");
                     };
                   })
                 }
@@ -217,7 +221,7 @@ cerrarModalConfirm(respuesta: boolean) {
       .subscribe({
         next: (res) => {
           console.log('Push mozo:', res);
-          this.mostrarToast('Push enviada al mozo', 'success');
+          // this.mostrarToast('Push enviada al mozo', 'success');
         },
         error: (err) => {
           console.error('Error push mozo:', err);

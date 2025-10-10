@@ -215,7 +215,7 @@ ion-modal.saosa-sheet::part(content) {
 /* Footer del modal */
 .sheet-footer { text-align: center; margin-top: 4px; }
 .btn-close {
-  color: var(--saosa-black);
+  color: var(--saosa-black) !important;
   --background: linear-gradient(180deg, var(--saosa-brand), #e17c1f);
   --box-shadow: 0 8px 20px rgba(244,140,43,.25);
   font-weight: 800; border-radius: 12px;
