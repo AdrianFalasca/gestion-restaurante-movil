@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, NgZone, computed } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -7,6 +7,7 @@ import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
 import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol, PedidoEstado } from 'src/app/enums/enums';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
+import { Pedido } from 'src/app/interfaces/interfaces';
 
 // Push
 import { PushService } from 'src/app/servicios/push-service';
@@ -54,10 +55,19 @@ export class HomePage implements OnInit, OnDestroy {
 
   pedidoConfirmado = signal(false);
 
+  readonly pedidoActual = signal<Pedido | null>(null);
+
+readonly pedidoRecibido = computed(() => {
+  const p = this.pedidoActual();
+  return !!p && p.cliente_recibio === true;
+});
+
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
 
   ultimoPedidoEstado: PedidoEstado | null = null;
+
+  PedidoEstado = PedidoEstado;
 
 
   private supa = this.auth.supabaseService.supabase;
@@ -270,6 +280,9 @@ export class HomePage implements OnInit, OnDestroy {
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
       this.ultimoPedidoEstado = ultimo ? ultimo.estado : null;  // 👈 solo el estado
 
+        // guardá el pedido completo para poder leer cliente_recibio en el HTML
+      this.pedidoActual.set(ultimo ?? null);
+
       if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
         // guardar el pedido actual pero no redigire
         this.pedidos.setPedidoActualId(ultimo.id);
@@ -335,4 +348,8 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
+  /////////////////Pedir la cuenta/////////////
+  async pedirLaCuenta() {
+    console.log("ffas");
+}
 }

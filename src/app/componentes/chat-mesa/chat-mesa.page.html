@@ -2,8 +2,10 @@
 
 <ion-content [fullscreen]="true" class="bg-saosa">
   <div class="chat-wrap">
-    <h2>Chat – Mesa {{ numero }}</h2>
-    
+
+  <div class="ion-text-center">
+    <h2 >Chat – Mesa {{ numero }}</h2>
+  </div>
 
     <div class="thread">
       <div
@@ -31,8 +33,8 @@
   
 
 
-<ion-footer class="composer-footer">
-  <ion-toolbar>
+<ion-footer class="composer-footer" >
+  <ion-toolbar style="border-radius: 10px;">
     <ion-item lines="none">
       <ion-input
         [(ngModel)]="texto"

@@ -63,6 +63,7 @@
         </div>
       }
 
+
       <!-- Estado 4: ya tenés mesa asignada -->
       @if (mesaAsignada()) {
         <div class="ion-margin-top">
@@ -72,14 +73,14 @@
 
         @if (ultimoPedidoEstado != null) {
           <div class="estado-pedido">
-            Estado de tu pedido: 
-            <ion-badge [color]="badgeColor(ultimoPedidoEstado)" class="estado-badge">
-              {{ ultimoPedidoEstado | titlecase }}
+            Estado de tu pedido:
+            <ion-badge
+              class="estado-badge"
+              [color]="pedidoActual()?.cliente_recibio ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
+              {{ pedidoActual()?.cliente_recibio ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
             </ion-badge>
           </div>
         }
-
-
 
 
 
@@ -100,11 +101,24 @@
             Ver Encuestas
           </ion-button>
 
-          @if (pedidoConfirmado()) {
+
+          @if (pedidoConfirmado() || pedidoRecibido()) {
             <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
               🎮 Ir a la sala de juegos
             </ion-button>
           }
+
+
+          @if (pedidoRecibido()) {
+            <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']">
+              📝 Completar encuesta
+            </ion-button>
+            <ion-button expand="block" class="ion-margin-top" (click)="pedirLaCuenta()">
+              💳 Pedir la cuenta
+            </ion-button>
+          }
+
+          
 
         </div>
       }

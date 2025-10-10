@@ -375,6 +375,10 @@ async confirmarRecepcion() {
     this.carritoAbierto.set(false);
 
     this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
+
+    this.router.navigate(['/home'], { replaceUrl: true }); //  evita volver al modal con “atrás”
+
+
   } catch (e:any) {
     this.mostrarToast(e?.message ?? 'No se pudo confirmar', 'danger', 1800);
   }
@@ -387,8 +391,6 @@ async confirmarRecepcion() {
     }
 
   
-    pedirLaCuenta() {
-      this.mostrarToast('¡Pediste la cuenta!.', 'success', 1800);
-    }
+
 
 }
