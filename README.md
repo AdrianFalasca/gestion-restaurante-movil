@@ -40,8 +40,8 @@ Integrantes:
 | H   | QR de la propina                                       |                      | ❌ |
 | **Encuestas** |                                              |                      |        |
 | I   | Encuesta Clientes                                      | Matias Donati        | ✔️ |
-| J   | Encuesta Empleados                                     |                      | ❌ |
-| K   | Encuesta Supervisor                                    |                      | ❌ |
+| J   | Encuesta Empleados/ Supervisor                         |                      | ❌ |
+| K   | Encuestas gráficos                                     | Adrián Falasca       | ✔️ |
 | **Gestión** |                                                |                      |        |
 | L   | Gestión - Agregar nuevo cliente                        | Fernando Malinowski  | ✔️ |
 | M   | Ingresar al local                                      |                      | ❌ |
