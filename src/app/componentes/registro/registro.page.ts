@@ -44,8 +44,7 @@ addIcons({
   styleUrls: ['./registro.page.scss'],
   imports: [
     // Ionic
-    IonButton, IonNote, IonContent,
-    IonInput, IonSelect, IonSelectOption,
+    IonNote, IonSelectOption,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios
@@ -95,7 +94,7 @@ export class RegistroPage implements OnInit {
 
   ngOnInit() {
     document.documentElement.setAttribute('data-theme', 'dark');
-    
+
     // (Opcional) inicializar push si no lo hacés en app.component.ts
     this.push.init().catch(err => console.warn('[Push] init error:', err));
 
@@ -248,6 +247,8 @@ export class RegistroPage implements OnInit {
 
 
   private async registrarUsuario(nuevoUsuario: Usuario) {
+    this.isProcesando.set(true);
+
     if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
       console.log("anon: ", nuevoUsuario);
       // Generamos email y contraseña aleatoria
@@ -262,6 +263,7 @@ export class RegistroPage implements OnInit {
     if (respuesta.error === null) {
       if (!respuesta.data.user) {
         this.error.set('El usuario ya existe en Supabase.');
+        this.isProcesando.set(false);
         return;
       }
 
@@ -275,6 +277,7 @@ export class RegistroPage implements OnInit {
       const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
       if (error) {
         this.error.set(`Error al cargar usuario: ${error.message}`);
+        this.isProcesando.set(false);
         return;
       }
       if (data && data.length > 0) {
@@ -301,11 +304,16 @@ export class RegistroPage implements OnInit {
           console.log('[Push] enviado a roles:', rolesDestino);
         } catch (e) {
           console.warn('[Push] error enviando notificación:', e);
+        } finally {
+          this.isProcesando.set(false);
         }
 
         // ------------------------------------------ ENVIO DE MAIL ------------------------------------
         this.enviarMail(nuevoUsuario.mail!, this.emailAsunto, this.emailMensaje);
       }
+
+      this.isProcesando.set(false);
+
 
 
       this.miFormulario.reset();
@@ -316,6 +324,14 @@ export class RegistroPage implements OnInit {
           // this.router.navigate(['/home']);
         });
       }
+      setTimeout(() => {
+        if(this.auth.usuarioActual){
+          this.router.navigate(['/home']);
+        } else {
+          this.router.navigate(['/login']);
+        }
+      }, 2000);
+
     } else {
       this.hayError = true;
       switch (respuesta.error.status) {
@@ -325,7 +341,9 @@ export class RegistroPage implements OnInit {
         case 422: this.error.set('El usuario ya existe'); break;
         default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
       }
+      this.isProcesando.set(false);
     }
+    this.isProcesando.set(false);
   }
 
   async tomarFoto() {

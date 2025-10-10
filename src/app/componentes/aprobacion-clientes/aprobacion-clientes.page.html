@@ -3,8 +3,11 @@
 <ion-content class="bg-saosa">
 
   <!-- -------------HERO -------------- -->
-  <app-saosa-hero title="Clientes pendientes." img="">
-  </app-saosa-hero>
+  <div class="ion-text-center" style="height: 10%;">
+    <h1>Clientes pendientes</h1>
+  </div>
+  <!-- <app-saosa-hero title="Clientes pendientes." img="">
+  </app-saosa-hero> -->
 
 
   <!-- <div class="container-saosa">
@@ -20,64 +23,67 @@
     </ion-button>
   </div> -->
 
-  @for (cliente of clientesFiltrados; track cliente.id) {
+  <ion-content class="ion-no-padding">
+    <div class="cards-scroll">
+      @for (cliente of clientesFiltrados; track cliente.id) {
 
-  <ion-card style="width: 95%; margin: auto;" class="container-saosa" style="padding-bottom: 1px;">
-    <!-- Imagen -->
-     @if(cliente.foto_url ){
-       <img class="foto" src="{{cliente.foto_url}}" alt="Imagen del card" />
+      <ion-card>
+        <!-- Imagen -->
+        @if(cliente.foto_url ){
+        <img class="foto" src="{{cliente.foto_url}}" alt="Imagen del card" />
 
-     } @else {
-       <img class="foto" src="assets\imgs\userAnon.png" alt="Imagen del card" />
+        } @else {
+        <img class="foto" src="assets\imgs\userAnon.png" alt="Imagen del card" />
 
-     }
+        }
 
-    <!-- Título -->
-    <ion-card-header>
-      <ion-card-title class="ion-text-center">{{cliente.nombre | uppercase}} {{cliente.apellido | uppercase}}</ion-card-title>
-    </ion-card-header>
+        <!-- Título -->
+        <ion-card-header style="margin: 0px; padding: 0px;">
+          <ion-card-title class="ion-text-center">{{cliente.nombre | uppercase}} {{cliente.apellido |
+            uppercase}}</ion-card-title>
+        </ion-card-header>
 
-    <!-- Botones en una fila -->
-    <ion-card-content style="padding: 0px; margin: 0px;">
-      <ion-grid>
-        <ion-row>
-          @if (filtro === "pending"){
-          <ion-col size="6">
-            <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
-              ✅ Aprobar
-            </ion-button>
-          </ion-col>
+        <!-- Botones en una fila -->
+        <ion-card-content style="padding: 0px; margin: 0px;">
+          <ion-grid>
+            <ion-row>
+              @if (filtro === "pending"){
+              <ion-col size="6">
+                <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
+                  ❌ Rechazar
+                </ion-button>
+              </ion-col>
 
-          <ion-col size="6">
-            <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
-              ❌ Rechazar
-            </ion-button>
-          </ion-col>
+              <ion-col size="6">
+                <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
+                  ✅ Aprobar
+                </ion-button>
+              </ion-col>
 
-          } @else {
-          @if (cliente.aprobado){
-          <ion-col size="6">
-            <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'"
-              (click)="setAprobado(cliente, false)">
-              ❌ Rechazar
-            </ion-button>
-          </ion-col>
+              } @else {
+              @if (cliente.aprobado){
+              <ion-col size="6">
+                <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'"
+                  (click)="setAprobado(cliente, false)">
+                  ❌ Rechazar
+                </ion-button>
+              </ion-col>
 
-          } @else {
-          <ion-col size="6">
-            <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
-              (click)="setAprobado(cliente, true)">
-              ✅ Aprobar
-            </ion-button>
-          </ion-col>
+              } @else {
+              <ion-col size="6">
+                <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
+                  (click)="setAprobado(cliente, true)">
+                  ✅ Aprobar
+                </ion-button>
+              </ion-col>
 
-          }
-          }
-        </ion-row>
-      </ion-grid>
-    </ion-card-content>
-  </ion-card>
-  <!-- <div class="">
+              }
+              }
+            </ion-row>
+          </ion-grid>
+        </ion-card-content>
+      </ion-card>
+      <!-- <div class="">
     <app-saosa-card title="{{cliente.nombre}} {{cliente.apellido}}"
       img="{{cliente.foto_url}}">
     </app-saosa-card>
@@ -103,11 +109,14 @@
     }
     }
   </div> -->
-  } @empty {
-  <ion-item>
-    <ion-label>No hay clientes pendientes de aprobación.</ion-label>
-  </ion-item>
-  }
+      }
+      @empty {
+      <ion-item>
+        <ion-label>No hay clientes pendientes de aprobación.</ion-label>
+      </ion-item>
+      }
+    </div>
+  </ion-content>
 
 
   @for (t of toasts; track t.id) {

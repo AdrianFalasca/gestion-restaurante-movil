@@ -30,6 +30,13 @@ export class AprobacionClientesPage implements OnInit {
   isProcesando = signal(false);
   filtro: string = 'pending';
 
+  mesas = [
+  { nombre: 'Mesa 1', pedido: 'Pizza y gaseosa' },
+  { nombre: 'Mesa 2', pedido: 'Hamburguesa y papas' },
+  { nombre: 'Mesa 3', pedido: 'Milanesa con puré' },
+  { nombre: 'Mesa 4', pedido: 'Empanadas' },
+];
+
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
