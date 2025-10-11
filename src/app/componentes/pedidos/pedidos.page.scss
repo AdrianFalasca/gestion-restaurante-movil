@@ -126,3 +126,167 @@ ion-list {
   --background: rgba(255,255,255,.04);
   border-bottom: 1px solid rgba(255,255,255,.06);
 }
+
+.detalle {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px dashed var(--saosa-card-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(4px);
+  transition: all 0.25s ease-in-out;
+
+  /* sombra sutil para que destaque */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+.detalle-line {
+  display: flex;
+  align-items: center;
+  font-size: 15px; /* ✅ más grande */
+  margin: 6px 0;
+  color: var(--saosa-text-muted);
+  line-height: 1.4;
+}
+
+.detalle-line strong {
+  color: var(--saosa-text-strong);
+  font-weight: 700;
+  margin-right: 8px;
+  font-size: 15.5px;
+}
+
+/* Opcional: resaltar cada línea con una separación sutil */
+.detalle-line:not(:last-child) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding-bottom: 4px;
+}
+
+
+:host {
+  --saosa-orange: #F48C2B;
+  --saosa-orange-ink: #1b120b; // texto sobre naranja
+}
+
+.detalle-cta {
+  margin-top: 8px;
+  padding-top: 10px;
+  // border-top: 1px dashed rgba(255,255,255,.08);
+}
+
+.ver-detalle-btn {
+  --background: var(--saosa-orange);
+  --color: var(--saosa-orange-ink);
+  --border-radius: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --box-shadow: 0 6px 20px rgba(244,140,43,.28);
+  height: 48px;
+
+  font-weight: 900;
+  letter-spacing: .6px;
+  font-size: 15.5px;
+  text-transform: uppercase;
+
+  &::part(native) {
+    transition: filter .15s ease, transform .08s ease, box-shadow .15s ease;
+  }
+  &:hover { filter: brightness(1.06); }
+  &.ion-activated { transform: translateY(1px); }
+}
+
+/* ✅ Arregla el recuadro negro del botón VER DETALLE */
+.ver-detalle-btn {
+  --background: var(--saosa-orange);
+  --color: var(--saosa-orange-ink);
+  --border-radius: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --box-shadow: none;             /* ❗ elimina la sombra negra */
+  --background-activated: #ff9b3f; /* un poco más claro al hacer click */
+  --background-focused: var(--saosa-orange);
+  --background-hover: #ff9b3f;
+
+  width: 100%;
+  height: 48px;
+  font-weight: 900;
+  letter-spacing: .6px;
+  font-size: 15.5px;
+  text-transform: uppercase;
+
+
+  --inner-border-width: 0;
+  background: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Opcional: dar un pequeño margen arriba si está pegado al contenido */
+// .detalle-cta {
+//   margin-top: 10px;
+// }
+
+
+/* === SEGMENTO (filtros) sin subrayado, con pill SAOSA === */
+.toolbar-filtros ion-segment {
+  /* Oculta el indicador (la línea inferior) */
+  --indicator-color: transparent;
+  --indicator-height: 0;
+  --background: rgba(255,255,255,.04);
+}
+
+/* Botones del segmento: tipografía y paddings */
+.toolbar-filtros ion-segment-button {
+  --color: rgba(255,255,255,.75);     /* texto normal */
+  --color-checked: #F48C2B;           /* texto activo SAOSA */
+  --ripple-color: transparent;        /* sin ripple oscuro */
+  min-height: 40px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+/* “Píldora” para el activo (sin subrayado) */
+.toolbar-filtros ion-segment-button::part(native) {
+  border-radius: 9999px;
+  padding: 6px 14px;
+}
+
+/* Estado activo: pastilla con fondo tenue naranja */
+.toolbar-filtros ion-segment-button.segment-button-checked::part(native) {
+  background: rgba(244, 140, 43, 0.16);     /* pill suave */
+  box-shadow: inset 0 0 0 2px rgba(244,140,43,0.28);
+  color: #F48C2B;
+}
+
+
+
+/* 🔒 elimina la línea/indicador debajo del tab seleccionado */
+.toolbar-filtros ion-segment {
+  --indicator-color: transparent !important;
+  --indicator-height: 0 !important;
+}
+
+/* forza a ocultar el indicador (iOS/MD) */
+.toolbar-filtros ion-segment::part(indicator) {
+  display: none !important;
+  background: transparent !important;
+  height: 0 !important;
+  opacity: 0 !important;
+}
+
+/* por si algún tema la aplica desde el botón */
+.toolbar-filtros ion-segment-button {
+  --indicator-color: transparent !important;
+}
+.toolbar-filtros ion-segment-button::part(indicator) {
+  display: none !important;
+}
+
+/* dejamos solo el estilo “pill” como selección (sin subrayado) */
+.toolbar-filtros ion-segment-button.segment-button-checked::part(native) {
+  background: rgba(244,140,43,0.16);
+  box-shadow: inset 0 0 0 2px rgba(244,140,43,0.28);
+  color: #F48C2B;
+}
+

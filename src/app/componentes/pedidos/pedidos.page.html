@@ -5,7 +5,7 @@
   <!-- Bloque sticky con título + filtros -->
   <div class="sticky-header">
     <ion-toolbar>
-      <ion-title>Pedidos — {{ tituloEstado() }}</ion-title>
+      <ion-title>Pedidos 🍔 </ion-title>
       <ion-buttons slot="end">
         <ion-button (click)="cargar()" [disabled]="cargando()">
           <ion-icon name="refresh"></ion-icon>
@@ -16,7 +16,7 @@
     <ion-toolbar class="toolbar-filtros">
       <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
         <ion-segment-button value="todos">Todos</ion-segment-button>
-        <ion-segment-button value="pendiente">Pendiente</ion-segment-button>
+        <!-- <ion-segment-button value="pendiente">Pendiente</ion-segment-button> -->
         <ion-segment-button value="solicitado">Solicitado</ion-segment-button>
         <ion-segment-button value="rechazado">Rechazado</ion-segment-button>
         <ion-segment-button value="confirmado">Confirmado</ion-segment-button>
@@ -33,8 +33,14 @@
   </ion-refresher>
 
   <div class="estado-carga" *ngIf="cargando()">
-    <ion-spinner></ion-spinner>
-    <span>Cargando pedidos...</span>
+    <saosa-spinner
+      *ngIf="cargando()"
+      [show]="true"
+      text=""
+      backdrop="dark"
+      [size]="120"
+      [speedSec]="3.5"
+    ></saosa-spinner>
   </div>
 
   <div class="estado-error" *ngIf="!cargando() && errorMsg()">
@@ -97,6 +103,33 @@
             ENTREGAR
           </ion-button>
         </div>
+
+        <div class="detalle-cta">
+          <ion-button
+            class="ver-detalle-btn"
+            expand="block"
+            fill="solid"
+            (click)="toggleDetalle(p.id)"
+          >
+            <!-- <ion-icon
+              slot="start"
+              [name]="expandedIds().has(p.id) ? 'chevron-up-outline' : 'chevron-down-outline'">
+            </ion-icon> -->
+            {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
+          </ion-button>
+        </div>
+
+        <!-- Panel de detalle (placeholder) -->
+        <div class="detalle" *ngIf="expandedIds().has(p.id)">
+          <!-- acá podés renderizar items, notas, estados intermedios, etc. -->
+          <div class="detalle-line"><strong>ID:</strong> {{ p.id }}</div>
+          <div class="detalle-line"><strong>Estado:</strong> {{ p.estado | titlecase }}</div>
+          <div class="detalle-line"><strong>Total:</strong> ${{ p.total | number:'1.0-2' }}</div>
+          <div class="detalle-line"><strong>Fecha:</strong> {{ p.fecha_hora | date:'short' }}</div>
+          <div class="detalle-line"><strong>Mesa:</strong> {{ p.mesa_numero || '—' }}</div>
+          <div class="detalle-line"><strong>Cliente:</strong> {{ p.usuario_nombre || '—' }}</div>
+        </div>
+
 
       </ion-label>
     </ion-item>
