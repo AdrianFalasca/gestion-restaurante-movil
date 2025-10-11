@@ -3,7 +3,7 @@
 <ion-content class="bg-saosa">
 
   <!-- -------------HERO -------------- -->
-  <div class="ion-text-center" style="height: 10%;">
+  <div class="ion-text-center" style="height: 10%; margin: 0px; padding: opx;">
     <h1>Clientes pendientes</h1>
   </div>
   <!-- <app-saosa-hero title="Clientes pendientes." img="">
@@ -27,7 +27,7 @@
     <div class="cards-scroll">
       @for (cliente of clientesFiltrados; track cliente.id) {
 
-      <ion-card>
+      <ion-card class="container-saosa">
         <!-- Imagen -->
         @if(cliente.foto_url ){
         <img class="foto" src="{{cliente.foto_url}}" alt="Imagen del card" />

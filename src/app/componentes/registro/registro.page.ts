@@ -44,7 +44,7 @@ addIcons({
   styleUrls: ['./registro.page.scss'],
   imports: [
     // Ionic
-    IonNote, IonSelectOption,
+    IonNote,
     // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
     // Componentes propios

@@ -475,3 +475,41 @@ strong,
   background-color: #fb3807;
   /* color al pasar el dedo o mouse */
 }
+
+ion-badge {
+
+  /* color del texto depende del color aplicado */
+  &[color="medium"] {
+    color: var(--saosa-black);
+  }
+
+  &[color="dark"] {
+    color: var(--ion-color-light);
+    background: var(--saosa-black);
+    border: var(--ion-color-light) solid 1px;
+  }
+
+  &[color="danger"] {
+    color: var(--ion-color-light);
+    background: var(--ion-color-danger);
+    border: var(--ion-color-light) solid 1px;
+  }
+
+  &[color="secondary"] {
+    color: var(--ion-color-light);
+    background: secondary;
+    border: var(--ion-color-light) solid 1px;
+  }
+
+  &[color="primary"] {
+    color: var(--saosa-black);
+    background: secondary;
+    border: var(--saosa-black) solid 1px;
+  }
+
+    &[color="tertiary"] {
+    color: var(--ion-color-light);
+    background: secondary;
+    border: var(--ion-color-light) solid 1px;
+  }
+}

@@ -7,8 +7,6 @@ import { IonicModule } from '@ionic/angular';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
-import { SaosaCardComponent } from 'src/app/comp-reutilizables/saosa-card/saosa-card.component';
-import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-hero.component";
 import {UpperCasePipe } from '@angular/common';
 
 @Component({
@@ -16,8 +14,7 @@ import {UpperCasePipe } from '@angular/common';
   templateUrl: './aprobacion-clientes.page.html',
   styleUrls: ['./aprobacion-clientes.page.scss'],
   standalone: true,
-  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent,
-     SaosaHeroComponent, UpperCasePipe]
+  imports: [NavbarComponent, IonicModule, FormsModule, ConfirmacionModalComponent, ToastComponent, UpperCasePipe]
 })
 export class AprobacionClientesPage implements OnInit {
   us = inject(UsuarioService);
