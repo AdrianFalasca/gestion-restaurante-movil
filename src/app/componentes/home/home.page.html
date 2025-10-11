@@ -42,14 +42,22 @@
       <!-- Estado 2: QR válido leído, todavía NO en fila -->
       @if (scanned() && !enFila() && !mesaAsignada()) {
         <div class="ion-margin-top">
-          <ion-button expand="block" (click)="entrarAFila()" [disabled]="isJoining()">
-            {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
-            @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-          </ion-button>
+        <ion-button 
+          expand="block" 
+          (click)="entrarAFila()" 
+          [disabled]="isJoining()" 
+          style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
+          {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
+          @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+        </ion-button>
 
-          <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()">
-            Ver Encuestas
-          </ion-button>
+        <ion-button 
+          class="ion-margin-top" 
+          expand="block" 
+          (click)="verEncuestas()" 
+          style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
+          Ver Encuestas
+        </ion-button>
         </div>
       }
 
