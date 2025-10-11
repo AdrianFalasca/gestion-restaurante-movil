@@ -5,12 +5,6 @@
   gap: 12px;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
-
 .desc {
   opacity: .9;
   margin: 6px 0;
@@ -21,37 +15,31 @@
   margin: 4px 0 8px;
 }
 
-.fotos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.fotos ion-img {
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-.cta {
+/* ===== Carrusel horizontal con scroll-snap (una imagen por vista) ===== */
+.fotos-snap {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0 40px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
 }
-
-.hint {
-  opacity: .8;
+.fotos-snap .snap-item {
+  flex: 0 0 100%;
+  max-width: 100%;
+  scroll-snap-align: start;
+  aspect-ratio: 1 / 1;      /* cambiá a 4/3 o 16/9 si querés */
+  object-fit: cover;
+  border-radius: 12px;
 }
+.fotos-snap::-webkit-scrollbar { height: 0; }
+.fotos-snap { scrollbar-width: none; }
 
 /* ====== Modal del carrito ====== */
 .cart-modal {
   background: #0f0f0f;
   --backdrop-opacity: .1;
-
 }
-
 .cart-modal .cart-toolbar {
   --background: #0f0f0f;
   --color: #f5f5f5;
@@ -76,7 +64,6 @@
   margin: 0 auto;
   width: 100%;
   min-height: 0;
-  /* importante para permitir que la fila 1fr colapse y haga scroll */
 }
 
 /* Lista de productos con scroll propio */
@@ -87,9 +74,6 @@
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   min-height: 120px;
-  /* opcional: altura mínima agradable */
-  max-height: none;
-  /* deja que la fila 1fr maneje la altura */
 }
 
 /* Monto por ítem (columna derecha) */
@@ -99,7 +83,7 @@
   font-weight: 700;
 }
 
-/* Total fuera de la lista: estilo de “barra” fija antes de las acciones */
+/* Total fuera de la lista */
 .cart-modal .total-item {
   border-radius: 12px;
   --background: rgba(15, 15, 15, .92);
@@ -107,7 +91,6 @@
   border: 1px solid rgba(255, 255, 255, .08);
   box-shadow: 0 -6px 18px rgba(0, 0, 0, .18);
 }
-
 .cart-modal .total-monto {
   font-weight: 900;
   font-size: 1.1rem;
@@ -133,7 +116,6 @@
   font-weight: 800;
   box-shadow: 0 6px 20px rgba(244, 140, 42, .35);
 }
-
 .cart-modal .confirm-btn {
   --background: #F48C2A;
   --color: #0f0f0f;
@@ -142,7 +124,6 @@
   letter-spacing: .3px;
   box-shadow: 0 10px 28px rgba(244, 140, 42, .35);
 }
-
 .cart-modal .confirm-btn:active {
   transform: translateY(1px);
 }
@@ -154,7 +135,91 @@
   }
 }
 
-
 .container-opaco {
   background: #0f0f0f;
+}
+
+/* ===== FAB flotante (Tu Pedido) ===== */
+ion-fab {
+  z-index: 20;
+}
+ion-fab-button {
+  --background: #F48C2A;
+  --color: #0f0f0f;
+  --border-radius: 16px;
+  --padding-start: 24px;
+  --padding-end: 24px;
+  min-width: 140px;
+  height: 54px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 8px 22px rgba(244, 140, 42, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+ion-fab-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 4px 12px rgba(244, 140, 42, 0.3);
+}
+
+/* ======== NUEVO: Scroll-snap vertical (un plato por pantalla) ======== */
+ion-content::part(scroll) {
+  scroll-snap-type: y mandatory;
+}
+
+/* Cada card ocupa casi una pantalla útil y alinea al inicio */
+.producto-card {
+  scroll-snap-align: start;
+  min-height: calc(100vh - 112px); /* ajustá 112px a la altura real de tu header */
+  display: grid;
+  grid-template-rows: auto 1fr auto; /* header, contenido, acciones */
+}
+
+/* Separación mínima entre cards */
+.producto-card + .producto-card {
+  margin-top: 6px;
+}
+
+/* ======== NUEVO: Stepper compacto ======== */
+.acciones-stepper {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.btn-agregar {
+  --border-radius: 12px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  height: 42px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.qty-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-qty {
+  height: 34px;
+  --border-radius: 10px;
+  font-weight: 900;
+  min-width: 44px;
+  padding: 0 10px;
+}
+
+.qty-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  font-weight: 800;
 }

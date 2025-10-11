@@ -3,7 +3,7 @@ import { Component, OnInit, inject, signal, computed} from '@angular/core';
 import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
-  IonSegment, IonSegmentButton, IonSpinner
+  IonSegment, IonSegmentButton
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe } from '@angular/common';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
@@ -12,6 +12,8 @@ import { PedidoEstado } from 'src/app/enums/enums';
 import { PushService } from 'src/app/servicios/push-service';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
 import { Pedido } from 'src/app/interfaces/interfaces';
+import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
+
 
 
 type EstadoFiltro = PedidoEstado | 'todos';
@@ -25,9 +27,9 @@ type EstadoFiltro = PedidoEstado | 'todos';
     CommonModule, DatePipe,
     IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
-    IonSegment, IonSegmentButton, IonSpinner,
+    IonSegment, IonSegmentButton,
     NavbarComponent,
-    ToastComponent
+    ToastComponent, SaosaSpinnerComponent
   ]
 })
 export class PedidosPage implements OnInit {
@@ -47,6 +49,9 @@ export class PedidosPage implements OnInit {
   pageSize = 50;
   from = signal(0);
   total = signal<number | null>(null);
+
+  expandedIds = signal<Set<number>>(new Set());
+
 
   // Estado del toast
   toast = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number } | null>(null);
@@ -220,6 +225,12 @@ export class PedidosPage implements OnInit {
       case PedidoEstado.Finalizado: return 'dark';
       default: return 'medium';
     }
+  }
+
+  toggleDetalle(id: number) {
+    const set = new Set(this.expandedIds());
+    set.has(id) ? set.delete(id) : set.add(id);
+    this.expandedIds.set(set);
   }
 
    
