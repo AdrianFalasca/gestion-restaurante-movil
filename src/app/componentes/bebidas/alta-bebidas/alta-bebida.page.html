@@ -3,6 +3,7 @@
 <ion-content [fullscreen]="true" class="bg-saosa ion-text-center">
   <h3 >Agregar Bebida</h3>
 
+  <div class="container-saosa" style="padding: 5px;">
   <form [formGroup]="miFormulario" (ngSubmit)="guardar()">
    
     <ion-item>
@@ -105,6 +106,7 @@
       Guardar
     </ion-button>
   </form>
+  </div>
 
   <saosa-spinner
     [show]="isProcesando()"
