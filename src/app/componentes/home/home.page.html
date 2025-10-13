@@ -17,9 +17,8 @@
       <div slot="end">
         <h3 style="color: var(--ion-color-primary);">  ({{ auth.usuarioActual.rol! | rolPipe}}) </h3>
       </div>
-      
-        <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }}  {{ auth.usuarioActual.apellido | uppercase}} a saosaApp!.</h1>
-      
+
+      <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }}  {{ auth.usuarioActual.apellido | uppercase}} a saosaApp!.</h1>
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (!scanned() && !enFila() && !mesaAsignada()) {
@@ -30,7 +29,6 @@
             @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
           </ion-button>
 
-          <!-- Solo para clientes -->
           @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
             <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
               Completar Encuesta (test)
@@ -42,22 +40,22 @@
       <!-- Estado 2: QR válido leído, todavía NO en fila -->
       @if (scanned() && !enFila() && !mesaAsignada()) {
         <div class="ion-margin-top">
-        <ion-button 
-          expand="block" 
-          (click)="entrarAFila()" 
-          [disabled]="isJoining()" 
-          style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
-          {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
-          @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-        </ion-button>
+          <ion-button
+            expand="block"
+            (click)="entrarAFila()"
+            [disabled]="isJoining()"
+            style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
+            {{ isJoining() ? 'Anotando...' : 'Entrar a la fila' }}
+            @if (isJoining()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
 
-        <ion-button 
-          class="ion-margin-top" 
-          expand="block" 
-          (click)="verEncuestas()" 
-          style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
-          Ver Encuestas
-        </ion-button>
+          <ion-button
+            class="ion-margin-top"
+            expand="block"
+            (click)="verEncuestas()"
+            style="font-size: 1.4rem; height: 60px; --border-radius: 12px;">
+            Ver Encuestas
+          </ion-button>
         </div>
       }
 
@@ -71,7 +69,6 @@
         </div>
       }
 
-
       <!-- Estado 4: ya tenés mesa asignada -->
       @if (mesaAsignada()) {
         <div class="ion-margin-top">
@@ -79,43 +76,36 @@
             ✅ Tu mesa es la <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
           </h3>
 
-        @if (ultimoPedidoEstado != null){
-          <div class="estado-pedido">
-            Estado de tu pedido:
-            <ion-badge
-              class="estado-badge"
-              [color]="pedidoActual()?.cliente_recibio ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
-              {{ pedidoActual()?.cliente_recibio ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
-            </ion-badge>
-          </div>
-        }
-
-
-
-
-          <!-- ACA si escanea la mesa verMiMesa() y el estado del pedido es confirmado en ves de dirigir a juegos poner el boton aca que diriga a juegus  -->
+          @if (ultimoPedidoEstado != null || ultimoPedidoEstado == PedidoEstado.Pendiente) {
+            <div class="estado-pedido">
+              Estado de tu pedido:
+              <ion-badge
+                class="estado-badge"
+                [color]="pedidoActual()?.cliente_recibio ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
+                {{ pedidoActual()?.cliente_recibio ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
+              </ion-badge>
+            </div>
+          }
 
           <!-- Chat con mozo -->
-          <ion-button expand="block" class="ion-margin-top"(click)="irAlChatMesa()">
+          <ion-button expand="block" class="ion-margin-top" (click)="irAlChatMesa()">
             💬 Consulta al mozo
           </ion-button>
 
-          <!-- Ahora va a verMiMesa(), que usa cache/signal -->
+          <!-- Escanear mesa -->
           <ion-button expand="block" class="ion-margin-top" (click)="verMiMesa()">
             Escanear mi mesa
           </ion-button>
 
-          <ion-button class="ion-margin-top" expand="block"  (click)="verEncuestas()">
+          <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()">
             Ver Encuestas
           </ion-button>
-
 
           @if (pedidoConfirmado() || pedidoRecibido()) {
             <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
               🎮 Ir a la sala de juegos
             </ion-button>
           }
-
 
           @if (pedidoRecibido()) {
             <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']">
@@ -124,11 +114,7 @@
             <ion-button expand="block" class="ion-margin-top" (click)="irACuenta()">
               💳 Pedir la cuenta
             </ion-button>
-
           }
-
-          
-
         </div>
       }
 

@@ -8,14 +8,10 @@ import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol, PedidoEstado } from 'src/app/enums/enums';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { Pedido } from 'src/app/interfaces/interfaces';
-// Push
 import { PushService } from 'src/app/servicios/push-service';
-
-// Mesas
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
 import { UpperCasePipe, TitleCasePipe } from '@angular/common';
-import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-home',
@@ -28,11 +24,11 @@ import { Title } from '@angular/platform-browser';
     IonIcon,
     IonSpinner,
     NavbarComponent,
-    RouterLink,
-    RolPipePipe, UpperCasePipe,
+    RolPipePipe,
+    UpperCasePipe,
     IonBadge,
-    TitleCasePipe
-],
+    TitleCasePipe,RouterLink
+  ],
 })
 export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -53,15 +49,14 @@ export class HomePage implements OnInit, OnDestroy {
   private lastScanText: string | null = null;
 
   pedidoConfirmado = signal(false);
-
   readonly pedidoActual = signal<Pedido | null>(null);
 
-readonly pedidoRecibido = computed(() => {
-  const p = this.pedidoActual();
-  return !!p && p.cliente_recibio === true;
-});
+  readonly pedidoRecibido = computed(() => {
+    const p = this.pedidoActual();
+    return !!p && p.cliente_recibio === true;
+  });
 
-// Toast:
+  // Toast manual
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
@@ -69,12 +64,11 @@ readonly pedidoRecibido = computed(() => {
   mesaAsignada = signal<MesaRow | null>(null);
 
   ultimoPedidoEstado: PedidoEstado | null = null;
-
   PedidoEstado = PedidoEstado;
-
 
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
+  private pedidoChannel: ReturnType<typeof this.supa.channel> | null = null; // <<< watcher de pedidos
 
   constructor(private router: Router) {}
 
@@ -82,6 +76,10 @@ readonly pedidoRecibido = computed(() => {
 
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
+
+    // Si ya hay un pedido actual seteado en el service, empezá a escucharlo
+    const pid = (this.pedidos as any)?.getPedidoActualId?.() ?? null;
+    if (pid) this.iniciarWatcherPedido(pid);
   }
 
   ngOnDestroy(): void {
@@ -89,14 +87,73 @@ readonly pedidoRecibido = computed(() => {
       this.supa.removeChannel(this.mesaChannel);
       this.mesaChannel = null;
     }
+    if (this.pedidoChannel) {
+      this.supa.removeChannel(this.pedidoChannel);
+      this.pedidoChannel = null;
+    }
   }
 
-  // ===== Helpers de cache de número de mesa =====
+  // ===== Helpers cache número de mesa =====
   private setMesaNumeroCache(n: number) { try { localStorage.setItem('miMesaNumero', String(n)); } catch {} }
   private getMesaNumeroCache(): number | null {
     try { const v = localStorage.getItem('miMesaNumero'); return v ? Number(v) : null; } catch { return null; }
   }
   private clearMesaNumeroCache() { try { localStorage.removeItem('miMesaNumero'); } catch {} }
+
+  // ===== Watcher de PEDIDO (Realtime) =====
+  private iniciarWatcherPedido(pedidoId: number) {
+    // limpiar canal previo
+    if (this.pedidoChannel) {
+      this.supa.removeChannel(this.pedidoChannel);
+      this.pedidoChannel = null;
+    }
+
+    this.pedidoChannel = this.supa
+      .channel(`pedido-${pedidoId}`)
+      .on(
+        'postgres_changes',
+        { schema: 'public', table: 'pedidos', event: '*', filter: `id=eq.${pedidoId}` },
+        (payload: any) => {
+          const row = payload?.new ?? payload?.record ?? null;
+
+          this.zone.run(() => {
+            if (payload.eventType === 'DELETE') {
+              // El pedido se borró: limpiar estado
+              this.pedidoActual.set(null);
+              this.ultimoPedidoEstado = null;
+              this.pedidoConfirmado.set(false);
+              (this.pedidos as any)?.clearPedidoActualId?.();
+              (this.pedidos as any)?.setCurrentPedidoId?.(null);
+              return;
+            }
+
+            if (!row) return;
+
+            // merge “parcial” con lo que ya tenés
+            const prev = this.pedidoActual();
+            const actualizado: Pedido = { ...(prev as any), ...(row as any) } as Pedido;
+            this.pedidoActual.set(actualizado);
+
+            const nuevoEstado = row['estado'] as PedidoEstado | undefined;
+            if (nuevoEstado != null) {
+              this.ultimoPedidoEstado = nuevoEstado;
+
+              if (nuevoEstado === PedidoEstado.Confirmado) {
+                this.pedidoConfirmado.set(true);
+              }
+
+              if (nuevoEstado === PedidoEstado.Finalizado) {
+                this.pedidoConfirmado.set(false);
+                (this.pedidos as any)?.clearPedidoActualId?.();
+                (this.pedidos as any)?.setCurrentPedidoId?.(null);
+              }
+            }
+            // cliente_recibio se refleja automáticamente vía this.pedidoActual()
+          });
+        }
+      )
+      .subscribe();
+  }
 
   // === Flujo de QR / Lista de espera ===
   async escanearListaEspera() {
@@ -123,7 +180,6 @@ readonly pedidoRecibido = computed(() => {
         duration: 2200,
         color: 'tertiary',
       })).present();
-
     } catch (e: any) {
       (await this.toast.create({
         message: e?.message || 'Error al escanear',
@@ -153,12 +209,9 @@ readonly pedidoRecibido = computed(() => {
         'Asignar Mesa a Cliente',
         'Nuevo cliente se registró en la lista de espera.',
         '/maitre/asignar'
-      ).subscribe({
-        error: (err) => console.warn('[Push] error al maitre:', err),
-      });
+      ).subscribe({ error: (err) => console.warn('[Push] error al maitre:', err) });
 
       await this.iniciarWatcherMesaAsignada();
-
     } catch (e: any) {
       (await this.toast.create({
         message: e?.message || 'No se pudo anotar en la lista',
@@ -173,7 +226,7 @@ readonly pedidoRecibido = computed(() => {
   verEncuestas() { this.router.navigateByUrl('/encuestas'); }
   resetEscaneo() { this.scanned.set(false); this.lastScanText = null; }
 
-  // ===== Realtime: mesa asignada =====
+  // ===== Watcher de MESA (Realtime) =====
   private async iniciarWatcherMesaAsignada() {
     const user = this.auth.usuarioActual;
     if (!user?.id) return;
@@ -225,33 +278,32 @@ readonly pedidoRecibido = computed(() => {
         this.mesaAsignada.set(mesa);
 
         if (!mesa) {
+          // Limpieza de estado al perder mesa
           this.pedidoActual.set(null);
           this.ultimoPedidoEstado = null;
-          this.pedidos.clearPedidoActualId();
-          this.pedidos.setCurrentPedidoId(null);
+          this.pedidoConfirmado.set(false);
+          (this.pedidos as any)?.clearPedidoActualId?.();
+          (this.pedidos as any)?.setCurrentPedidoId?.(null);
           this.clearMesaNumeroCache();
-          return;
-}
 
-
-        if (mesa) {
-          this.enFila.set(false);
-          this.setMesaNumeroCache(mesa.numero_de_mesa);
-
-          if (this.mesaChannel) {
-            this.supa.removeChannel(this.mesaChannel);
-            this.mesaChannel = null;
+          // cortar watcher de pedido
+          if (this.pedidoChannel) {
+            this.supa.removeChannel(this.pedidoChannel);
+            this.pedidoChannel = null;
           }
-        } else {
-          this.clearMesaNumeroCache();
+          return;
         }
+
+        // Tiene mesa
+        this.enFila.set(false);
+        this.setMesaNumeroCache(mesa.numero_de_mesa);
       });
     } catch (e) {
       console.error('Error refrescando mesa asignada:', e);
     }
   }
 
-  // ===== Escanear SIEMPRE =====
+  // ===== Escanear SIEMPRE (valida mesa y orquesta pedido) =====
   verMiMesa() {
     this.verMiMesaEscaneando();
   }
@@ -289,49 +341,47 @@ readonly pedidoRecibido = computed(() => {
       // Cache opcional del número para otras vistas (chat)
       this.setMesaNumeroCache(numeroQR);
 
-      // 👇 NUEVO: chequear estado del último pedido (mesa + usuario)
+      // Chequear estado del último pedido (mesa + usuario)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
 
+      // Si NO hay último o está FINALIZADO → arrancar ciclo nuevo
+      if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
+        this.pedidoActual.set(null);
+        (this.pedidos as any)?.clearPedidoActualId?.();
+        (this.pedidos as any)?.setCurrentPedidoId?.(null);
 
-      /////////////////////////////////////////////////////////////////////////////
-// Si NO hay último o el último quedó FINALIZADO ➜ arrancar ciclo nuevo
-if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
-  // limpiar estado local de pedido
-  this.pedidoActual.set(null);
-  this.pedidos.clearPedidoActualId();
-  this.pedidos.setCurrentPedidoId(null);
+        const nuevo = await this.pedidos.getOrCreatePedidoPendiente({
+          mesaNumero: numeroQR,
+          usuarioId: miUsuarioId
+        });
 
-  // crear/obtener uno PENDIENTE y seguir flujo normal
-  const nuevo = await this.pedidos.getOrCreatePedidoPendiente({
-    mesaNumero: numeroQR,
-    usuarioId: miUsuarioId
-  });
+        this.pedidoActual.set(nuevo);
+        this.ultimoPedidoEstado = nuevo.estado;
+        (this.pedidos as any)?.setPedidoActualId?.(nuevo.id);
+        (this.pedidos as any)?.setCurrentPedidoId?.(nuevo.id);
 
-  this.pedidoActual.set(nuevo);
-  this.ultimoPedidoEstado = nuevo.estado;
-  this.pedidos.setPedidoActualId(nuevo.id);
+        // Comenzar a escuchar este pedido
+        this.iniciarWatcherPedido(nuevo.id);
 
-  await this.router.navigate(['/mesa', numeroQR]);
-  return;
-}
-
-      this.ultimoPedidoEstado = ultimo ? ultimo.estado : null;  // 👈 solo el estado
-
-        // guardá el pedido completo para poder leer cliente_recibio en el HTML
-      this.pedidoActual.set(ultimo ?? null);
-
-      if (ultimo && ultimo.estado === PedidoEstado.Confirmado) {
-        // guardar el pedido actual pero no redigire
-        this.pedidos.setPedidoActualId(ultimo.id);
-
-      //  señal nueva para mostrar el boton de IR A JUEGOS!!
-      //  señal nueva para mostrar el boton de IR A JUEGOS!!
-      //  PARA SACARLA PONER EL FALSE DONDE SE ENECESITA
-        this.pedidoConfirmado.set(true); 
+        await this.router.navigate(['/mesa', numeroQR]);
         return;
       }
 
-      // Caso normal: ir a la vista de la mesa
+      // Caso normal: hay último
+      this.ultimoPedidoEstado = ultimo.estado;
+      this.pedidoActual.set(ultimo);
+      (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
+      (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
+
+      // Asegurate de escuchar los cambios de ese pedido
+      this.iniciarWatcherPedido(ultimo.id);
+
+      if (ultimo.estado === PedidoEstado.Confirmado) {
+        // mostrar botón juegos en la Home
+        this.pedidoConfirmado.set(true);
+        return;
+      }
+
       await this.router.navigate(['/mesa', numeroQR]);
 
     } catch (e: any) {
@@ -354,66 +404,49 @@ if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
     this.router.navigate(['/juegos/sala-de-juegos']);
   }
 
-
   badgeColor(estado: PedidoEstado | string | number | null): string {
     switch (estado) {
       case PedidoEstado.Pendiente:
       case 'Pendiente':      return 'primary';
-
       case PedidoEstado.Solicitado:
       case 'Solicitado':     return 'warning';
-
       case PedidoEstado.Rechazado:
       case 'Rechazado':      return 'danger';
-
       case PedidoEstado.Confirmado:
       case 'Confirmado':     return 'success';
-
       case PedidoEstado.EnPreparacion:
       case 'EnPreparacion':  return 'tertiary';
-
       case PedidoEstado.Listo:
       case 'Listo':          return 'success';
-
       case PedidoEstado.Entregado:
       case 'Entregado':      return 'secondary';
-
       case PedidoEstado.Finalizado:
       case 'Finalizado':     return 'dark';
-
       default:               return 'primary';
     }
   }
 
-   // ---------------------- TOAST ----------------------
+  // ---------------------- TOAST ----------------------
   mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
     const id = this.nextId++;
     this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
-
-   
     setTimeout(() => {
       this.toasts = this.toasts.filter(t => t.id !== id);
     }, 3000);
   }
 
   async irACuenta() {
-  const ped = this.pedidoActual?.();
-  if (!ped?.id) return; 
+    const ped = this.pedidoActual?.();
+    if (!ped?.id) return;
 
-  this.pedidos.setCurrentPedidoId(ped.id);  
-   
-      this.push.enviarPushPorRol(['mozo'], 'Notificación al mozo', 'Cliente pidió la cuenta')
+    this.pedidos.setCurrentPedidoId?.(ped.id);
+
+    this.push.enviarPushPorRol(['mozo'], 'Notificación al mozo', 'Cliente pidió la cuenta')
       .subscribe({
-        next: () => {
-          this.mostrarToast('Cliente pidió la cuenta', 'success');
-        },
-        error: () => {
-          
-          this.mostrarToast('Error push mozo', 'danger');
-        }
+        next: () => this.mostrarToast('Cliente pidió la cuenta', 'success'),
+        error: () => this.mostrarToast('Error push mozo', 'danger')
       });
 
-  this.router.navigate(['/cuenta']);
-}
-
+    this.router.navigate(['/cuenta']);
+  }
 }
