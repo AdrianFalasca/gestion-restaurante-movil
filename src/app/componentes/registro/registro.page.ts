@@ -21,12 +21,19 @@ import { addIcons } from 'ionicons';
 import { personOutline, homeOutline, settingsOutline, cameraOutline, scanOutline, saveOutline, logInOutline } from 'ionicons/icons';
 import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
 import { EmailService } from 'src/app/servicios/email-service';
-import { SaosaHeroComponent } from '../../comp-reutilizables/saosa-hero/saosa-hero.component';
-import { OkModalComponent } from '../modales/ok-modal/ok-modal.component';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { IonicModule } from "@ionic/angular";
 
-// Registrar los íconos que vas a usar
+// 🟢 NUEVO: Push + Preferences (mismo stack que tu Login)
+import { PushNotifications } from '@capacitor/push-notifications';
+import { Preferences } from '@capacitor/preferences';
+import { Capacitor } from '@capacitor/core';
+
+// 🟢 NUEVO: service y helper para persistir token
+import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
+import { rolKey } from 'src/app/utils/roles';
+
+// Registrar íconos
 addIcons({
   'person-outline': personOutline,
   'home-outline': homeOutline,
@@ -43,11 +50,8 @@ addIcons({
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   imports: [
-    // Ionic
     IonNote,
-    // Angular
     CommonModule, FormsModule, ReactiveFormsModule,
-    // Componentes propios
     NavbarComponent,
     ToastComponent,
     ConfirmacionModalComponent,
@@ -55,10 +59,9 @@ addIcons({
   ],
 })
 export class RegistroPage implements OnInit {
-  customSelectOptions = {
-    cssClass: 'my-custom-select-class',
-  };
-  // Modal: inicializacion
+  customSelectOptions = { cssClass: 'my-custom-select-class' };
+
+  // Modal confirmación
   titulo = '';
   mensaje = '';
   mostrarModalConfirm = false;
@@ -66,11 +69,16 @@ export class RegistroPage implements OnInit {
   miFormulario!: FormGroup;
   rol: Rol | null = null;
 
+  // Servicios
   auth = inject(AuthService);
   us = inject(UsuarioService);
   fotoService = inject(FotoService);
   dniScanner = inject(DniScannerService);
   push = inject(PushService);
+
+  // 🟢 NUEVO: persistencia en user_push_tokens
+  private pushSvc = inject(UserPushTokensService);
+  private registrationHooked = false;
 
   error = signal<string>('');
   hayError = false;
@@ -108,8 +116,6 @@ export class RegistroPage implements OnInit {
       contraseniaDos: ['', [Validators.required, this.contraseñasCoinciden]],
     });
 
-
-
     // Alternar validaciones según rol
     this.miFormulario.get('rol')?.valueChanges.subscribe(value => {
       if (value === Rol.ClienteAnonimo) {
@@ -133,18 +139,11 @@ export class RegistroPage implements OnInit {
     });
   }
 
-  private contraseñasCoinciden = (
-    control: AbstractControl
-  ): ValidationErrors | null => {
+  private contraseñasCoinciden = (control: AbstractControl): ValidationErrors | null => {
     if (!control.value) return null;
-
     const contraseña = control.parent?.value.contrasenia;
     const contraseniaDos = <string>control.value;
-
-    if (contraseña !== contraseniaDos) {
-      return { noCoinciden: true };
-    }
-
+    if (contraseña !== contraseniaDos) return { noCoinciden: true };
     return null;
   };
 
@@ -152,7 +151,7 @@ export class RegistroPage implements OnInit {
   get f() { return this.miFormulario.controls; }
   mostrarError(ctrl: string, msg: string) {
     return this.f[ctrl].invalid && (this.f[ctrl].dirty || this.f[ctrl].touched) ? msg : '';
-  }
+    }
 
   // ===================== Acciones ======================
   async enviarFormulario() {
@@ -163,32 +162,23 @@ export class RegistroPage implements OnInit {
     }
 
     this.error.set('');
-
-    // if (!this.foto) {
-    //   this.abrirModalConfirm();
-    //   return;
-    // }
-
     this.isProcesando.set(true);
 
     try {
       const email = (this.f['email']?.value || '').toLowerCase();
       const existe = await this.us.traerUsuarioMail(email);
 
-      console.log("email, ", email);
-      console.log("existe, ", existe);
-
-      //Si habria otro aninomo registrado, lo traeria y detecta falsamente que el mail ya existe en BBD
+      // Evitar choque por anónimo existente
       if (this.f['rol']?.value != Rol.ClienteAnonimo) {
         if ((existe.data?.length ?? 0) > 0) {
-          this.error.set('Mail ingresado no disponible'); //por que ya esta registrado en la BBDD
+          this.error.set('Mail ingresado no disponible');
           return;
         }
       }
 
       const nombreUsuario = `${(this.f['nombre']?.value || '').toLowerCase()}_${(this.f['apellido']?.value || '').toLowerCase()}`;
 
-      // Subir foto (opcional)
+      // Subir foto (obligatoria en tu flujo actual)
       let fotoPublica: string | undefined = undefined;
       if (this.foto) {
         const res = await this.us.db.subirFotoPerfil(this.foto, nombreUsuario);
@@ -215,11 +205,6 @@ export class RegistroPage implements OnInit {
       };
 
       this.registrarUsuario(this.nuevoUsuario);
-      // if (this.f['rol']?.value === Rol.ClienteAnonimo) {
-      //   console.log("aninimo! ", this.nuevoUsuario);
-      //   // await this.registrarUsuarioAnonimo(this.nuevoUsuario);
-      // } else {
-      // }
 
     } catch (e: any) {
       this.error.set(e?.message ?? 'Error inesperado');
@@ -228,36 +213,27 @@ export class RegistroPage implements OnInit {
     }
   }
 
-
   // ------------------- MODAL CONFIRMACION ----------------------
-  abrirModalConfirm() {
-    this.mostrarModalConfirm = true;
-  }
-
+  abrirModalConfirm() { this.mostrarModalConfirm = true; }
   cerrarModalConfirm(respuesta: boolean) {
     if (respuesta) {
       this.tomarFoto();
     } else {
       this.mostrarToast('La foto de perfil es necesaria', 'info')
-      console.log('Modal Confirmacion: ❌');
     }
     this.mostrarModalConfirm = false;
   }
-  // ------------------- MODAL CONFIRMACION ----------------------
-
 
   private async registrarUsuario(nuevoUsuario: Usuario) {
     this.isProcesando.set(true);
 
+    // Si es anónimo, generar credenciales random
     if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
-      console.log("anon: ", nuevoUsuario);
-      // Generamos email y contraseña aleatoria
       const randomId = Math.floor(Math.random() * 1000000);
-      const email = `anon${randomId}@anon.com`;
-      const password = `anon${randomId}`;
-      nuevoUsuario.mail = email;
-      nuevoUsuario.contrasenia = password;
+      nuevoUsuario.mail = `anon${randomId}@anon.com`;
+      nuevoUsuario.contrasenia = `anon${randomId}`;
     }
+
     const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
 
     if (respuesta.error === null) {
@@ -273,7 +249,7 @@ export class RegistroPage implements OnInit {
         nuevoUsuario.aprobado = false;
       }
 
-      // ===-------------------------------- Insert en tabla Usuarios ------------------------ ===
+      // Insert en tabla usuarios
       const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
       if (error) {
         this.error.set(`Error al cargar usuario: ${error.message}`);
@@ -284,14 +260,13 @@ export class RegistroPage implements OnInit {
         nuevoUsuario.id = data[0]!.id;
       }
 
-      // ===-------------------------------- Enviar push si es ClienteRegistrado------------------------ ===
+      // Si es registrado, avisos + mail
       if (nuevoUsuario.rol === Rol.ClienteRegistrado) {
         try {
           const rolesDestino = ['duenio', 'supervisor'];
           const titulo = 'Cliente Nuevo!';
           const mensaje = `Revisar y aprobar a ${nuevoUsuario.nombre} ${nuevoUsuario.apellido}.`;
 
-          // Usar el método con link
           await lastValueFrom(
             this.push.enviarPushPorRolConLink(
               rolesDestino,
@@ -300,32 +275,38 @@ export class RegistroPage implements OnInit {
               '/aprobacion-clientes'
             )
           );
-
-          console.log('[Push] enviado a roles:', rolesDestino);
         } catch (e) {
           console.warn('[Push] error enviando notificación:', e);
         } finally {
           this.isProcesando.set(false);
         }
 
-        // ------------------------------------------ ENVIO DE MAIL ------------------------------------
+        // Email
         this.enviarMail(nuevoUsuario.mail!, this.emailAsunto, this.emailMensaje);
       }
 
       this.isProcesando.set(false);
 
-
-
+      // ✅ Reset visual
       this.miFormulario.reset();
       this.fotoUrl = null;
-      this.mostrarToast("! Éxito, nuevo usuario creado ¡", "success");
+      this.mostrarToast("¡Éxito, nuevo usuario creado!", "success");
+
+      // ✅ Si es anónimo: iniciar sesión + GUARDAR TOKEN + navegar
       if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
-        await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!).then(() => {
-          // this.router.navigate(['/home']);
-        });
+        const ok = await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
+        if (ok?.data) {
+          // 🟢 AQUÍ guardamos el token del anónimo (MISMA LÓGICA QUE EN LOGIN)
+          try {
+            await this.guardarPushToken(Rol.ClienteAnonimo, nuevoUsuario.id);
+          } catch (e) {
+            console.error('[Push] ERROR guardarPushToken (anon):', e);
+          }
+        }
       }
+
       setTimeout(() => {
-        if(this.auth.usuarioActual){
+        if (this.auth.usuarioActual) {
           this.router.navigate(['/home']);
         } else {
           this.router.navigate(['/login']);
@@ -344,6 +325,68 @@ export class RegistroPage implements OnInit {
       this.isProcesando.set(false);
     }
     this.isProcesando.set(false);
+  }
+
+  // 🟢 NUEVO — MISMA FUNCIÓN QUE EN LOGIN
+  private async guardarPushToken(rol?: Rol, usuarioId?: number) {
+    const rk = rolKey(rol);
+    if (!rk || !usuarioId) return;
+
+    // Solo nativo (Android/iOS)
+    const isNative =
+      typeof (Capacitor as any).isNativePlatform === 'function'
+        ? (Capacitor as any).isNativePlatform()
+        : Capacitor.getPlatform() !== 'web';
+    if (!isNative) return;
+
+    // Escribir SIEMPRE rol/uid actuales (para que el listener no tenga datos viejos)
+    await Preferences.set({ key: 'push_rol', value: rk });
+    await Preferences.set({ key: 'push_uid', value: String(usuarioId) });
+
+    // Si ya existe un token en el device → replaceByToken
+    const storedToken = (await Preferences.get({ key: 'push_token' })).value;
+    if (storedToken) {
+      await this.pushSvc.replaceByToken(rk, storedToken, usuarioId);
+      console.log('[Push] replaceByToken con token existente OK (Registro)');
+      return;
+    }
+
+    // No hay token → registrar y que el listener lo persista
+    this.push.ensureListeners();
+
+    if (!this.registrationHooked) {
+      PushNotifications.addListener('registration', async ({ value }) => {
+        try {
+          const rkNow = (await Preferences.get({ key: 'push_rol' })).value ?? '';
+          const uidRaw = (await Preferences.get({ key: 'push_uid' })).value ?? '';
+          const uidNow = Number(uidRaw);
+
+          await Preferences.set({ key: 'push_token', value });
+
+          await this.pushSvc.replaceByToken(rkNow, value, uidNow);
+          console.log('[Push] registration + replaceByToken OK (Registro)', { rkNow, uidNow });
+        } catch (e) {
+          console.error('[Push] registration handler error (Registro):', e);
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        console.error('[Push] registrationError (Registro):', err);
+      });
+
+      this.registrationHooked = true;
+    }
+
+    const perm = await PushNotifications.requestPermissions();
+    if (perm.receive !== 'granted') {
+      console.warn('[Push] Permiso NO concedido (Registro)');
+      return;
+    }
+
+    await PushNotifications.register();
+
+    // segunda garantía
+    this.push.ensureListeners();
   }
 
   async tomarFoto() {
@@ -392,11 +435,7 @@ export class RegistroPage implements OnInit {
   mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
     const id = this.nextId++;
     this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
-
-    // limpiar cuando desaparezca
-    setTimeout(() => {
-      this.toasts = this.toasts.filter(t => t.id !== id);
-    }, 3000);
+    setTimeout(() => { this.toasts = this.toasts.filter(t => t.id !== id); }, 3000);
   }
 
   // ---------------------- EMAIL ----------------------
@@ -417,15 +456,8 @@ export class RegistroPage implements OnInit {
         `
       )
       .subscribe({
-        next: (res) => {
-          console.log('Correo enviado:', res);
-          // this.mostrarToast(`${(res as any).message}`, 'success')
-        },
-        error: (err) => {
-          console.error('Error al enviar correo:', err);
-          // this.mostrarToast(`${(err as any).error.message}`, 'danger');
-        },
+        next: (res) => { console.log('Correo enviado:', res); },
+        error: (err) => { console.error('Error al enviar correo:', err); },
       });
   }
-
 }
