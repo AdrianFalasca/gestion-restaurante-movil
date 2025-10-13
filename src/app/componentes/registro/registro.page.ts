@@ -24,16 +24,13 @@ import { EmailService } from 'src/app/servicios/email-service';
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { IonicModule } from "@ionic/angular";
 
-// 🟢 NUEVO: Push + Preferences (mismo stack que tu Login)
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 
-// 🟢 NUEVO: service y helper para persistir token
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { rolKey } from 'src/app/utils/roles';
 
-// Registrar íconos
 addIcons({
   'person-outline': personOutline,
   'home-outline': homeOutline,
@@ -76,7 +73,7 @@ export class RegistroPage implements OnInit {
   dniScanner = inject(DniScannerService);
   push = inject(PushService);
 
-  // 🟢 NUEVO: persistencia en user_push_tokens
+  // Push tokens
   private pushSvc = inject(UserPushTokensService);
   private registrationHooked = false;
 
@@ -88,7 +85,7 @@ export class RegistroPage implements OnInit {
   foto: File | null = null;
   fotoUrl: string | null = "assets/imgs/userAnon.png";
 
-  //--------------MAIL-----------------------
+  // Mail
   emailDestinatario: string = "";
   emailAsunto: string = "Bienvenido a Saosa App";
   emailMensajeviejo: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
@@ -147,11 +144,11 @@ export class RegistroPage implements OnInit {
     return null;
   };
 
-  // ===================== UI helpers =====================
+  // UI helpers
   get f() { return this.miFormulario.controls; }
   mostrarError(ctrl: string, msg: string) {
     return this.f[ctrl].invalid && (this.f[ctrl].dirty || this.f[ctrl].touched) ? msg : '';
-    }
+  }
 
   // ===================== Acciones ======================
   async enviarFormulario() {
@@ -178,7 +175,7 @@ export class RegistroPage implements OnInit {
 
       const nombreUsuario = `${(this.f['nombre']?.value || '').toLowerCase()}_${(this.f['apellido']?.value || '').toLowerCase()}`;
 
-      // Subir foto (obligatoria en tu flujo actual)
+      // Subir foto (obligatoria en tu flujo)
       let fotoPublica: string | undefined = undefined;
       if (this.foto) {
         const res = await this.us.db.subirFotoPerfil(this.foto, nombreUsuario);
@@ -204,12 +201,13 @@ export class RegistroPage implements OnInit {
         aprobado: (this.f['rol']?.value === Rol.ClienteRegistrado) ? false : true,
       };
 
-      this.registrarUsuario(this.nuevoUsuario);
+      await this.registrarUsuario(this.nuevoUsuario);
 
     } catch (e: any) {
       this.error.set(e?.message ?? 'Error inesperado');
     } finally {
-      this.isProcesando.set(false);
+      // OJO: el cierre del spinner se maneja dentro de registrarUsuario según el flujo
+      // para no cortar el overlay durante el login de anónimo.
     }
   }
 
@@ -225,21 +223,33 @@ export class RegistroPage implements OnInit {
   }
 
   private async registrarUsuario(nuevoUsuario: Usuario) {
+    // No resetear spinner acá: mantenerlo en true durante todo el flujo (incluye login anónimo)
     this.isProcesando.set(true);
 
-    // Si es anónimo, generar credenciales random
-    if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
-      const randomId = Math.floor(Math.random() * 1000000);
-      nuevoUsuario.mail = `anon${randomId}@anon.com`;
-      nuevoUsuario.contrasenia = `anon${randomId}`;
-    }
+    try {
+      // Si es anónimo, generar credenciales random
+      if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
+        const randomId = Math.floor(Math.random() * 1000000);
+        nuevoUsuario.mail = `anon${randomId}@anon.com`;
+        nuevoUsuario.contrasenia = `anon${randomId}`;
+      }
 
-    const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
+      const respuesta = await this.auth.crearCuenta(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
 
-    if (respuesta.error === null) {
+      if (respuesta.error !== null) {
+        this.hayError = true;
+        switch (respuesta.error.status) {
+          case 400: this.error.set('Se requiere una contraseña válida.'); break;
+          case 401: this.error.set('Solicitud inválida'); break;
+          case 403: this.error.set('Prohibido: No tenés permiso'); break;
+          case 422: this.error.set('El usuario ya existe'); break;
+          default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
+        }
+        return;
+      }
+
       if (!respuesta.data.user) {
         this.error.set('El usuario ya existe en Supabase.');
-        this.isProcesando.set(false);
         return;
       }
 
@@ -253,7 +263,6 @@ export class RegistroPage implements OnInit {
       const { data, error } = await this.us.cargarUsuario(nuevoUsuario);
       if (error) {
         this.error.set(`Error al cargar usuario: ${error.message}`);
-        this.isProcesando.set(false);
         return;
       }
       if (data && data.length > 0) {
@@ -277,33 +286,33 @@ export class RegistroPage implements OnInit {
           );
         } catch (e) {
           console.warn('[Push] error enviando notificación:', e);
-        } finally {
-          this.isProcesando.set(false);
         }
 
         // Email
         this.enviarMail(nuevoUsuario.mail!, this.emailAsunto, this.emailMensaje);
       }
 
-      this.isProcesando.set(false);
-
-      // ✅ Reset visual
+      // ✅ Reset visual parcial (pero mantenemos spinner si es anónimo para cubrir el login)
       this.miFormulario.reset();
       this.fotoUrl = null;
       this.mostrarToast("¡Éxito, nuevo usuario creado!", "success");
 
-      // ✅ Si es anónimo: iniciar sesión + GUARDAR TOKEN + navegar
+      // ✅ Si es ANÓNIMO: INICIAR SESIÓN + GUARDAR TOKEN manteniendo el spinner prendido
       if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
-        const ok = await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
-        if (ok?.data) {
-          // 🟢 AQUÍ guardamos el token del anónimo (MISMA LÓGICA QUE EN LOGIN)
-          try {
+        try {
+          const ok = await this.auth.iniciarSesion(nuevoUsuario.mail!, nuevoUsuario.contrasenia!);
+          if (ok?.data) {
             await this.guardarPushToken(Rol.ClienteAnonimo, nuevoUsuario.id);
-          } catch (e) {
-            console.error('[Push] ERROR guardarPushToken (anon):', e);
+          } else {
+            this.mostrarToast('No se pudo iniciar sesión automáticamente', 'danger');
           }
+        } catch (e) {
+          console.error('[Push/Login] ERROR durante login anónimo:', e);
         }
       }
+
+      // 👉 Ahora sí, apagamos spinner y navegamos
+      this.isProcesando.set(false);
 
       setTimeout(() => {
         if (this.auth.usuarioActual) {
@@ -311,23 +320,19 @@ export class RegistroPage implements OnInit {
         } else {
           this.router.navigate(['/login']);
         }
-      }, 2000);
+      }, 200);
 
-    } else {
-      this.hayError = true;
-      switch (respuesta.error.status) {
-        case 400: this.error.set('Se requiere una contraseña válida.'); break;
-        case 401: this.error.set('Solicitud inválida'); break;
-        case 403: this.error.set('Prohibido: No tenés permiso'); break;
-        case 422: this.error.set('El usuario ya existe'); break;
-        default: this.error.set('🔄 Error desconocido. Error Status: ' + respuesta.error?.status);
+    } catch (err: any) {
+      this.error.set(err?.message ?? 'Error inesperado');
+    } finally {
+      // Si algo falló antes de navegar, aseguramos que no quede el overlay colgado
+      if (this.error()) {
+        this.isProcesando.set(false);
       }
-      this.isProcesando.set(false);
     }
-    this.isProcesando.set(false);
   }
 
-  // 🟢 NUEVO — MISMA FUNCIÓN QUE EN LOGIN
+  // ----------------- GUARDAR PUSH TOKEN (igual que en Login) -----------------
   private async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
     if (!rk || !usuarioId) return;
@@ -339,11 +344,9 @@ export class RegistroPage implements OnInit {
         : Capacitor.getPlatform() !== 'web';
     if (!isNative) return;
 
-    // Escribir SIEMPRE rol/uid actuales (para que el listener no tenga datos viejos)
     await Preferences.set({ key: 'push_rol', value: rk });
     await Preferences.set({ key: 'push_uid', value: String(usuarioId) });
 
-    // Si ya existe un token en el device → replaceByToken
     const storedToken = (await Preferences.get({ key: 'push_token' })).value;
     if (storedToken) {
       await this.pushSvc.replaceByToken(rk, storedToken, usuarioId);
@@ -351,7 +354,6 @@ export class RegistroPage implements OnInit {
       return;
     }
 
-    // No hay token → registrar y que el listener lo persista
     this.push.ensureListeners();
 
     if (!this.registrationHooked) {
@@ -362,7 +364,6 @@ export class RegistroPage implements OnInit {
           const uidNow = Number(uidRaw);
 
           await Preferences.set({ key: 'push_token', value });
-
           await this.pushSvc.replaceByToken(rkNow, value, uidNow);
           console.log('[Push] registration + replaceByToken OK (Registro)', { rkNow, uidNow });
         } catch (e) {

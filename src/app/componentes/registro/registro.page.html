@@ -6,172 +6,135 @@
   <!-- <app-saosa-hero title="" img=""></app-saosa-hero> -->
 
   <div class="form-container">
-
     <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="registro-form">
-      <!-- <h3 style="margin: 0px 0px;">Por favor, seleccione un rol:</h3> -->
       <h3 style="margin: 0px 0px;">Registro</h3>
 
-      <ion-select label="Tipo de cliente"
-         formControlName="rol" interface="popover" [interfaceOptions]="customSelectOptions"
-        placeholder="Seleccionar rol" label="ROL" errorText="" class="field">
+      <ion-select
+        label="ROL"
+        formControlName="rol"
+        interface="popover"
+        [interfaceOptions]="customSelectOptions"
+        placeholder="Seleccionar rol"
+        class="field">
+
         @if(auth.usuarioActual?.rol == "duenio"){
-        <ion-select-option value="duenio">Dueño</ion-select-option>
-        <ion-select-option value="supervisor">Supervisor</ion-select-option>
-        <ion-select-option value="maitre">Maitre</ion-select-option>
-        <ion-select-option value="mozo">Mozo</ion-select-option>
-        <ion-select-option value="cocinero">Cocinero</ion-select-option>
-        <ion-select-option value="bartender">Bartender</ion-select-option>
-        <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
+          <ion-select-option value="duenio">Dueño</ion-select-option>
+          <ion-select-option value="supervisor">Supervisor</ion-select-option>
+          <ion-select-option value="maitre">Maitre</ion-select-option>
+          <ion-select-option value="mozo">Mozo</ion-select-option>
+          <ion-select-option value="cocinero">Cocinero</ion-select-option>
+          <ion-select-option value="bartender">Bartender</ion-select-option>
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
         } @else if (auth.usuarioActual?.rol == "supervisor"){
-        <ion-select-option value="maitre">Maitre</ion-select-option>
-        <ion-select-option value="mozo">Mozo</ion-select-option>
-        <ion-select-option value="cocinero">Cocinero</ion-select-option>
-        <ion-select-option value="bartender">Bartender</ion-select-option>
+          <ion-select-option value="maitre">Maitre</ion-select-option>
+          <ion-select-option value="mozo">Mozo</ion-select-option>
+          <ion-select-option value="cocinero">Cocinero</ion-select-option>
+          <ion-select-option value="bartender">Bartender</ion-select-option>
         } @else if (auth.usuarioActual?.rol == "maitre"){
-        <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
         } @else {
-        <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
-        <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
+          <ion-select-option value="cliente_anonimo">Cliente Anónimo</ion-select-option>
+          <ion-select-option value="cliente_registrado">Cliente Registrado</ion-select-option>
         }
       </ion-select>
 
-
-      <!-- @if(miFormulario.get('rol')?.invalid && miFormulario.get('rol')?.touched){
-      <p class="error-msg">
-        Rol obligatorio
-      </p>
-      } -->
-
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
+        <div class="dni-row">
+          <ion-input
+            class="field"
+            style="margin: 0px;"
+            formControlName="documento"
+            type="number"
+            label="Documento"
+            fill="outline"
+            errorText="">
+          </ion-input>
 
-      <div class="dni-row">
-        <ion-input class="field" style="margin: 0px;" formControlName="documento" type="number" label="Documento"
-          fill="outline" errorText="">
-        </ion-input>
+          <ion-button class="btn-escanear" slot="end" size="small" color="primary" (click)="usarEscanerDni()" [disabled]="isProcesando()">
+            🔍
+          </ion-button>
+        </div>
 
-
-
-        <ion-button class="btn-escanear" slot="end" size="small" color="primary" (click)="usarEscanerDni()"
-          [disabled]="isProcesando()">
-          🔍
-        </ion-button>
-      </div>
-
-      @if(miFormulario.get('documento')?.invalid && miFormulario.get('documento')?.touched){
-      <p class="error-msg">
-        El documento tiene que ser 8 números.
-      </p>
-      }
-
-      }
-
-
-
-      <!-- Botón de foto -->
-      <!-- <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
-        📸 Tomar Foto
-      </ion-button> -->
-
-      
-       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
-      <!-- Visualizar foto -->
-      <ion-img class="field" [src]="fotoUrl" (click)="tomarFoto()" class="foto"></ion-img>
-      }
-
-
-
-      <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
-      @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
-      <p class="error-msg">
-        Nombre obligatorio (mínimo 3 caracteres alfabéticos)
-      </p>
+        @if(miFormulario.get('documento')?.invalid && miFormulario.get('documento')?.touched){
+          <p class="error-msg">El documento tiene que ser 8 números.</p>
+        }
       }
 
       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
-      <h5 style="color: peru;">Tenga en cuenta que si se registra como cliente anónimo, una vez cerrada su sesión,
-        tendrá que volver a registrarse.</h5>
+        <!-- Foto para anónimo -->
+        <ion-img class="field foto" [src]="fotoUrl" (click)="tomarFoto()"></ion-img>
+      }
+
+      <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
+      @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
+        <p class="error-msg">Nombre obligatorio (mínimo 3 caracteres alfabéticos)</p>
+      }
+
+      @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
+        <h5 style="color: peru;">Tenga en cuenta que si se registra como cliente anónimo, una vez cerrada su sesión,
+          tendrá que volver a registrarse.</h5>
       }
 
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
+        <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
+          <p class="error-msg">Apellido obligatorio (mínimo 3 caracteres alfabéticos)</p>
+        }
 
+        <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
+          <p class="error-msg">Correo inválido (ejemplo: minombre@gmail.com)</p>
+        }
 
-      <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
+        <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
+          <p class="error-msg">Contrasenia obligatoria (mínimo 6 caracteres)</p>
+        }
 
-
-      @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
-      <p class="error-msg">
-        Apellido obligatorio (mínimo 3 caracteres alfabéticos)
-      </p>
-      }
-
-
-      <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline"
-        errorText="" ></ion-input>
-
-      @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
-      <p class="error-msg">
-        Correo inválido (ejemplo: minombre@gmail.com)
-      </p>
-      }
-
-      <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline"
-        errorText=""></ion-input>
-
-
-      @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
-      <p class="error-msg">
-        Contrasenia obligatoria (mínimo 6 caracteres)
-      </p>
-      }
-
-      <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña" fill="outline"
-        errorText=""></ion-input>
-
-      @if(miFormulario.get('contraseniaDos')?.invalid && miFormulario.get('contraseniaDos')?.touched){
-      <p class="error-msg">
-        Las contraseñas no coinciden.
-      </p>
-      }
+        <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña" fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('contraseniaDos')?.invalid && miFormulario.get('contraseniaDos')?.touched){
+          <p class="error-msg">Las contraseñas no coinciden.</p>
+        }
       }
 
       @if (error()){
-      <ion-note color="danger">Error: {{error()}}</ion-note>
+        <ion-note color="danger">Error: {{error()}}</ion-note>
       }
 
-      <!-- Botón de enviar -->
-      @if(!this.foto){
-      <!-- Botón de foto -->
-      <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
-        📸 Tomar Foto
-      </ion-button>
+      <!-- Botón de enviar / tomar foto -->
+      @if(!foto){
+        <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
+          📸 Tomar Foto
+        </ion-button>
       } @else {
-      <ion-button type="submit" class="ion-margin-top" [disabled]="isProcesando() || miFormulario.invalid">
-        Registrarme
-      </ion-button>
+        <ion-button type="submit" class="ion-margin-top" [disabled]="isProcesando() || miFormulario.invalid">
+          {{ isProcesando() ? 'Procesando...' : 'Registrarme' }}
+        </ion-button>
       }
     </form>
   </div>
 
-
-
-  <!-- Muestra modal confirmacion -->
+  <!-- Modal confirmación -->
   @if (mostrarModalConfirm) {
-  <app-confirmacion-modal titulo="Un paso más" mensaje="Para completar el registro se necesita 
-    cargar su foto de perfil" botonAceptar="Aceptar" botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+    <app-confirmacion-modal
+      titulo="Un paso más"
+      mensaje="Para completar el registro se necesita cargar su foto de perfil"
+      botonAceptar="Aceptar"
+      botonCancelar="Cancelar"
+      (cerrar)="cerrarModalConfirm($event)" />
   }
 
-
-  <!-- Overlay del spinner -->
+  <!-- Overlay del spinner (SAOSA) -->
   @if (isProcesando()) {
-  <div class="saosa-loading-overlay" aria-live="polite">
-    <div class="spinner-wrap">
-      <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+    <div class="saosa-loading-overlay" aria-live="polite">
+      <div class="spinner-wrap">
+        <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+      </div>
     </div>
-  </div>
   }
 
-  <!-- Muestra toasts -->
+  <!-- Toasts -->
   @for (t of toasts; track t.id) {
-  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   }
 </ion-content>

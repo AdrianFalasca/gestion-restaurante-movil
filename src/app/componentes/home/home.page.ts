@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, signal, NgZone, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
@@ -12,6 +12,7 @@ import { PushService } from 'src/app/servicios/push-service';
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
 import { UpperCasePipe, TitleCasePipe } from '@angular/common';
+import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 
 @Component({
   selector: 'app-home',
@@ -27,7 +28,9 @@ import { UpperCasePipe, TitleCasePipe } from '@angular/common';
     RolPipePipe,
     UpperCasePipe,
     IonBadge,
-    TitleCasePipe,RouterLink
+    TitleCasePipe,
+    RouterLink,
+    SaosaSpinnerComponent,
   ],
 })
 export class HomePage implements OnInit, OnDestroy {
@@ -51,24 +54,25 @@ export class HomePage implements OnInit, OnDestroy {
   pedidoConfirmado = signal(false);
   readonly pedidoActual = signal<Pedido | null>(null);
 
-  /*readonly pedidoRecibido = computed(() => {
-    const p = this.pedidoActual();
-    return !!p && p.cliente_recibio === true;
-  });*/
+  // Aparece "Ver menú" solo si esta bandera está en true (tras escanear correcto)
+  mesaVerificada = signal(false);
+
+  // Mientras se valida / crea / toma el pedido al escanear
+  isVerificandoMesa = signal(false);
+
+  // Mesa asignada (renombrada): verMenu
+  verMenu = signal<MesaRow | null>(null);
 
   // Toast manual
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
-
-  // Mesa asignada
-  mesaAsignada = signal<MesaRow | null>(null);
 
   ultimoPedidoEstado: PedidoEstado | null = null;
   PedidoEstado = PedidoEstado;
 
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
-  private pedidoChannel: ReturnType<typeof this.supa.channel> | null = null; // <<< watcher de pedidos
+  private pedidoChannel: ReturnType<typeof this.supa.channel> | null = null;
 
   constructor(private router: Router) {}
 
@@ -77,7 +81,6 @@ export class HomePage implements OnInit, OnDestroy {
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
 
-    // Si ya hay un pedido actual seteado en el service, empezá a escucharlo
     const pid = (this.pedidos as any)?.getPedidoActualId?.() ?? null;
     if (pid) this.iniciarWatcherPedido(pid);
   }
@@ -100,9 +103,16 @@ export class HomePage implements OnInit, OnDestroy {
   }
   private clearMesaNumeroCache() { try { localStorage.removeItem('miMesaNumero'); } catch {} }
 
+  // === Helpers verificación persistente ===
+  private readonly LS_MESA_VERIFICADA = 'mesaVerificadaNumero';
+  private setMesaVerificadaNumeroCache(n: number) { try { localStorage.setItem(this.LS_MESA_VERIFICADA, String(n)); } catch {} }
+  private getMesaVerificadaNumeroCache(): number | null {
+    try { const v = localStorage.getItem(this.LS_MESA_VERIFICADA); return v ? Number(v) : null; } catch { return null; }
+  }
+  private clearMesaVerificadaNumeroCache() { try { localStorage.removeItem(this.LS_MESA_VERIFICADA); } catch {} }
+
   // ===== Watcher de PEDIDO (Realtime) =====
   private iniciarWatcherPedido(pedidoId: number) {
-    // limpiar canal previo
     if (this.pedidoChannel) {
       this.supa.removeChannel(this.pedidoChannel);
       this.pedidoChannel = null;
@@ -118,7 +128,6 @@ export class HomePage implements OnInit, OnDestroy {
 
           this.zone.run(() => {
             if (payload.eventType === 'DELETE') {
-              // El pedido se borró: limpiar estado
               this.pedidoActual.set(null);
               this.ultimoPedidoEstado = null;
               this.pedidoConfirmado.set(false);
@@ -129,7 +138,6 @@ export class HomePage implements OnInit, OnDestroy {
 
             if (!row) return;
 
-            // merge “parcial” con lo que ya tenés
             const prev = this.pedidoActual();
             const actualizado: Pedido = { ...(prev as any), ...(row as any) } as Pedido;
             this.pedidoActual.set(actualizado);
@@ -148,7 +156,6 @@ export class HomePage implements OnInit, OnDestroy {
                 (this.pedidos as any)?.setCurrentPedidoId?.(null);
               }
             }
-            // cliente_recibio se refleja automáticamente vía this.pedidoActual()
           });
         }
       )
@@ -230,25 +237,32 @@ export class HomePage implements OnInit, OnDestroy {
   private async iniciarWatcherMesaAsignada() {
     const user = this.auth.usuarioActual;
     if (!user?.id) return;
-
     const uid = user.id;
 
     try {
       const mesa = await this.mesas.getMesaAsignadaDeUsuario(uid);
       this.zone.run(() => {
-        this.mesaAsignada.set(mesa);
+        this.verMenu.set(mesa);
+
         if (mesa) {
+          // restaurar verificación si coincide el cache
+          const n = mesa.numero_de_mesa;
+          const nVerif = this.getMesaVerificadaNumeroCache();
+          this.mesaVerificada.set(nVerif === n);
           this.enFila.set(false);
-          this.setMesaNumeroCache(mesa.numero_de_mesa);
+          this.setMesaNumeroCache(n);
         } else {
+          // sin mesa → limpiar todo
+          this.mesaVerificada.set(false);
           this.clearMesaNumeroCache();
+          this.clearMesaVerificadaNumeroCache();
         }
       });
     } catch (e) {
       console.error('Error consulta inicial mesa asignada:', e);
     }
 
-    if (this.mesaAsignada() && !this.enFila()) return;
+    if (this.verMenu() && !this.enFila()) return;
 
     if (this.mesaChannel) {
       this.supa.removeChannel(this.mesaChannel);
@@ -274,19 +288,20 @@ export class HomePage implements OnInit, OnDestroy {
     try {
       const mesa = await this.mesas.getMesaAsignadaDeUsuario(usuarioId);
       this.zone.run(() => {
-        const mesaAnterior = this.mesaAsignada();
-        this.mesaAsignada.set(mesa);
+        const mesaAnterior = this.verMenu();
+        this.verMenu.set(mesa);
 
         if (!mesa) {
-          // Limpieza de estado al perder mesa
+          // perdió mesa → limpiar todo
           this.pedidoActual.set(null);
           this.ultimoPedidoEstado = null;
           this.pedidoConfirmado.set(false);
+          this.mesaVerificada.set(false);
           (this.pedidos as any)?.clearPedidoActualId?.();
           (this.pedidos as any)?.setCurrentPedidoId?.(null);
           this.clearMesaNumeroCache();
+          this.clearMesaVerificadaNumeroCache();
 
-          // cortar watcher de pedido
           if (this.pedidoChannel) {
             this.supa.removeChannel(this.pedidoChannel);
             this.pedidoChannel = null;
@@ -294,9 +309,17 @@ export class HomePage implements OnInit, OnDestroy {
           return;
         }
 
-        // Tiene mesa
+        // Si cambió el número de mesa, pedir re-escaneo
+        if (!mesaAnterior || mesaAnterior.numero_de_mesa !== mesa.numero_de_mesa) {
+          this.mesaVerificada.set(false);
+          this.setMesaNumeroCache(mesa.numero_de_mesa);
+          this.clearMesaVerificadaNumeroCache();
+        } else {
+          // misma mesa → mantener
+          this.setMesaNumeroCache(mesa.numero_de_mesa);
+        }
+
         this.enFila.set(false);
-        this.setMesaNumeroCache(mesa.numero_de_mesa);
       });
     } catch (e) {
       console.error('Error refrescando mesa asignada:', e);
@@ -310,6 +333,8 @@ export class HomePage implements OnInit, OnDestroy {
 
   async verMiMesaEscaneando() {
     try {
+      this.isVerificandoMesa.set(true);
+
       const txt = await this.qr.leerTextoQR();
       if (!txt) throw new Error('No se leyó ningún QR');
 
@@ -325,26 +350,29 @@ export class HomePage implements OnInit, OnDestroy {
           duration: 2200,
           color: 'danger',
         })).present();
+        this.mesaVerificada.set(false);
+        this.clearMesaVerificadaNumeroCache();
         return;
       }
 
-      const numeroAsignadoActual = this.mesaAsignada()?.numero_de_mesa ?? null;
+      const numeroAsignadoActual = this.verMenu()?.numero_de_mesa ?? null;
       if (numeroAsignadoActual == null || numeroAsignadoActual !== numeroQR) {
         (await this.toast.create({
           message: `El QR leído (${numeroQR}) no coincide con tu mesa asignada (${numeroAsignadoActual ?? '—'}).`,
           duration: 2600,
           color: 'warning',
         })).present();
+        this.mesaVerificada.set(false);
+        this.clearMesaVerificadaNumeroCache();
         return;
       }
 
-      // Cache opcional del número para otras vistas (chat)
+      // Cache número mesa
       this.setMesaNumeroCache(numeroQR);
 
       // Chequear estado del último pedido (mesa + usuario)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
 
-      // Si NO hay último o está FINALIZADO → arrancar ciclo nuevo
       if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
         this.pedidoActual.set(null);
         (this.pedidos as any)?.clearPedidoActualId?.();
@@ -360,42 +388,53 @@ export class HomePage implements OnInit, OnDestroy {
         (this.pedidos as any)?.setPedidoActualId?.(nuevo.id);
         (this.pedidos as any)?.setCurrentPedidoId?.(nuevo.id);
 
-        // Comenzar a escuchar este pedido
         this.iniciarWatcherPedido(nuevo.id);
+      } else {
+        // Caso normal
+        this.ultimoPedidoEstado = ultimo.estado;
+        this.pedidoActual.set(ultimo);
+        (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
+        (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
+        this.iniciarWatcherPedido(ultimo.id);
 
-        await this.router.navigate(['/mesa', numeroQR]);
-        return;
+        if (ultimo.estado === PedidoEstado.Confirmado) {
+          this.pedidoConfirmado.set(true);
+        }
       }
 
-      // Caso normal: hay último
-      this.ultimoPedidoEstado = ultimo.estado;
-      this.pedidoActual.set(ultimo);
-      (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
-      (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
+      // ✅ Mesa verificada: habilitar botón y persistir
+      this.mesaVerificada.set(true);
+      this.setMesaVerificadaNumeroCache(numeroQR);
 
-      // Asegurate de escuchar los cambios de ese pedido
-      this.iniciarWatcherPedido(ultimo.id);
-
-      if (ultimo.estado === PedidoEstado.Confirmado) {
-        // mostrar botón juegos en la Home
-        this.pedidoConfirmado.set(true);
-        return;
-      }
-
-      await this.router.navigate(['/mesa', numeroQR]);
+      (await this.toast.create({
+        message: `Mesa verificada ✔️. Ya podés tocar "Ver menú".`,
+        duration: 2200,
+        color: 'tertiary',
+      })).present();
 
     } catch (e: any) {
       console.error(e);
+      this.mesaVerificada.set(false);
+      this.clearMesaVerificadaNumeroCache();
       (await this.toast.create({
         message: e?.message ?? 'Error al escanear el QR.',
         duration: 2600,
         color: 'danger',
       })).present();
+    } finally {
+      this.isVerificandoMesa.set(false);
     }
   }
 
+  // Abre el menú de la mesa actual (usa asignada o cache)
+  irAlMenu() {
+    const numero = this.verMenu()?.numero_de_mesa ?? this.getMesaNumeroCache();
+    if (!numero) return;
+    this.router.navigate(['/mesa', numero]);
+  }
+
   irAlChatMesa() {
-    const numero = this.mesaAsignada()?.numero_de_mesa ?? this.getMesaNumeroCache();
+    const numero = this.verMenu()?.numero_de_mesa ?? this.getMesaNumeroCache();
     if (!numero) return;
     this.router.navigate(['/chat/mesa', numero]);
   }
@@ -449,4 +488,5 @@ export class HomePage implements OnInit, OnDestroy {
 
     this.router.navigate(['/cuenta']);
   }
+
 }
