@@ -9,6 +9,11 @@ export class PedidosService {
   private sb = inject(SupabaseService);
 
 
+private currentPedidoId = signal<number | null>(null);
+setCurrentPedidoId(id: number | null) { this.currentPedidoId.set(id); }
+getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
+
+
   // ===== Store: "pedido actual" para que Juegos sepan dónde están parados =====
   private _pedidoActualId = signal<number | null>(null);
   pedidoActualId = this._pedidoActualId.asReadonly();
@@ -570,6 +575,120 @@ export class PedidosService {
 
       
     }
+
+    /////////////////////////////////////////////
+
+    //armar detalle de cuenta
+async solicitarCuenta(pedidoId: number) {
+  
+  return;
+}
+
+async obtenerCuenta(pedidoId: number): Promise<{
+  items: Array<{ producto: string; cantidad: number; unitario: number; importe: number }>;
+  total_sin_descuento: number;
+  descuento_pct: number; 
+  propina: number;
+  total: number;
+}> {
+  
+  const { data: det, error: e1 } = await this.sb.supabase
+    .from('pedido_detalle')
+    .select(`
+      cantidad,
+      precio_unitario,
+      producto:producto_id ( nombre )
+    `)
+    .eq('pedido_id', pedidoId);
+  if (e1) throw e1;
+
+  const items = (det ?? []).map((r: any) => ({
+    producto: r.producto?.nombre ?? '',
+    cantidad: Number(r.cantidad),
+    unitario: Number(r.precio_unitario),
+    importe: Number(r.cantidad) * Number(r.precio_unitario),
+  }));
+
+  const subtotal = items.reduce((a, x) => a + x.importe, 0);
+
+  // Traer propina/desc/total del pedido (si ya existen)
+  const { data: ped, error: e2 } = await this.sb.supabase
+    .from('pedidos')
+    .select('propina, descuento, total_sin_descuento, total')
+    .eq('id', pedidoId)
+    .single();
+  if (e2) throw e2;
+
+  const propina = Number(ped?.propina ?? 0);
+  const total_sin_desc = Number(ped?.total_sin_descuento ?? subtotal);
+  const descuentoAbs = Number(ped?.descuento ?? 0);
+  const descuento_pct = total_sin_desc > 0 ? Math.round((descuentoAbs / total_sin_desc) * 100) : 0;
+  const total = Number(ped?.total ?? (total_sin_desc - descuentoAbs + propina));
+
+  return { items, total_sin_descuento: total_sin_desc, descuento_pct, propina, total };
+}
+
+// propina
+async setPropina(pedidoId: number, propina: number) {
+  // recalcular total = total_sin_descuento - descuento + propina
+  const { data: p, error: e1 } = await this.sb.supabase
+    .from('pedidos')
+    .select('total_sin_descuento, descuento')
+    .eq('id', pedidoId)
+    .single();
+  if (e1) throw e1;
+
+  const total_sin_desc = Number(p?.total_sin_descuento ?? 0);
+  const desc = Number(p?.descuento ?? 0);
+  const total = total_sin_desc - desc + propina;
+
+  const { error: e2 } = await this.sb.supabase
+    .from('pedidos')
+    .update({ propina, total })
+    .eq('id', pedidoId);
+  if (e2) throw e2;
+}
+
+// pago simulado → pendiente de confirmación del mozo
+async marcarPagoPendienteDeConfirmacion(pedidoId: number) {
+  
+  const { error } = await this.sb.supabase
+    .from('pedidos')
+    .update({ pago_pendiente_confirmacion: true })
+    .eq('id', pedidoId);
+  if (error) throw error;
+
+  
+}
+
+
+async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
+  // 1) cerrar 
+  const { error: e1 } = await this.sb.supabase
+    .from('pedidos')
+    .update({
+      estado: 'finalizado',
+      pago_pendiente_confirmacion: false,
+   
+    })
+    .eq('id', pedidoId);
+  if (e1) throw e1;
+
+  // 2) liberar mesa
+  const { error: e2 } = await this.sb.supabase
+    .from('mesas')
+    .update({ estado: 'disponible', usuario_asignado_id: null })
+    .eq('id', mesaId);
+  if (e2) throw e2;
+
+  // 3)  limpiar ciclo local (store del cliente)
+  this.clearPedidoActualId();   // signal → null
+  this.setCurrentPedidoId(null);
+}
+
+
+
+
 
 
 

@@ -48,8 +48,9 @@ export interface Pedido {
   propina: number | null;
   descuento: number | null;
   total: number;
-  fecha_hora: string; // timestamptz
+  fecha_hora: string; // timestamptz  
   cliente_recibio: boolean; // flag para escanear luego de confirmar la recepcion de pedido por parte del cliente
+  pago_pendiente_confirmacion: boolean
 }
 
 export interface PedidoDetalle {

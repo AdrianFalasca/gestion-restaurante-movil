@@ -1,0 +1,90 @@
+<ion-header>
+  <ion-toolbar class="cart-toolbar">
+    <ion-title>💳 Cuenta</ion-title>
+    <ion-buttons slot="end">
+      <ion-button class="btn-close" (click)="cerrar()">Cerrar</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<saosa-spinner
+  [show]="cargando()"
+  text="Cargando cuenta..."
+  backdrop="dark"
+  [size]="96"
+  [speedSec]="1.2"
+  logoSrc="assets/imgs/logo_transparente.png">
+</saosa-spinner>
+
+
+<ion-content class="bg-saosa">
+  <div class="wrap">
+    <div class="container-saosa">
+
+      <!-- Lista de ítems -->
+      <ion-list class="pedido-list" *ngIf="items().length; else vacio">
+        <ion-item *ngFor="let it of items()">
+          <ion-label>
+            <h3>{{ it.producto }}</h3>
+            <p>{{ it.cantidad }} × ${{ it.unitario | number:'1.2-2' }}</p>
+          </ion-label>
+          <div slot="end" class="monto">
+            ${{ it.importe | number:'1.2-2' }}
+          </div>
+        </ion-item>
+      </ion-list>
+
+      <ng-template #vacio>
+        <p class="empty hint">No hay ítems en el pedido.</p>
+      </ng-template>
+
+      <!-- Subtotales / descuentos -->
+      <ion-item class="total-item">
+        <ion-label>Subtotal</ion-label>
+        <div slot="end" class="total-monto">
+          ${{ totalSinDesc() | number:'1.2-2' }}
+        </div>
+      </ion-item>
+
+      <ion-item class="total-item" *ngIf="descPct() > 0">
+        <ion-label>Descuento juego (1er intento)</ion-label>
+        <div slot="end" class="total-monto">
+          {{ descPct() }}%
+        </div>
+      </ion-item>
+
+      <!-- Propina -->
+      <ion-item class="total-item">
+        <ion-label position="stacked">Propina (monto)</ion-label>
+        <ion-input
+          type="number"
+          [value]="propina()"
+          (ionInput)="cambiarPropina($any($event).detail.value)">
+        </ion-input>
+      </ion-item>
+
+      <!-- TOTAL -->
+      <ion-item class="total-item total-destacado">
+        <ion-label><strong>TOTAL A ABONAR</strong></ion-label>
+        <div slot="end" class="total-monto">
+          <strong>${{ total() | number:'1.2-2' }}</strong>
+        </div>
+      </ion-item>
+
+     
+      <div class="modal-actions">
+        <ion-button
+          expand="block"
+          color="success"
+          class="confirm-btn"
+          (click)="pagarSimulado()">
+          ✅ Pagar cuenta
+        </ion-button>
+
+        <ion-button expand="block" fill="outline" (click)="cerrar()">
+          Cerrar
+        </ion-button>
+      </div>
+    </div>
+  </div>
+</ion-content>

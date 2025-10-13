@@ -33,7 +33,6 @@ import { Pedido } from 'src/app/interfaces/interfaces';
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent,
-    RouterLink
   ],
   templateUrl: './mesa-cliente.page.html',
   styleUrls: ['./mesa-cliente.page.scss']

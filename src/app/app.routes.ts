@@ -101,5 +101,9 @@ export const routes: Routes = [
   {
     path: 'recepcion-pedidos',
     loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
-  }
+  },
+  
+ { path: 'cuenta', loadComponent: () => import('src/app/componentes/cuenta/cuenta.component').then(m => m.CuentaComponent) },
+
+
 ];

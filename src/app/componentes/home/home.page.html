@@ -79,7 +79,7 @@
             ✅ Tu mesa es la <strong>N° {{ mesaAsignada()!.numero_de_mesa }}</strong>
           </h3>
 
-        @if (ultimoPedidoEstado != null) {
+        @if (ultimoPedidoEstado != null){
           <div class="estado-pedido">
             Estado de tu pedido:
             <ion-badge
@@ -121,9 +121,10 @@
             <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']">
               📝 Completar encuesta
             </ion-button>
-            <ion-button expand="block" class="ion-margin-top" (click)="pedirLaCuenta()">
+            <ion-button expand="block" class="ion-margin-top" (click)="irACuenta()">
               💳 Pedir la cuenta
             </ion-button>
+
           }
 
           

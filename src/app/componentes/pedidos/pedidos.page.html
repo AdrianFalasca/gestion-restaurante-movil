@@ -104,6 +104,20 @@
           </ion-button>
         </div>
 
+        <!-- Mostrar el botón de confirmar pago cuando el pedido ya está ENTREGADO -->
+        <ion-button
+          *ngIf="p.estado === PedidoEstado.Entregado"
+          size="small"
+          color="success"
+          [disabled]="!p.pago_pendiente_confirmacion || isConfirmando(p.id)"
+          (click)="confirmarPagoYLiberarMesa(p.id)">
+          <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ion-margin-end"></ion-spinner>
+          Confirmar pago y liberar mesa
+        </ion-button>
+
+
+
+
         <div class="detalle-cta">
           <ion-button
             class="ver-detalle-btn"

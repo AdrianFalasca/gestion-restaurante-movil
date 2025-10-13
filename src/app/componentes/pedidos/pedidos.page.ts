@@ -3,8 +3,7 @@ import { Component, OnInit, inject, signal, computed} from '@angular/core';
 import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
-  IonSegment, IonSegmentButton
-} from '@ionic/angular/standalone';
+  IonSegment, IonSegmentButton, IonSpinner } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe } from '@angular/common';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
@@ -23,7 +22,7 @@ type EstadoFiltro = PedidoEstado | 'todos';
   standalone: true,
   templateUrl: './pedidos.page.html',
   styleUrls: ['./pedidos.page.scss'],
-  imports: [
+  imports: [IonSpinner, 
     CommonModule, DatePipe,
     IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
@@ -52,6 +51,9 @@ export class PedidosPage implements OnInit {
 
   expandedIds = signal<Set<number>>(new Set());
 
+    // Toast: Luego hay que unificar estos dos toast 
+  toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
+  private nextId = 0;
 
   // Estado del toast
   toast = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number } | null>(null);
@@ -95,6 +97,14 @@ export class PedidosPage implements OnInit {
   // Se muestra el botón "Entregar" cuando está Listo
   mostrarEntregar(est: PedidoEstado) {
     return est === PedidoEstado.Listo;
+  }
+/////////////////////////21 22
+   /** IDs de pedidos que están siendo confirmados (para deshabilitar botón) */
+  private confirmando = new Set<number>();
+
+  /** Saber si un pedido está en "loading" de confirmación */
+  isConfirmando(id: number): boolean {
+    return this.confirmando.has(id);
   }
 
  ngOnInit() {
@@ -231,6 +241,57 @@ export class PedidosPage implements OnInit {
     const set = new Set(this.expandedIds());
     set.has(id) ? set.delete(id) : set.add(id);
     this.expandedIds.set(set);
+  }
+
+    // ---------------------- TOAST ----------------------
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
+
+   
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
+
+  
+  async confirmarPagoYLiberarMesa(pedidoId: number) {
+    
+    this.confirmando.add(pedidoId);
+
+    try {
+      // buscar mesa_id desde la lista actual
+      const pedido = this.pedidos().find(p => p.id === pedidoId);
+      const mesaId = (pedido as any)?.mesa_id ?? null;
+
+      if (!mesaId) {
+        this.showToast('No se encontró la mesa del pedido.', 'danger');
+        return;
+      }
+
+      
+      await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
+
+      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Notifcación a dueño y supervisor', 'Mozo confirmó pago y liberó mesa')
+      .subscribe({
+        next: () => {
+          this.mostrarToast('Pago confirmado. Mesa liberada.', 'success');
+        },
+        error: () => {
+          
+          this.mostrarToast('Error en la confirmación', 'danger');
+        }
+      });
+
+    
+      await this.cargar();  // refrescar la lista
+    } catch (e: any) {
+      console.error(e);
+      this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
+    } finally {
+     
+      this.confirmando.delete(pedidoId);
+    }
   }
 
    

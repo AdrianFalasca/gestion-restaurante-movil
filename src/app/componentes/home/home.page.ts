@@ -8,7 +8,6 @@ import { EsperaService } from 'src/app/servicios/espera-service';
 import { Rol, PedidoEstado } from 'src/app/enums/enums';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { Pedido } from 'src/app/interfaces/interfaces';
-
 // Push
 import { PushService } from 'src/app/servicios/push-service';
 
@@ -61,6 +60,10 @@ readonly pedidoRecibido = computed(() => {
   const p = this.pedidoActual();
   return !!p && p.cliente_recibio === true;
 });
+
+// Toast:
+  toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
+  private nextId = 0;
 
   // Mesa asignada
   mesaAsignada = signal<MesaRow | null>(null);
@@ -221,6 +224,16 @@ readonly pedidoRecibido = computed(() => {
         const mesaAnterior = this.mesaAsignada();
         this.mesaAsignada.set(mesa);
 
+        if (!mesa) {
+          this.pedidoActual.set(null);
+          this.ultimoPedidoEstado = null;
+          this.pedidos.clearPedidoActualId();
+          this.pedidos.setCurrentPedidoId(null);
+          this.clearMesaNumeroCache();
+          return;
+}
+
+
         if (mesa) {
           this.enFila.set(false);
           this.setMesaNumeroCache(mesa.numero_de_mesa);
@@ -278,6 +291,30 @@ readonly pedidoRecibido = computed(() => {
 
       // 👇 NUEVO: chequear estado del último pedido (mesa + usuario)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+
+
+      /////////////////////////////////////////////////////////////////////////////
+// Si NO hay último o el último quedó FINALIZADO ➜ arrancar ciclo nuevo
+if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
+  // limpiar estado local de pedido
+  this.pedidoActual.set(null);
+  this.pedidos.clearPedidoActualId();
+  this.pedidos.setCurrentPedidoId(null);
+
+  // crear/obtener uno PENDIENTE y seguir flujo normal
+  const nuevo = await this.pedidos.getOrCreatePedidoPendiente({
+    mesaNumero: numeroQR,
+    usuarioId: miUsuarioId
+  });
+
+  this.pedidoActual.set(nuevo);
+  this.ultimoPedidoEstado = nuevo.estado;
+  this.pedidos.setPedidoActualId(nuevo.id);
+
+  await this.router.navigate(['/mesa', numeroQR]);
+  return;
+}
+
       this.ultimoPedidoEstado = ultimo ? ultimo.estado : null;  // 👈 solo el estado
 
         // guardá el pedido completo para poder leer cliente_recibio en el HTML
@@ -348,8 +385,35 @@ readonly pedidoRecibido = computed(() => {
     }
   }
 
-  /////////////////Pedir la cuenta/////////////
-  async pedirLaCuenta() {
-    console.log("ffas");
+   // ---------------------- TOAST ----------------------
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
+
+   
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
+
+  async irACuenta() {
+  const ped = this.pedidoActual?.();
+  if (!ped?.id) return; 
+
+  this.pedidos.setCurrentPedidoId(ped.id);  
+   
+      this.push.enviarPushPorRol(['mozo'], 'Notificación al mozo', 'Cliente pidió la cuenta')
+      .subscribe({
+        next: () => {
+          this.mostrarToast('Cliente pidió la cuenta', 'success');
+        },
+        error: () => {
+          
+          this.mostrarToast('Error push mozo', 'danger');
+        }
+      });
+
+  this.router.navigate(['/cuenta']);
 }
+
 }
