@@ -51,10 +51,10 @@ export class HomePage implements OnInit, OnDestroy {
   pedidoConfirmado = signal(false);
   readonly pedidoActual = signal<Pedido | null>(null);
 
-  readonly pedidoRecibido = computed(() => {
+  /*readonly pedidoRecibido = computed(() => {
     const p = this.pedidoActual();
     return !!p && p.cliente_recibio === true;
-  });
+  });*/
 
   // Toast manual
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];

@@ -433,8 +433,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!ped?.id) throw new Error('No hay pedido para confirmar.');
 
       await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
-
-      this.pedidoActual.set({ ...ped, cliente_recibio: true });
+      
+      this.pedidoActual.set({ ...ped,  estado: PedidoEstado.Recibido });
       this.carritoAbierto.set(false);
       this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
 

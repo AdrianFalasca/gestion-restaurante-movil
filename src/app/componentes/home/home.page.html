@@ -81,8 +81,8 @@
               Estado de tu pedido:
               <ion-badge
                 class="estado-badge"
-                [color]="pedidoActual()?.cliente_recibio ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
-                {{ pedidoActual()?.cliente_recibio ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
+                [color]="pedidoActual()?.estado === PedidoEstado.Recibido ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
+                {{ pedidoActual()?.estado === PedidoEstado.Recibido ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
               </ion-badge>
             </div>
           }
@@ -101,13 +101,13 @@
             Ver Encuestas
           </ion-button>
 
-          @if (pedidoConfirmado() || pedidoRecibido()) {
+          @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
             <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
               🎮 Ir a la sala de juegos
             </ion-button>
           }
 
-          @if (pedidoRecibido()) {
+          @if (pedidoActual()?.estado === PedidoEstado.Recibido) {
             <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']">
               📝 Completar encuesta
             </ion-button>

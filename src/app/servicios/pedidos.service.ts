@@ -569,14 +569,14 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     async confirmarRecepcionCliente(pedidoId: number) {
       const { error } = await this.sb.supabase
         .from('pedidos')
-        .update({ cliente_recibio: true }) 
+        .update({ estado: PedidoEstado.Recibido  }) 
         .eq('id', pedidoId);
       if (error) throw error;
 
       
     }
 
-    /////////////////////////////////////////////
+
 
     //armar detalle de cuenta
 async solicitarCuenta(pedidoId: number) {
@@ -654,7 +654,7 @@ async marcarPagoPendienteDeConfirmacion(pedidoId: number) {
   
   const { error } = await this.sb.supabase
     .from('pedidos')
-    .update({ pago_pendiente_confirmacion: true })
+    .update({ estado: PedidoEstado.PagoPendiente })
     .eq('id', pedidoId);
   if (error) throw error;
 
@@ -667,8 +667,7 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
   const { error: e1 } = await this.sb.supabase
     .from('pedidos')
     .update({
-      estado: 'finalizado',
-      pago_pendiente_confirmacion: false,
+      estado: PedidoEstado.Finalizado,
    
     })
     .eq('id', pedidoId);
@@ -681,9 +680,10 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     .eq('id', mesaId);
   if (e2) throw e2;
 
+  /*
   // 3)  limpiar ciclo local (store del cliente)
   this.clearPedidoActualId();   // signal → null
-  this.setCurrentPedidoId(null);
+  this.setCurrentPedidoId(null);*/
 }
 
 

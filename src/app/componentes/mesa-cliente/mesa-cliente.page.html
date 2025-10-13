@@ -158,13 +158,13 @@
               ¡Tu pedido está <strong>listo</strong>! El mozo se acercará con tu pedido.
             </p>
 
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado && !pedidoActual()?.cliente_recibio"
+            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado"
                class="hint" style="margin:8px 0;">
                Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
             </p>
 
             <ion-button
-              *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado && !pedidoActual()?.cliente_recibio"
+              *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado"
               expand="block" size="default"
               (click)="confirmarRecepcion()">
               ✅ Confirmar recepción

@@ -98,7 +98,7 @@ export class PedidosPage implements OnInit {
   mostrarEntregar(est: PedidoEstado) {
     return est === PedidoEstado.Listo;
   }
-/////////////////////////21 22
+
    /** IDs de pedidos que están siendo confirmados (para deshabilitar botón) */
   private confirmando = new Set<number>();
 
