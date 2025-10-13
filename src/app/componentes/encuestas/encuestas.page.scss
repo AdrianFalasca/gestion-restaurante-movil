@@ -6,30 +6,62 @@
   text-align: center;
 }
 
-.error { color: var(--ion-color-danger); }
+.error { 
+  color: var(--ion-color-danger); 
+}
 
+/* --- FILAS DE LA LISTA --- */
 .row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto; /* etiqueta y valor alineados */
   align-items: center;
-  gap: .5rem;
-  margin: .25rem 0;
+  gap: .75rem;
+  margin: .35rem 0;
 }
 
-.label { font-weight: 600; }
-
-.estrellas {
-  font-size: 1.2rem;
-  color: #f7b500; /* dorado */
-  letter-spacing: 2px;
+.label {
+  font-weight: 600;
+  color: #f1f1f1;
+  opacity: 0.95;
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
 
+/* --- BADGES (todos naranja por defecto) --- */
+.score-badge,
+.date-badge {
+  min-width: 60px;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: .2px;
+  border-radius: 10px;
+  padding: 3px 12px;
+  font-size: 0.9rem;
+
+  /* 🍊 color base */
+  --background: #F48C2A;
+  --color: #2B1600;
+}
+
+.date-badge {
+  min-width: 90px;
+}
+
+/* 🟢 Solo “¿Recomendarías?” en verde */
+.score-badge.recommend {
+  --background: #4ADE80; /* verde pastel */
+  --color: #0A1E0A;
+}
+
+/* --- COMENTARIO --- */
 .comentario {
   margin-top: .5rem;
   font-style: italic;
   opacity: .9;
+  color: #ddd;
 }
 
-
+/* --- BOTÓN VOLVER --- */
 .btn-volver {
   --background: #F48C2A;
   --color: rgb(77, 74, 74);
@@ -38,7 +70,7 @@
   padding: 0 20px;
 }
 
-/* spinner centrado */
+/* --- SPINNER CENTRADO --- */
 .spinner-center {
   display: flex;
   justify-content: center;
@@ -58,22 +90,23 @@
   to   { transform: rotate(360deg); }
 }
 
-ion-list{
+/* --- LISTA --- */
+ion-list {
   background: transparent;
 }
 
-
+/* --- GRÁFICOS --- */
 #chart_pie {
-  height: 50px; 
+  height: 50px;
 }
 
 .chart-block canvas {
   width: 100%;
-  height: 300px;        
+  height: 300px;
   display: block;
 }
 
-/* cuando está cargando,los canvas montados pero atenuados */
+/* Cuando está cargando los gráficos */
 .resultados-wrap.is-loading {
   opacity: .25;
   pointer-events: none;
@@ -81,4 +114,11 @@ ion-list{
 
 .resultados-wrap {
   position: relative;
+}
+
+/* --- OPCIONAL: estilo consistente en badges pequeños dentro de tarjetas --- */
+ion-badge {
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 3px 10px;
 }

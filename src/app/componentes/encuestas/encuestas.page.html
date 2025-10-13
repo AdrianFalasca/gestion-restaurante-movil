@@ -6,106 +6,145 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
- <!-- Tabs -->
-<ion-toolbar>
-  <ion-segment [value]="tab()"
-               (ionChange)="($event.detail.value === 'lista' ? setTabLista() : setTabResultados())">
-    <ion-segment-button value="lista">Lista</ion-segment-button>
-    <ion-segment-button value="resultados">Gráficos </ion-segment-button>
-  </ion-segment>
-</ion-toolbar>
+  <!-- Tabs -->
+  <ion-toolbar>
+    <ion-segment [value]="tab()"
+                 (ionChange)="($event.detail.value === 'lista' ? setTabLista() : setTabResultados())">
+      <ion-segment-button value="lista">Lista</ion-segment-button>
+      <ion-segment-button value="resultados">Gráficos</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
 
-
-<!-- LISTA -->
-<ng-container *ngIf="tab() === 'lista'">
-  @if (isLoading()) {
-    <div class="spinner-center">
-      <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
-    </div>
-  } @else {
-    @if (errorMsg()) {
-      <div class="center error">{{ errorMsg() }}</div>
+  <!-- LISTA -->
+  <ng-container *ngIf="tab() === 'lista'">
+    @if (isLoading()) {
+      <div class="spinner-center">
+        <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
+      </div>
     } @else {
-      @if (encuestas().length === 0) {
-        <div class="center">No hay encuestas aún.</div>
+      @if (errorMsg()) {
+        <div class="center error">{{ errorMsg() }}</div>
       } @else {
-        <ion-list>
-          @for (e of encuestas(); track e.id) {
-            <ion-card class="container-saosa" style="margin-bottom: 3px;">
-              <ion-card-header>
-                <ion-card-title>{{ e._displayName }}</ion-card-title>
-              </ion-card-header>
+        @if (encuestas().length === 0) {
+          <div class="center">No hay encuestas aún.</div>
+        } @else {
+          <ion-list>
+            @for (e of encuestas(); track e.id) {
+              <ion-card class="container-saosa" style="margin-bottom: 3px;">
+                <ion-card-header>
+                  <ion-card-title>{{ e._displayName }}</ion-card-title>
+                </ion-card-header>
 
-              <ion-card-content>
-                <div class="row">
-                  <span class="label">Fecha:</span>
-                  <ion-badge>{{ e.dia }}</ion-badge>
-                </div>
+                <ion-card-content>
+                 <!-- Fecha -->
+                    <div class="row">
+                      <span class="label">Fecha:</span>
+                      <ion-badge class="date-badge">{{ e.dia }}</ion-badge>
+                    </div>
 
-                <div class="row">
-                  <span class="label">Satisfacción:</span>
-                  <span class="estrellas">{{ getStars(e.satisfaccion) }}</span>
-                </div>
+                    <!-- Satisfacción (si la usás) -->
+                    <div class="row" *ngIf="e.satisfaccion">
+                      <span class="label">Satisfacción:</span>
+                      <ion-badge class="score-badge">{{ e.satisfaccion }}/5</ion-badge>
+                    </div>
 
-                @if (e.comentario) {
-                  <div class="comentario">{{ e.comentario }}</div>
-                }
-              </ion-card-content>
-            </ion-card>
-          }
-        </ion-list>
+                    <div class="row">
+                      <span class="label">Calidad de la comida:</span>
+                      <ion-badge class="score-badge">{{ e.calidad_comida }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">Limpieza del establecimiento:</span>
+                      <ion-badge class="score-badge">{{ e.limpieza_establecimiento }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">Rapidez en atender:</span>
+                      <ion-badge class="score-badge">{{ e.rapidez_atencion }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">Rapidez en entregar:</span>
+                      <ion-badge class="score-badge">{{ e.rapidez_entrega }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">Amabilidad del personal:</span>
+                      <ion-badge class="score-badge">{{ e.amabilidad_personal }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">Relación precio–calidad:</span>
+                      <ion-badge class="score-badge">{{ e.precio_calidad }}/5</ion-badge>
+                    </div>
+
+                    <div class="row">
+                      <span class="label">¿Recomendarías? // ¿Volverías ?</span>
+                      <ion-badge class="score-badge recommend">{{ e.probabilidad_recomendar }}/5</ion-badge>
+                    </div>
+
+
+
+                  @if (e.comentario) {
+                    <div class="comentario">“{{ e.comentario }}”</div>
+                  }
+                </ion-card-content>
+              </ion-card>
+            }
+          </ion-list>
+        }
       }
     }
-  }
-</ng-container>
-  <!-- boton flotante -->
+  </ng-container>
+
+  <!-- botón flotante -->
   <ion-fab slot="fixed" vertical="bottom" horizontal="end">
     <ion-button class="btn-volver" (click)="volver()">Volver</ion-button>
   </ion-fab>
 
-<!-- Gráficos -->
-<ng-container *ngIf="tab() === 'graficos'">
-   <div class="spinner-center" *ngIf="grafLoading()">
-    <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
-  </div>
- <div class="resultados-wrap ion-padding" [class.is-loading]="grafLoading()">
+  <!-- Gráficos -->
+  <ng-container *ngIf="tab() === 'resultados'">
+    <div class="spinner-center" *ngIf="grafLoading()">
+      <img src="assets/imgs/logo_transparente.png" alt="Cargando..." class="logo-spinner" />
+    </div>
 
-    <ion-card class="container-saosa" style="margin-bottom: 5px;">
-      <ion-card-header>
-        <ion-card-title>Barra — Satisfacción (1 a 5)</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
-        <div class="chart-block">
-          <canvas id="chart_bar"></canvas>
-        </div>
-      </ion-card-content>
-    </ion-card>
+    <div class="resultados-wrap ion-padding" [class.is-loading]="grafLoading()">
 
-    <ion-card class="container-saosa" style="margin-bottom: 5px;">
-      <ion-card-header>
-        <ion-card-title>Línea — Promedio por día</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
-        <div class="chart-block">
-          <canvas id="chart_line"></canvas>
-        </div>
-      </ion-card-content>
-    </ion-card>
+      <ion-card class="container-saosa" style="margin-bottom: 5px;">
+        <ion-card-header>
+          <ion-card-title>Barra — Satisfacción (1 a 5)</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="chart-block">
+            <canvas id="chart_bar"></canvas>
+          </div>
+        </ion-card-content>
+      </ion-card>
 
-    <ion-card class="container-saosa" style="margin-bottom: 5px;">
-      <ion-card-header>
-        <ion-card-title>Torta — ¿Volverías a venir?</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
-        <div class="chart-block">
-          <canvas id="chart_pie"></canvas>
-        </div>
-      </ion-card-content>
-    </ion-card>
+      <ion-card class="container-saosa" style="margin-bottom: 5px;">
+        <ion-card-header>
+          <ion-card-title>Línea — Promedio por día</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="chart-block">
+            <canvas id="chart_line"></canvas>
+          </div>
+        </ion-card-content>
+      </ion-card>
 
+      <ion-card class="container-saosa" style="margin-bottom: 5px;">
+        <ion-card-header>
+          <ion-card-title>Torta — ¿Volverías a venir?</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <div class="chart-block">
+            <canvas id="chart_pie"></canvas>
+          </div>
+        </ion-card-content>
+      </ion-card>
 
-    <div class="center error" *ngIf="grafError()">{{ grafError() }}</div>
-  </div>
-</ng-container>
+      <div class="center error" *ngIf="grafError()">{{ grafError() }}</div>
+    </div>
+  </ng-container>
 
 </ion-content>
