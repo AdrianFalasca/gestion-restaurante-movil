@@ -61,13 +61,24 @@
 // }
 
 .foto {
-  height: 12vh;
-  width: 12vh;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
   object-fit: cover; /* controla cómo se ajusta la imagen */
-  border-radius: 8px; /* opcional */
+  border: 2px solid var(--ion-color-primary);
   margin: 0 auto;  /*centrada horizontalmente*/
-  border-radius: 10%; /* mientras más grande, más redondo */
   overflow: hidden;    /* importante para que no se desborde la imagen */
+}
+
+.logo-perfil {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  /* lo hace circular */
+  object-fit: cover;
+  /* recorta bien la imagen */
+  border: 2px solid var(--ion-color-primary);
+  /* opcional, borde con color global */
 }
 
 // ion-input{

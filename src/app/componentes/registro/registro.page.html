@@ -66,13 +66,18 @@
       }
 
 
-      <!-- <ion-img class="field" [src]="fotoUrl" (click)="tomarFoto()" class="foto"></ion-img> -->
-
 
       <!-- Botón de foto -->
       <!-- <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
         📸 Tomar Foto
       </ion-button> -->
+
+      
+       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
+      <!-- Visualizar foto -->
+      <ion-img class="field" [src]="fotoUrl" (click)="tomarFoto()" class="foto"></ion-img>
+      }
+
 
 
       <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
@@ -83,8 +88,8 @@
       }
 
       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
-      <h1 style="color: peru;">Tenga en cuenta que si se registra como cliente anónimo, una vez cerrada su sesión,
-        tendrá que volver a registrarse.</h1>
+      <h5 style="color: peru;">Tenga en cuenta que si se registra como cliente anónimo, una vez cerrada su sesión,
+        tendrá que volver a registrarse.</h5>
       }
 
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
