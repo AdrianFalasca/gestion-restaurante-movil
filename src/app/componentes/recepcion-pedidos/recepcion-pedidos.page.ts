@@ -22,7 +22,7 @@ import { PushService } from 'src/app/servicios/push-service';
   templateUrl: './recepcion-pedidos.page.html',
   styleUrls: ['./recepcion-pedidos.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent, SaosaHeroComponent, 
+  imports: [CommonModule, FormsModule, NavbarComponent, SaosaHeroComponent,
     IonicModule, CommonModule, ConfirmacionModalComponent, ToastComponent, TitleCasePipe]
 })
 export class RecepcionPedidosPage implements OnInit {
@@ -94,8 +94,8 @@ export class RecepcionPedidosPage implements OnInit {
   }
 
   get getPedidosDetalleConProductosFiltradosSector(): PedidoDetalle[] {
-    return this.pedidoDetallesNoCancelados.filter(p => 
-      (p.estado == this.detalleEstadoPendiente || p.estado == this.detalleEstadoPreparacion) &&
+    return this.pedidoDetallesNoCancelados.filter(p =>
+      (p.estado != this.detalleEstadoCancelado) &&
       this.getIdProductosFiltradosSegunSector.includes(p.producto_id)) as PedidoDetalle[];
   }
 
@@ -122,24 +122,30 @@ export class RecepcionPedidosPage implements OnInit {
 
   }
 
-cerrarModalConfirm(respuesta: boolean) {
+  cerrarModalConfirm(respuesta: boolean) {
 
     if (respuesta) {
       this.detalleAModificar!.estado = this.nuevoEstadoDetalle!;
       this.pedidoDetalleService.modificarPedidoDetalle(this.detalleAModificar!).then(({ error }) => {
         if (!error) {
-          this.mostrarToast('Pedido modificado!', 'success');
+          if (this.detalleAModificar?.estado == this.detalleEstadoPreparacion) {
+            this.mostrarToast('Pedido en preparación!', 'success');
+          } else if (this.detalleAModificar?.estado == this.detalleEstadoListo) {
+            this.mostrarToast('Pedido listo!', 'success');
+          } else {
+            this.mostrarToast('Pedido modificado!', 'success');
+          }
 
-           // si se puso un ítem en preparación, marcar el pedido en preparación
-        if (this.nuevoEstadoDetalle === 'en_preparacion') {
+          // si se puso un ítem en preparación, marcar el pedido en preparación
+          if (this.nuevoEstadoDetalle === 'en_preparacion') {
             this.pedidosService.cambiarEstadoPedido(
-            this.detalleAModificar!.pedido_id,
-            PedidoEstado.EnPreparacion   
-          );
-        }
-        // y para listo!!
+              this.detalleAModificar!.pedido_id,
+              PedidoEstado.EnPreparacion
+            );
+          }
+          // y para listo!!
           if (this.nuevoEstadoDetalle == "listo") {
-            this.pedidosService.verificarPedidoCompleto(this.detalleAModificar!.pedido_id); 
+            this.pedidosService.verificarPedidoCompleto(this.detalleAModificar!.pedido_id);
 
             this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
               if (!error) {
@@ -163,7 +169,7 @@ cerrarModalConfirm(respuesta: boolean) {
           }
         } else {
           this.detalleAModificar!.estado = this.anteriorEstadoDetalle!;
-          this.mostrarToast('error!', 'danger')
+          this.mostrarToast('error, no se pudo modificar estado del pedido!', 'danger')
         }
       });
       // this.marcarTodosListos(this.detalleAModificar);
@@ -175,7 +181,7 @@ cerrarModalConfirm(respuesta: boolean) {
   }
 
   async traerDatos() {
-    this.pedidosConfirmados = ((await this.pedidosService.traerPedidos()) as Pedido[]).filter((p => p.estado == PedidoEstado.Confirmado));
+    this.pedidosConfirmados = ((await this.pedidosService.traerPedidos()) as Pedido[]).filter((p => p.estado == PedidoEstado.Confirmado || p.estado == PedidoEstado.EnPreparacion));
     this.pedidoDetallesNoCancelados = ((await this.pedidoDetalleService.traerPedidoDetalle()) as PedidoDetalle[]).filter((p => p.estado != "cancelado"));
     this.productos = await this.productoService.traerProductos();
     this.mesas = await this.mesaService.listarMesas();
@@ -214,8 +220,6 @@ cerrarModalConfirm(respuesta: boolean) {
     });
     return retorno;
   }
-
-
 
   // ---------------------- PUSH para mozo : Pedido Listo ----------------------
   enviarNotiMozo(idPedido: number) {

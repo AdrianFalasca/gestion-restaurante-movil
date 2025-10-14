@@ -311,7 +311,6 @@ export class RegistroPage implements OnInit {
         }
       }
 
-      // 👉 Ahora sí, apagamos spinner y navegamos
       this.isProcesando.set(false);
 
       setTimeout(() => {
@@ -320,7 +319,7 @@ export class RegistroPage implements OnInit {
         } else {
           this.router.navigate(['/login']);
         }
-      }, 200);
+      }, 2000);
 
     } catch (err: any) {
       this.error.set(err?.message ?? 'Error inesperado');

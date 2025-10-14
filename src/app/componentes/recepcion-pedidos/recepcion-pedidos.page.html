@@ -10,6 +10,7 @@
   }
 
   @if(pedidosFiltradosSector.length){
+    <div class="cards-scroll">
   @for(pedido of pedidosFiltradosSector; track pedido.id){
   <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
     <ion-card-header>
@@ -59,6 +60,7 @@
     </ion-card-content>
   </ion-card>
   }
+  </div>
 
   <!-- @for(pedido of listaPendientes; track pedido.id){
   <div class="container-saosa">

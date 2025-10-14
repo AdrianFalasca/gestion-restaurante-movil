@@ -549,11 +549,19 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       const hay = Array.isArray(detalles) && detalles.length > 0;
       const todosListos = hay && detalles.every(d => d.estado === 'listo');
       const algunEnPrep = hay && detalles.some(d => d.estado === 'en_preparacion');
+      const algunListo = hay && detalles.some(d => d.estado === 'listo');
 
+      console.log("todos listos?? ", todosListos);
+      console.log("algunEnPrep ", algunEnPrep);
+      console.log("algunListo ", algunListo);
       
-      const nuevoEstado: PedidoEstado =
+
+      let nuevoEstado: PedidoEstado =
         todosListos ? PedidoEstado.Listo :
-        (algunEnPrep ? PedidoEstado.EnPreparacion : PedidoEstado.Confirmado);
+        (algunListo ? PedidoEstado.EnPreparacion : PedidoEstado.Confirmado);
+
+      console.log("nuevoEstado ", nuevoEstado);
+
 
       const { error: errUpd } = await this.sb.supabase
         .from('pedidos') 
