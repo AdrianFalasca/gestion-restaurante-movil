@@ -489,4 +489,22 @@ export class HomePage implements OnInit, OnDestroy {
     this.router.navigate(['/cuenta']);
   }
 
+  irAVerMiPedido() {
+    const numero = this.verMenu()?.numero_de_mesa ?? this.getMesaNumeroCache();
+    if (!numero) {
+      this.mostrarToast('No tenés mesa asignada o verificada.', 'info');
+      return;
+    }
+
+    // (Opcional) Si no hay pedido en memoria, lo registramos para que MesaCliente lo use.
+    const pid = this.pedidoActual()?.id ?? (this.pedidos as any)?.getPedidoActualId?.();
+    if (pid) {
+      this.pedidos.setCurrentPedidoId?.(pid);
+    }
+
+    // Deep-link al carrito
+    this.router.navigate(['/mesa', numero], { queryParams: { carrito: '1' } });
+  }
+
+
 }
