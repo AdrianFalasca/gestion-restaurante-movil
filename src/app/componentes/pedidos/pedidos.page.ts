@@ -4,8 +4,8 @@ import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
   IonSegment, IonSegmentButton, IonSpinner } from '@ionic/angular/standalone';
-import { CommonModule, DatePipe } from '@angular/common';
-import { PedidosService } from 'src/app/servicios/pedidos.service';
+import { CommonModule, DatePipe, TitleCasePipe } from '@angular/common';
+import { PedidosService, DetalleItem } from 'src/app/servicios/pedidos.service';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { PushService } from 'src/app/servicios/push-service';
@@ -28,7 +28,7 @@ type EstadoFiltro = PedidoEstado | 'todos';
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
     IonSegment, IonSegmentButton,
     NavbarComponent,
-    ToastComponent, SaosaSpinnerComponent
+    ToastComponent, SaosaSpinnerComponent, TitleCasePipe
   ]
 })
 export class PedidosPage implements OnInit {
@@ -50,6 +50,26 @@ export class PedidosPage implements OnInit {
   total = signal<number | null>(null);
 
   expandedIds = signal<Set<number>>(new Set());
+
+  private detallesCache = signal<Map<number, DetalleItem[]>>(new Map());
+private detallesLoading = signal<Set<number>>(new Set());
+
+getDetalle(pedidoId: number): DetalleItem[] | undefined {
+  return this.detallesCache().get(pedidoId);
+}
+isDetalleCargando(pedidoId: number): boolean {
+  return this.detallesLoading().has(pedidoId);
+}
+private setDetalle(pedidoId: number, items: DetalleItem[]) {
+  const m = new Map(this.detallesCache());
+  m.set(pedidoId, items);
+  this.detallesCache.set(m);
+}
+private setDetalleLoading(pedidoId: number, on: boolean) {
+  const s = new Set(this.detallesLoading());
+  on ? s.add(pedidoId) : s.delete(pedidoId);
+  this.detallesLoading.set(s);
+}
 
     // Toast: Luego hay que unificar estos dos toast 
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -237,11 +257,30 @@ export class PedidosPage implements OnInit {
     }
   }
 
-  toggleDetalle(id: number) {
+  async toggleDetalle(id: number) {
     const set = new Set(this.expandedIds());
-    set.has(id) ? set.delete(id) : set.add(id);
+    const abrir = !set.has(id);
+    abrir ? set.add(id) : set.delete(id);
     this.expandedIds.set(set);
+
+    // si lo abrimos y no está en caché, lo traemos
+    if (abrir && !this.getDetalle(id)) {
+      await this.cargarDetalle(id);
+    }
   }
+  private async cargarDetalle(pedidoId: number) {
+  this.setDetalleLoading(pedidoId, true);
+  try {
+    const items = await this.pedidosSrv.obtenerDetallePedido(pedidoId);
+    this.setDetalle(pedidoId, items);
+  } catch (e) {
+    console.error('[Detalle] error', e);
+    this.showToast('No se pudo cargar el detalle del pedido', 'danger');
+  } finally {
+    this.setDetalleLoading(pedidoId, false);
+  }
+}
+
 
     // ---------------------- TOAST ----------------------
   mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {

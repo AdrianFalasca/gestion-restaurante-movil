@@ -85,6 +85,9 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // === NUEVO: cantidades por producto (para mostrar/ocultar "Quitar") ===
   cantidades = signal<Record<number, number>>({});
 
+  // === NUEVO: flag para abrir carrito al entrar con ?carrito=1 ===
+  private openCartOnInit = false;
+
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
   }
@@ -163,11 +166,19 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!n) throw new Error('QR inválido: mesa no detectada');
       this.numero.set(n);
 
+      // 👇 lee el query param ?carrito=1 para abrir el modal al entrar
+      this.openCartOnInit = this.route.snapshot.queryParamMap.get('carrito') === '1';
+
       const data = await this.productosSrv.listarTodosConFotos();
       this.productos.set(data);
 
       // Chequeo inicial de bloqueo (si ya hay pedido enviado/confirmado)
       await this.actualizarPedidoYBloqueo();
+
+      // 👇 si vino con carrito=1 y hay pedido, abrir el modal
+      if (this.openCartOnInit) {
+        await this.abrirCarrito();
+      }
     } catch (e: any) {
       console.error(e);
       this.mostrarToast('No se pudo cargar el menú', 'danger', 2200);

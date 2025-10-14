@@ -105,11 +105,13 @@
             </ion-button>
           }
 
-          @if(ultimoPedidoEstado === PedidoEstado.Solicitado){
-            <ion-button expand="block" class="ion-margin-top" (click)="irAlMenu()" [disabled]="isVerificandoMesa()">
+          @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente) {
+            <ion-button expand="block" class="ion-margin-top"
+                        (click)="irAVerMiPedido()"
+                        [disabled]="isVerificandoMesa()">
               📋 Ver mi pedido
             </ion-button>
-          } 
+          }
 
           <!-- Chat con mozo -->
           <ion-button expand="block" class="ion-margin-top" (click)="irAlChatMesa()" [disabled]="isVerificandoMesa()">

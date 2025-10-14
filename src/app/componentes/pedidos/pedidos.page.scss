@@ -290,3 +290,74 @@ ion-list {
   color: #F48C2B;
 }
 
+.detalle { margin-top: 8px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.03); }
+.detalle-loading { display: flex; align-items: center; gap: 8px; color: var(--ion-color-medium); }
+
+.detalle-lista { display: grid; gap: 6px; }
+/* 🔧 Arregla colores del detalle */
+.detalle-item {
+  background: transparent;         /* o el color que prefieras */
+  color: #fafafa !important;       /* texto visible */
+}
+
+.detalle-nombre,
+.detalle-cant,
+.detalle-precio,
+.detalle-sub {
+  color: #fafafa !important;
+  font-weight: 600;
+}
+
+.detalle-empty {
+  color: #ccc !important;
+}
+
+.detalle-totales {
+  color: #fff !important;
+  font-weight: 700;
+}
+
+
+.detalle-item {
+  padding: 0.8rem;
+  margin-bottom: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.detalle-fila {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detalle-nombre {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.detalle-cant,
+.detalle-precio,
+.detalle-sub {
+  font-size: 0.95rem;
+  color: #ddd;
+}
+
+.detalle-sub strong {
+  color: #ffcc66; /* resalta el subtotal */
+}
+
+.detalle-totales {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+.detalle-totales strong {
+  color: #ff8800;
+}
