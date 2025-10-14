@@ -4,6 +4,17 @@ import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido, PedidoDetalle } from '../interfaces/interfaces';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
+
+export type DetalleItem = {
+  id: number;
+  producto_id: number;
+  producto_nombre: string;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+};
+
+
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
   private sb = inject(SupabaseService);
@@ -685,6 +696,34 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
   this.clearPedidoActualId();   // signal → null
   this.setCurrentPedidoId(null);*/
 }
+
+
+async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
+  const { data, error } = await this.sb.supabase
+    .from('pedido_detalle') // 👈 sin alias
+    .select(`
+      id,
+      producto_id,
+      cantidad,
+      precio_unitario,
+      subtotal,
+      productos:producto_id ( nombre )   -- 👈 LEFT join (no "inner")
+    `)
+    .eq('pedido_id', pedidoId)
+    .order('id', { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    producto_id: r.producto_id,
+    producto_nombre: r.productos?.nombre ?? 'Producto',
+    cantidad: Number(r.cantidad),
+    precio_unitario: Number(r.precio_unitario),
+    subtotal: Number(r.subtotal),
+  }));
+}
+
 
 
 

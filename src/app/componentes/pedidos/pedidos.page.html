@@ -16,7 +16,6 @@
     <ion-toolbar class="toolbar-filtros">
       <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
         <ion-segment-button value="todos">Todos</ion-segment-button>
-        <!-- <ion-segment-button value="pendiente">Pendiente</ion-segment-button> -->
         <ion-segment-button value="solicitado">Solicitado</ion-segment-button>
         <ion-segment-button value="rechazado">Rechazado</ion-segment-button>
         <ion-segment-button value="confirmado">Confirmado</ion-segment-button>
@@ -104,43 +103,65 @@
           </ion-button>
         </div>
 
-        <!-- Mostrar el botón de confirmar pago cuando el pedido ya está ENTREGADO -->
+        <!-- Confirmar pago y liberar mesa -->
         <ion-button
           [disabled]="p.estado !== PedidoEstado.PagoPendiente || isConfirmando(p.id)"
           (click)="confirmarPagoYLiberarMesa(p.id)">
           Confirmar pago y liberar mesa
         </ion-button>
 
-
-
-
-
+        <!-- 👇 BOTÓN PARA ABRIR / CERRAR DETALLE -->
         <div class="detalle-cta">
           <ion-button
             class="ver-detalle-btn"
             expand="block"
             fill="solid"
-            (click)="toggleDetalle(p.id)"
-          >
-            <!-- <ion-icon
-              slot="start"
-              [name]="expandedIds().has(p.id) ? 'chevron-up-outline' : 'chevron-down-outline'">
-            </ion-icon> -->
+            (click)="toggleDetalle(p.id)">
             {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
           </ion-button>
         </div>
 
-        <!-- Panel de detalle (placeholder) -->
+        <!-- Panel de detalle con productos -->
         <div class="detalle" *ngIf="expandedIds().has(p.id)">
-          <!-- acá podés renderizar items, notas, estados intermedios, etc. -->
-          <div class="detalle-line"><strong>ID:</strong> {{ p.id }}</div>
-          <div class="detalle-line"><strong>Estado:</strong> {{ p.estado | titlecase }}</div>
-          <div class="detalle-line"><strong>Total:</strong> ${{ p.total | number:'1.0-2' }}</div>
-          <div class="detalle-line"><strong>Fecha:</strong> {{ p.fecha_hora | date:'short' }}</div>
-          <div class="detalle-line"><strong>Mesa:</strong> {{ p.mesa_numero || '—' }}</div>
-          <div class="detalle-line"><strong>Cliente:</strong> {{ p.usuario_nombre || '—' }}</div>
-        </div>
+          <div class="detalle-loading" *ngIf="isDetalleCargando(p.id)">
+            <ion-spinner name="dots"></ion-spinner>
+            <span>Cargando detalle...</span>
+          </div>
 
+          <ng-container *ngIf="!isDetalleCargando(p.id)">
+          <div class="detalle-lista" *ngIf="getDetalle(p.id)?.length; else sinItems">
+            <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
+              <div class="detalle-fila">
+                <div class="detalle-nombre">{{ d.producto_nombre }}</div>
+                <div class="detalle-cant">Cantidad: <strong>{{ d.cantidad }}</strong></div>
+                <div class="detalle-precio">Precio unitario: <strong>${{ d.precio_unitario | number:'1.0-2' }}</strong></div>
+                <div class="detalle-sub">Subtotal: <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong></div>
+              </div>
+            </div>
+          </div>
+            <ng-template #sinItems>
+              <div class="detalle-empty">Este pedido no tiene items.</div>
+            </ng-template>
+
+            <!-- totales -->
+            <div class="detalle-totales">
+              <div *ngIf="p.descuento != null">
+                <div><strong>Total sin descuento:</strong> ${{ p.total_sin_descuento | number:'1.0-2' }}</div>
+                <div><strong>Descuento:</strong> {{ p.descuento | number:'1.0-0' }}%</div>
+                <div><strong>Total con descuento:</strong> ${{ p.total | number:'1.0-2' }}</div>
+              </div>
+
+              <div *ngIf="p.descuento == null">
+                <div><strong>Total:</strong> ${{ p.total | number:'1.0-2' }}</div>
+              </div>
+
+              <div *ngIf="p.propina && p.propina > 0" style="margin-top: 6px;">
+                <strong>Propina:</strong> ${{ p.propina | number:'1.0-2' }}
+              </div>
+            </div>
+
+          </ng-container>
+        </div>
 
       </ion-label>
     </ion-item>
