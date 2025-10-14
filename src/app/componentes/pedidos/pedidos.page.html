@@ -32,14 +32,8 @@
   </ion-refresher>
 
   <div class="estado-carga" *ngIf="cargando()">
-    <saosa-spinner
-      *ngIf="cargando()"
-      [show]="true"
-      text=""
-      backdrop="dark"
-      [size]="120"
-      [speedSec]="3.5"
-    ></saosa-spinner>
+    <saosa-spinner *ngIf="cargando()" [show]="true" text="" backdrop="dark" [size]="120"
+      [speedSec]="3.5"></saosa-spinner>
   </div>
 
   <div class="estado-error" *ngIf="!cargando() && errorMsg()">
@@ -47,7 +41,8 @@
   </div>
 
   <ion-list *ngIf="!cargando() && !errorMsg()">
-    <ion-item *ngFor="let p of pedidos()" lines="none" class="pedido-card">
+    @if (pedidos().length){
+        <ion-item *ngFor="let p of pedidos()" lines="none" class="pedido-card">
       <ion-label class="pedido-body">
         <!-- Línea 1: info del pedido -->
         <div class="fila">
@@ -77,46 +72,32 @@
         <!-- Línea 2: acciones -->
         <div class="acciones">
           <!-- Rechazar: habilitado solo en 'solicitado' -->
-          <ion-button
-            fill="outline"
-            color="danger"
-            (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)"
+          <ion-button fill="outline" color="danger" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)"
             [disabled]="!canRechazar(p.estado)">
             RECHAZAR
           </ion-button>
 
           <!-- Confirmar: habilitado solo en 'solicitado' -->
-          <ion-button
-            color="success"
-            (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)"
+          <ion-button color="success" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)"
             [disabled]="!canConfirmar(p.estado)">
             CONFIRMAR
           </ion-button>
 
           <!-- Entregar: visible solo en 'listo' -->
-          <ion-button
-            *ngIf="mostrarEntregar(p.estado)"
-            fill="outline"
-            color="primary"
-            (click)="entregarPedido(p.id)">
+          <ion-button *ngIf="mostrarEntregar(p.estado)" fill="outline" color="primary" (click)="entregarPedido(p.id)">
             ENTREGAR
           </ion-button>
         </div>
 
         <!-- Confirmar pago y liberar mesa -->
-        <ion-button
-          [disabled]="p.estado !== PedidoEstado.PagoPendiente || isConfirmando(p.id)"
+        <ion-button [disabled]="p.estado !== PedidoEstado.PagoPendiente || isConfirmando(p.id)"
           (click)="confirmarPagoYLiberarMesa(p.id)">
           Confirmar pago y liberar mesa
         </ion-button>
 
         <!-- 👇 BOTÓN PARA ABRIR / CERRAR DETALLE -->
         <div class="detalle-cta">
-          <ion-button
-            class="ver-detalle-btn"
-            expand="block"
-            fill="solid"
-            (click)="toggleDetalle(p.id)">
+          <ion-button class="ver-detalle-btn" expand="block" fill="solid" (click)="toggleDetalle(p.id)">
             {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
           </ion-button>
         </div>
@@ -129,16 +110,17 @@
           </div>
 
           <ng-container *ngIf="!isDetalleCargando(p.id)">
-          <div class="detalle-lista" *ngIf="getDetalle(p.id)?.length; else sinItems">
-            <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
-              <div class="detalle-fila">
-                <div class="detalle-nombre">{{ d.producto_nombre }}</div>
-                <div class="detalle-cant">Cantidad: <strong>{{ d.cantidad }}</strong></div>
-                <div class="detalle-precio">Precio unitario: <strong>${{ d.precio_unitario | number:'1.0-2' }}</strong></div>
-                <div class="detalle-sub">Subtotal: <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong></div>
+            <div class="detalle-lista" *ngIf="getDetalle(p.id)?.length; else sinItems">
+              <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
+                <div class="detalle-fila">
+                  <div class="detalle-nombre">{{ d.producto_nombre }}</div>
+                  <div class="detalle-cant">Cantidad: <strong>{{ d.cantidad }}</strong></div>
+                  <div class="detalle-precio">Precio unitario: <strong>${{ d.precio_unitario | number:'1.0-2'
+                      }}</strong></div>
+                  <div class="detalle-sub">Subtotal: <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong></div>
+                </div>
               </div>
             </div>
-          </div>
             <ng-template #sinItems>
               <div class="detalle-empty">Este pedido no tiene items.</div>
             </ng-template>
@@ -165,6 +147,18 @@
 
       </ion-label>
     </ion-item>
+    } @else {
+    <div class="lista-vacia-container">
+      <ion-card class="container-saosa">
+        <ion-card-content>
+          <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
+          <h2>No hay pedidos pendientes</h2>
+          <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
+        </ion-card-content>
+      </ion-card>
+    </div>
+    }
+
   </ion-list>
 
   <div class="paginacion" *ngIf="(total() ?? 0) > pageSize">
@@ -178,10 +172,7 @@
 
   <!-- Toast -->
   <ng-container *ngIf="toast() as t">
-    <app-toast
-      [mensaje]="t.mensaje"
-      [tipo]="t.tipo"
-      [duracion]="t.duracion">
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion">
     </app-toast>
   </ng-container>
 
