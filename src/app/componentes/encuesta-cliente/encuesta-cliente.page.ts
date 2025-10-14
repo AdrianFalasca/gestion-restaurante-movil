@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import {
   IonContent, IonItem, IonLabel, IonTextarea,
-  IonButton, IonNote
+  IonButton, IonNote, IonRange
 } from '@ionic/angular/standalone';
 
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
@@ -20,10 +20,14 @@ type CampoLikert =
   | 'precio_calidad'
   | 'probabilidad_recomendar';
 
+type CampoTipo = 'radio' | 'slider';
+
 type Campo = {
   key: CampoLikert | 'satisfaccion';
   label: string;
   requerido: boolean;
+  tipo: CampoTipo;
+  hint?: string;
 };
 
 @Component({
@@ -32,7 +36,7 @@ type Campo = {
   imports: [
     CommonModule, ReactiveFormsModule,
     IonContent, IonItem, IonLabel, IonTextarea,
-    IonButton, IonNote,
+    IonButton, IonNote, IonRange,
     NavbarComponent, SaosaSpinnerComponent
   ],
   templateUrl: './encuesta-cliente.page.html',
@@ -47,15 +51,16 @@ export class EncuestaClientePage {
   msgOk = signal<string | null>(null);
   msgErr = signal<string | null>(null);
 
+  // ⬇️ Solo Likert/satisfacción en la matriz (comentario queda aparte como antes)
   campos: Campo[] = [
-    { key: 'satisfaccion',           label: 'Satisfacción general', requerido: false },
-    { key: 'calidad_comida',         label: 'Calidad de la comida', requerido: true  },
-    { key: 'limpieza_establecimiento', label: 'Limpieza del establecimiento', requerido: true },
-    { key: 'rapidez_atencion',       label: 'Rapidez en atender',   requerido: true  },
-    { key: 'rapidez_entrega',        label: 'Rapidez en entregar',  requerido: true  },
-    { key: 'amabilidad_personal',    label: 'Amabilidad del personal', requerido: true },
-    { key: 'precio_calidad',         label: 'Relación precio–calidad', requerido: true },
-    { key: 'probabilidad_recomendar',label: '¿Volverías/Recomendarías?', requerido: true },
+    { key: 'satisfaccion',             label: 'Satisfacción general',         requerido: false, tipo: 'slider', hint: '1 = Muy baja, 5 = Muy alta' },
+    { key: 'calidad_comida',           label: 'Calidad de la comida',         requerido: true,  tipo: 'radio'  },
+    { key: 'limpieza_establecimiento', label: 'Limpieza del establecimiento', requerido: true,  tipo: 'radio'  },
+    { key: 'rapidez_atencion',         label: 'Rapidez en atender',           requerido: true,  tipo: 'radio'  },
+    { key: 'rapidez_entrega',          label: 'Rapidez en entregar',          requerido: true,  tipo: 'slider' },
+    { key: 'amabilidad_personal',      label: 'Amabilidad del personal',      requerido: true,  tipo: 'radio'  },
+    { key: 'precio_calidad',           label: 'Relación precio–calidad',      requerido: true,  tipo: 'radio'  },
+    { key: 'probabilidad_recomendar',  label: '¿Volverías/Recomendarías?',    requerido: true,  tipo: 'radio'  },
   ];
 
   form = this.fb.group({
@@ -71,7 +76,7 @@ export class EncuestaClientePage {
     precio_calidad:           [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
     probabilidad_recomendar:  [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
 
-    // extra
+    // comentario (OPCIONAL) — queda igual que antes
     comentario: ['',[Validators.maxLength(500)]],
   });
 
@@ -138,7 +143,6 @@ export class EncuestaClientePage {
   trackByKey(index: number, item: Campo) {
     return item.key;
   }
-
 
   volver() { this.router.navigateByUrl('/home'); }
 

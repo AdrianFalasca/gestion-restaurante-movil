@@ -9,29 +9,47 @@
     <h2 class="titulo">Encuesta</h2>
 
     <div class="matrix">
-      <div class="mrow" *ngFor="let c of campos">
+      <div class="mrow" *ngFor="let c of campos; trackBy: trackByKey">
         <div class="mlabel">
-          {{ c.label }}
+          {{ c.label }} <span *ngIf="c.requerido" aria-hidden="true"></span>
+          <div class="mhint" *ngIf="c.hint">{{ c.hint }}</div>
         </div>
 
-        <!--selectores en una sola línea -->
-        <div class="num-select" role="radiogroup" [attr.aria-label]="c.label">
-          <button
-            type="button"
-            *ngFor="let n of [1,2,3,4,5]"
-            class="num-btn"
-            [class.sel]="isSel(c.key, n)"
-            role="radio"
-            [attr.aria-checked]="isSel(c.key, n)"
-            (click)="setVal(c.key, n)">
-            {{ n }}
-          </button>
-        </div>
+        <!-- === RADIO 1..5 (botones) === -->
+        <ng-container *ngIf="c.tipo === 'radio'">
+          <div class="num-select" role="radiogroup" [attr.aria-label]="c.label">
+            <button
+              type="button"
+              *ngFor="let n of [1,2,3,4,5]"
+              class="num-btn"
+              [class.sel]="isSel(c.key, n)"
+              role="radio"
+              [attr.aria-checked]="isSel(c.key, n)"
+              (click)="setVal(c.key, n)">
+              {{ n }}
+            </button>
+          </div>
+          <ion-note *ngIf="val(c.key) as v" class="mini-note">Seleccionado: {{ v }}</ion-note>
+        </ng-container>
+
+        <!-- === SLIDER 1..5 === -->
+        <ng-container *ngIf="c.tipo === 'slider'">
+          <ion-range
+            class="likert-range"
+            [min]="1" [max]="5" [step]="1"
+            [snaps]="true" [ticks]="true" [pin]="true"
+            [value]="val(c.key) ?? undefined"
+            (ionChange)="setVal(c.key, $any($event.detail.value))">
+          </ion-range>
+          <div class="range-scale">
+            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+          </div>
+          <ion-note *ngIf="val(c.key) as v" class="mini-note">Valor: {{ v }}</ion-note>
+        </ng-container>
       </div>
     </div>
 
-
-    <!-- errores de requeridos -->
+    <!-- errores globales de requeridos -->
     <ion-note
       *ngIf="
         (f.calidad_comida.errors
@@ -47,7 +65,7 @@
       Completá los campos obligatorios (marcados con *) con un valor entre 1 y 5.
     </ion-note>
 
-    <!-- comentario -->
+    <!-- ⬇️ Comentario: queda EXACTAMENTE como lo tenías -->
     <ion-item class="comentario-item">
       <ion-label position="floating">Comentario (opcional)</ion-label>
       <ion-textarea auto-grow="true" [counter]="true" [maxlength]="500" formControlName="comentario"></ion-textarea>
