@@ -4,7 +4,7 @@
   <div class="ion-text-center">
     <h1>Alta de Mesa</h1>
   </div>
-  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa">
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa ">
     <!-- Número de mesa -->
     <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
       <ion-label>Número de mesa:</ion-label>
@@ -19,7 +19,7 @@
 
     <!-- Capacidad -->
     <ion-item [class.err]="f.capacidad.invalid && (f.capacidad.dirty || f.capacidad.touched)">
-      <ion-label>Capacidad:</ion-label>
+      <ion-label >Capacidad:</ion-label>
       <ion-input type="number" inputmode="numeric" formControlName="capacidad"></ion-input>
     </ion-item>
     <ion-note *ngIf="f.capacidad.errors && (f.capacidad.dirty || f.capacidad.touched)" color="danger">

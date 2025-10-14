@@ -43,6 +43,7 @@ export class HomePage implements OnInit, OnDestroy {
   private zone = inject(NgZone);
   private pedidos = inject(PedidosService);
   protected readonly Rol = Rol;
+  imgenDefecto: string = "assets/imgs/userAnon.png";
 
   // Estado de UI (signals)
   isScanning = signal(false);

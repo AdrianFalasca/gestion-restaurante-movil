@@ -268,7 +268,9 @@ ion-note {
 }
 
 ion-item {
-  border-bottom-style: solid !important;
+  border-style: solid !important;
   border-width: 1px !important;
-  border-color: var(--background) !important;
+  border-radius: 8px;
+  border-color: var(--saosa-text-on-dark) !important;
+  text-align: center;
 }

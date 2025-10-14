@@ -6,7 +6,7 @@
   <div id="container">
     @if (auth.usuarioActual) {
       <div>
-        <img [src]="auth.usuarioActual.foto_url" alt="Foto de perfil" class="logo-perfil" />
+        <img [src]="auth.usuarioActual.foto_url ?? imgenDefecto" alt="Foto de perfil" class="logo-perfil" />
       </div>
       <div slot="end">
         <h3 style="color: var(--ion-color-primary);">  ({{ auth.usuarioActual.rol! | rolPipe}}) </h3>

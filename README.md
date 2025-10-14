@@ -35,30 +35,29 @@ Integrantes:
 | D   | Alta Productos                                         | Adrián Falasca       | ✔️ |
 | E   | Alta Mesa                                              | Matias Donati        | ✔️ |
 | **Códigos QR** |                                             |                      |        |
-| F   | QR Ingreso al local                                    |                      | ✔️ |
+| F   | QR Ingreso al local                                    | Fernando Malinowski       | ✔️ |
 | G   | QR de la Mesa                                          | Matias Donati        | ✔️ |
-| H   | QR de la propina                                       |                      | ❌ |
+| H   | QR de la propina                                       | Adrián Falasca      | ✔️ |
 | **Encuestas** |                                              |                      |        |
 | I   | Encuesta Clientes                                      | Matias Donati        | ✔️ |
-| J   | Encuesta Empleados/ Supervisor                         |                      | ❌ |
+| J   | Encuesta Empleados/ Supervisor                         | Matias Donati      | ✔️ |
 | K   | Encuestas gráficos                                     | Adrián Falasca       | ✔️ |
 | **Gestión** |                                                |                      |        |
 | L   | Gestión - Agregar nuevo cliente                        | Fernando Malinowski  | ✔️ |
-| M   | Ingresar al local                                      |                      | ❌ |
+| M   | Ingresar al local                                      | Matias Donati   | ✔️ |
 | N   | Realizar pedidos                                       | Fernando Malinowski  | ✔️ |
-| O   | Confirmar Pedidos                                      |                      | ❌ |
-| P   | Generar reservas agendadas                             |                      | ❌ |
+| O   | Confirmar Pedidos                                      | Matias Donati  | ✔️ |
+| P   | Generar reservas agendadas                             | Adrián Falasca    | ✔️ |
 | **Push Notification** |                                      |                      |        |
 | Q   | Push - Agregar cliente nuevo                           | Matias Donati        | ✔️ |
-| R   | Push - Ingreso al local                                |                      | ❌ |
+| R   | Push - Ingreso al local                                | Fernando Malinowski       | ✔️ |
 | S   | Push - Consultar al mozo                               | Adrián Falasca       | ✔️ |
-| T   | Push - Confirmar pedido (parte del mozo)               |                      | ❌ |
-| U   | Push - Confirmar pedido (parte del cocinero/bartender) |                      | ✔️ |
-| V   | Generar reservas agendadas / Delivery                  |                      | ❌ |
+| T   | Push - Confirmar pedido (parte del mozo)               | Fernando Malinowski    | ✔️ |
+| U   | Push - Confirmar pedido (parte del cocinero/bartender) | Fernando Malinowski  | ✔️ |
 | **Juegos** |                                                 |                      |        |
 | W   | Juego 10% descuento                                    |  Matias Donati       | ✔️ |
 | X   | Juego 15% descuento                                    |  Adrián Falasca       | ✔️ |
-| Z   | Juego 20% descuento                                    |  Fernando Malinowski   | ❌ |
+| Z   | Juego 20% descuento                                    |  Fernando Malinowski   | ✔️ |
 
 ##  Codigos QR.
 
@@ -108,16 +107,6 @@ Integrantes:
 
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20duenio.jpg" alt="inicio Dueño" width="300" />
 
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20superv.jpg" alt="inicio supervisor" width="300" />
-
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20maitre.jpg" alt="inicio maitre" width="300" />
-
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20mozo.jpg" alt="inicio mozo" width="300" />
-
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20cocinero.jpg" alt="inicio cocinero" width="300" >
-  
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20bartender.jpg" alt="inicio bartender" width="300" />
-
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/inicio%20cliente%20registrado.jpg" alt="inicio cliente registrado" width="300" />
   
 </p>
@@ -147,6 +136,13 @@ Integrantes:
 ### Agregar nueva mesa (dueño / supervisor)
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/crear%20mesa.jpg" alt="Agregar mesa" width="300" />
+</p>
+
+### Encuestas
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/encuestas.jpeg" alt="mail bienvenida" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/encuestas%20graficos.jpeg" alt="mail bienvenida" width="300" />
 </p>
 
 

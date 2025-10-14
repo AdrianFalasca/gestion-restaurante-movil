@@ -10,11 +10,10 @@
   }
 
   @if(pedidosFiltradosSector.length){
-    <h1>hay pedidosFiltradosSector</h1>
   @for(pedido of pedidosFiltradosSector; track pedido.id){
   <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
     <ion-card-header>
-      <ion-card-title>👉 Mesa {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} - {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</ion-card-title>
+      <ion-card-title>Mesa {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} - <span style="font-size: medium;">{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span></ion-card-title>
     </ion-card-header>
     <ion-card-content class="mesa-card">
       <ion-list class="mesa-card">
@@ -36,18 +35,16 @@
 
           @if(pedidoDetalle.estado == detalleEstadoPendiente){
           <ion-button size="small" color="secondary"
-            (click)="abrirModalConfirm('Confirmacion', `¿ Empezó a preparar ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoPreparacion)">
+            (click)="abrirModalConfirm('Confirmacion', `¿Empezar a preparar ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoPreparacion)">
             Preparar</ion-button>
           } @else if(pedidoDetalle.estado == detalleEstadoPreparacion){
           <ion-button size="small" color="success"
-            (click)="abrirModalConfirm('Confirmacion', `¿ Esta listo ${pedidoDetalle.cantidad} ${producto.nombre} ?`, pedidoDetalle, detalleEstadoListo)">
+            (click)="abrirModalConfirm('Confirmacion', `¿Terminó ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoListo)">
             Terminar</ion-button>
           } @else if (pedidoDetalle.estado == detalleEstadoListo){
           <ion-button size="small" disabled="true"> ✔️ Listo </ion-button>
           }
         </ion-item>
-
-
 
         <!-- <app-saosa-card img="" title="{{producto.nombre}}" class="container-saosa"
             subtitle="Cantidad: {{pedidoDetalle.cantidad}}">
