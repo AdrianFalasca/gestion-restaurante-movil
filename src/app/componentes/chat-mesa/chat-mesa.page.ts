@@ -10,13 +10,13 @@ import { SupabaseService } from 'src/app/servicios/supabase-service';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component'; 
 import '@angular/common/locales/global/es-AR';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
-
+import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 
 @Component({
   standalone: true,
   selector: 'app-chat-mesa',
   imports: [CommonModule, FormsModule, ToastComponent,  IonFooter, IonToolbar, IonContent,
-     IonItem, IonInput, IonButton, NavbarComponent],
+     IonItem, IonInput, IonButton, NavbarComponent, SaosaSpinnerComponent],
   templateUrl: './chat-mesa.page.html',
   styleUrls: ['./chat-mesa.page.scss']
 })
@@ -35,6 +35,7 @@ export class ChatMesaPage implements OnInit, OnDestroy {
   texto = '';
   sub: any;
 
+  cargando = true
   
 
   
@@ -67,14 +68,21 @@ export class ChatMesaPage implements OnInit, OnDestroy {
     this.perfil = (rol === 'mozo') ? 'mozo' : 'cliente';
 
     this.numero = Number(this.route.snapshot.paramMap.get('numero'));
-    const historicos = await this.chat.listarMensajes(this.numero);
+
+    try{ const historicos = await this.chat.listarMensajes(this.numero);
     this.mensajes.set(historicos);
      this.scrollBottomSoon();  
 
     this.sub = this.chat.onMensajeNuevo(this.numero, (m) => {
       this.mensajes.update(arr => [...arr, m]);
-      this.scrollBottomSoon();   
+      this.scrollBottomSoon(); 
+     
     });
+  } catch(e){
+    console.error(e);
+  }finally {
+    this.cargando = false;
+  }
   }
 
   ngOnDestroy() {

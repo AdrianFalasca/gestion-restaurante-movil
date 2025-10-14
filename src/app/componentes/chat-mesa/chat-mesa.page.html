@@ -1,5 +1,12 @@
 <app-navbar></app-navbar>
 
+<saosa-spinner
+  *ngIf="cargando"
+  [text]="'Cargando mensajes...'"
+  [show]="true">
+</saosa-spinner>
+
+
 <ion-content [fullscreen]="true" class="bg-saosa">
   <div class="chat-wrap">
 
