@@ -5,7 +5,7 @@
   <!-- Bloque sticky con título + filtros -->
   <div class="sticky-header">
     <ion-toolbar>
-      <ion-title>Pedidos 🍔 </ion-title>
+      <ion-title>Pedidos 🍔</ion-title>
       <ion-buttons slot="end">
         <ion-button (click)="cargar()" [disabled]="cargando()">
           <ion-icon name="refresh"></ion-icon>
@@ -22,6 +22,7 @@
         <ion-segment-button value="en_preparacion">En prep.</ion-segment-button>
         <ion-segment-button value="listo">Listo</ion-segment-button>
         <ion-segment-button value="entregado">Entregado</ion-segment-button>
+        <ion-segment-button value="pago_pendiente">Pend. de pago</ion-segment-button>
         <ion-segment-button value="finalizado">Finalizado</ion-segment-button>
       </ion-segment>
     </ion-toolbar>
@@ -32,8 +33,14 @@
   </ion-refresher>
 
   <div class="estado-carga" *ngIf="cargando()">
-    <saosa-spinner *ngIf="cargando()" [show]="true" text="" backdrop="dark" [size]="120"
-      [speedSec]="3.5"></saosa-spinner>
+    <saosa-spinner
+      *ngIf="cargando()"
+      [show]="true"
+      text=""
+      backdrop="dark"
+      [size]="120"
+      [speedSec]="3.5">
+    </saosa-spinner>
   </div>
 
   <div class="estado-error" *ngIf="!cargando() && errorMsg()">
@@ -41,124 +48,153 @@
   </div>
 
   <ion-list *ngIf="!cargando() && !errorMsg()">
-    @if (pedidos().length){
-        <ion-item *ngFor="let p of pedidos()" lines="none" class="pedido-card">
-      <ion-label class="pedido-body">
-        <!-- Línea 1: info del pedido -->
-        <div class="fila">
-          <div class="izq">
-            <div class="tit">
-              <strong class="numero">#{{ p.id }}</strong>
-              <ion-badge [color]="badgeColor(p.estado)" class="estado">
-                {{ p.estado | titlecase }}
-              </ion-badge>
+    @if (pedidos().length) {
+      <ion-item *ngFor="let p of pedidos()" lines="none" class="pedido-card">
+        <ion-label class="pedido-body">
+          <!-- Línea 1: info del pedido -->
+          <div class="fila">
+            <div class="izq">
+              <div class="tit">
+                <strong class="numero">#{{ p.id }}</strong>
+                <ion-badge [color]="badgeColor(p.estado)" class="estado">
+                  {{ p.estado | titlecase }}
+                </ion-badge>
+              </div>
+              <div class="meta-line">
+                <span>
+                  Mesa:
+                  <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
+                  <ng-template #sinMesa>—</ng-template>
+                </span>
+                <span class="dot">•</span>
+                <span>Cliente: <strong>{{ p.usuario_nombre || '—' }}</strong></span>
+              </div>
             </div>
-            <div class="meta-line">
-              <span>Mesa:
-                <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
-                <ng-template #sinMesa>—</ng-template>
-              </span>
-              <span class="dot">•</span>
-              <span>Cliente: <strong>{{ p.usuario_nombre || '—' }}</strong></span>
+
+            <div class="der">
+              <div class="total">${{ p.total | number:'1.0-2' }}</div>
+              <div class="fecha">{{ p.fecha_hora | date:'short' }}</div>
             </div>
           </div>
 
-          <div class="der">
-            <div class="total">${{ p.total | number:'1.0-2' }}</div>
-            <div class="fecha">{{ p.fecha_hora | date:'short' }}</div>
-          </div>
-        </div>
+          <!-- Línea 2: acciones (solo se muestran las que aplican) -->
+          <div class="acciones">
+            <!-- Rechazar -->
+            <ion-button
+              *ngIf="mostrarRechazar(p.estado)"
+              fill="outline"
+              color="danger"
+              (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
+              RECHAZAR
+            </ion-button>
 
-        <!-- Línea 2: acciones -->
-        <div class="acciones">
-          <!-- Rechazar: habilitado solo en 'solicitado' -->
-          <ion-button fill="outline" color="danger" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)"
-            [disabled]="!canRechazar(p.estado)">
-            RECHAZAR
-          </ion-button>
+            <!-- Confirmar -->
+            <ion-button
+              *ngIf="mostrarConfirmar(p.estado)"
+              color="success"
+              (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
+              CONFIRMAR
+            </ion-button>
 
-          <!-- Confirmar: habilitado solo en 'solicitado' -->
-          <ion-button color="success" (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)"
-            [disabled]="!canConfirmar(p.estado)">
-            CONFIRMAR
-          </ion-button>
-
-          <!-- Entregar: visible solo en 'listo' -->
-          <ion-button *ngIf="mostrarEntregar(p.estado)" fill="outline" color="primary" (click)="entregarPedido(p.id)">
-            ENTREGAR
-          </ion-button>
-        </div>
-
-        <!-- Confirmar pago y liberar mesa -->
-        <ion-button [disabled]="p.estado !== PedidoEstado.PagoPendiente || isConfirmando(p.id)"
-          (click)="confirmarPagoYLiberarMesa(p.id)">
-          Confirmar pago y liberar mesa
-        </ion-button>
-
-        <!-- 👇 BOTÓN PARA ABRIR / CERRAR DETALLE -->
-        <div class="detalle-cta">
-          <ion-button class="ver-detalle-btn" expand="block" fill="solid" (click)="toggleDetalle(p.id)">
-            {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
-          </ion-button>
-        </div>
-
-        <!-- Panel de detalle con productos -->
-        <div class="detalle" *ngIf="expandedIds().has(p.id)">
-          <div class="detalle-loading" *ngIf="isDetalleCargando(p.id)">
-            <ion-spinner name="dots"></ion-spinner>
-            <span>Cargando detalle...</span>
+            <!-- Entregar -->
+            <ion-button
+              *ngIf="mostrarEntregar(p.estado)"
+              fill="outline"
+              color="primary"
+              (click)="entregarPedido(p.id)">
+              ENTREGAR
+            </ion-button>
           </div>
 
-          <ng-container *ngIf="!isDetalleCargando(p.id)">
-            <div class="detalle-lista" *ngIf="getDetalle(p.id)?.length; else sinItems">
-              <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
-                <div class="detalle-fila">
-                  <div class="detalle-nombre">{{ d.producto_nombre }}</div>
-                  <div class="detalle-cant">Cantidad: <strong>{{ d.cantidad }}</strong></div>
-                  <div class="detalle-precio">Precio unitario: <strong>${{ d.precio_unitario | number:'1.0-2'
-                      }}</strong></div>
-                  <div class="detalle-sub">Subtotal: <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong></div>
+          <!-- Confirmar pago y liberar mesa (solo si está en PagoPendiente y hay mesa asociada) -->
+          <ion-button
+            *ngIf="mostrarConfirmarPago(p.estado) && p.mesa_id != null"
+            [disabled]="isConfirmando(p.id)"
+            (click)="confirmarPagoYLiberarMesa(p.id)">
+            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO Y LIBERAR MESA' }}
+            <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
+          </ion-button>
+
+          <!-- 👇 BOTÓN PARA ABRIR / CERRAR DETALLE -->
+          <div class="detalle-cta">
+            <ion-button class="ver-detalle-btn" expand="block" fill="solid" (click)="toggleDetalle(p.id)">
+              {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
+            </ion-button>
+          </div>
+
+          <!-- Panel de detalle con productos -->
+          <div class="detalle" *ngIf="expandedIds().has(p.id)">
+            <div class="detalle-loading" *ngIf="isDetalleCargando(p.id)">
+              <ion-spinner name="dots"></ion-spinner>
+              <span>Cargando detalle...</span>
+            </div>
+
+            <ng-container *ngIf="!isDetalleCargando(p.id)">
+              <div class="detalle-lista" *ngIf="getDetalle(p.id)?.length; else sinItems">
+                <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
+                  <div class="detalle-fila">
+                    <div class="detalle-nombre">{{ d.producto_nombre }}</div>
+                    <div class="detalle-cant">
+                      Cantidad: <strong>{{ d.cantidad }}</strong>
+                    </div>
+                    <div class="detalle-precio">
+                      Precio unitario:
+                      <strong>${{ d.precio_unitario | number:'1.0-2' }}</strong>
+                    </div>
+                    <div class="detalle-sub">
+                      Subtotal:
+                      <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <ng-template #sinItems>
-              <div class="detalle-empty">Este pedido no tiene items.</div>
-            </ng-template>
+              <ng-template #sinItems>
+                <div class="detalle-empty">Este pedido no tiene items.</div>
+              </ng-template>
 
-            <!-- totales -->
-            <div class="detalle-totales">
-              <div *ngIf="p.descuento != null">
-                <div><strong>Total sin descuento:</strong> ${{ p.total_sin_descuento | number:'1.0-2' }}</div>
-                <div><strong>Descuento:</strong> {{ p.descuento | number:'1.0-0' }}%</div>
-                <div><strong>Total con descuento:</strong> ${{ p.total | number:'1.0-2' }}</div>
+              <!-- totales -->
+              <div class="detalle-totales">
+                <div *ngIf="p.descuento != null">
+                  <div>
+                    <strong>Total sin descuento:</strong>
+                    ${{ p.total_sin_descuento | number:'1.0-2' }}
+                  </div>
+                  <div>
+                    <strong>Descuento:</strong>
+                    {{ p.descuento | number:'1.0-0' }}%
+                  </div>
+                  <div>
+                    <strong>Total con descuento:</strong>
+                    ${{ p.total | number:'1.0-2' }}
+                  </div>
+                </div>
+
+                <div *ngIf="p.descuento == null">
+                  <div>
+                    <strong>Total:</strong>
+                    ${{ p.total | number:'1.0-2' }}
+                  </div>
+                </div>
+
+                <div *ngIf="p.propina && p.propina > 0" style="margin-top: 6px;">
+                  <strong>Propina:</strong> ${{ p.propina | number:'1.0-2' }}
+                </div>
               </div>
-
-              <div *ngIf="p.descuento == null">
-                <div><strong>Total:</strong> ${{ p.total | number:'1.0-2' }}</div>
-              </div>
-
-              <div *ngIf="p.propina && p.propina > 0" style="margin-top: 6px;">
-                <strong>Propina:</strong> ${{ p.propina | number:'1.0-2' }}
-              </div>
-            </div>
-
-          </ng-container>
-        </div>
-
-      </ion-label>
-    </ion-item>
+            </ng-container>
+          </div>
+        </ion-label>
+      </ion-item>
     } @else {
-    <div class="lista-vacia-container">
-      <ion-card class="container-saosa">
-        <ion-card-content>
-          <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
-          <h2>No hay pedidos en esta sección</h2>
-          <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
-        </ion-card-content>
-      </ion-card>
-    </div>
+      <div class="lista-vacia-container">
+        <ion-card class="container-saosa">
+          <ion-card-content>
+            <img src="assets/imgs/peraqueespera.png" alt="Sin pedidos" />
+            <h2>No hay pedidos en esta sección</h2>
+            <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
+          </ion-card-content>
+        </ion-card>
+      </div>
     }
-
   </ion-list>
 
   <div class="paginacion" *ngIf="(total() ?? 0) > pageSize">
@@ -172,8 +208,6 @@
 
   <!-- Toast -->
   <ng-container *ngIf="toast() as t">
-    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion">
-    </app-toast>
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   </ng-container>
-
 </ion-content>
