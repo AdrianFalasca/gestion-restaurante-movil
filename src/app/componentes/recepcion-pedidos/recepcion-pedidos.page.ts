@@ -189,6 +189,8 @@ cerrarModalConfirm(respuesta: boolean) {
 
     this.pedidosFiltradosSector = this.getPedidosFiltradosSector;
     console.log("this.pedidosFiltradosSector ", this.pedidosFiltradosSector);
+
+    console.log("pedidosFiltradosSector", this.pedidosFiltradosSector);
   }
 
   async consultarTodosListos(detallePedido: PedidoDetalle): Promise<boolean> {

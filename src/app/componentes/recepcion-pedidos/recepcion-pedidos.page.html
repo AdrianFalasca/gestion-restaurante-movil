@@ -1,15 +1,16 @@
 <app-navbar></app-navbar>
 
-<ion-content>
+<ion-content class="bg-saosa">
 
   <!-- -------------HERO -------------- -->
-  <app-saosa-hero title="Recepción de pedidos" img=""></app-saosa-hero>
+  <app-saosa-hero title="Pedidos pendientes" img=""></app-saosa-hero>
 
   @if(mensajeError){
   <h1 class="container-saosa" style="color: red;">{{mensajeError}}</h1>
   }
 
-  @if(pedidosConfirmados){
+  @if(pedidosFiltradosSector.length){
+    <h1>hay pedidosFiltradosSector</h1>
   @for(pedido of pedidosFiltradosSector; track pedido.id){
   <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
     <ion-card-header>
@@ -105,6 +106,18 @@
   }
 </div>
   } -->
+  } @else {
+
+  <div class="lista-vacia-container">
+    <ion-card class="container-saosa">
+      <ion-card-content>
+        <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
+        <h2>No hay pedidos pendientes</h2>
+        <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
   }
 
 

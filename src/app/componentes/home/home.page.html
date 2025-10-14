@@ -18,17 +18,17 @@
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
-            <ion-button expand="block" (click)="escanearListaEspera()" [disabled]="isScanning()">
+            <ion-button expand="block" class="scan-qr-code" (click)="escanearListaEspera()" [disabled]="isScanning()">
               <ion-icon name="qr-code-outline" slot="start"></ion-icon>
               {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
               @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
             </ion-button>
 
-            @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+            <!-- @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
               <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
                 Completar Encuesta (test)
               </ion-button>
-            }
+            } -->
           </div>
         }
       }
@@ -155,7 +155,7 @@
           </ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'cocinero') {
-          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍳 Pedidos</ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍳 Pedidos pendientes</ion-button>
           <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">🍽️ Agregar plato</ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'mozo') {
@@ -163,7 +163,7 @@
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">🍲 Ver Pedidos</ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'bartender') {
-          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍵 Pedidos</ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍵 Pedidos pendientes</ion-button>
           <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">🍹Agregar bebida</ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'maitre') {

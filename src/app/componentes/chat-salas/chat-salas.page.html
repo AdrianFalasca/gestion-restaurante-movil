@@ -1,10 +1,12 @@
 <app-navbar></app-navbar>
 
-<ion-content [fullscreen]="true" class="bg-saosa">
-  <div class="ion-text-center"></div><div class="ion-text-center">
+<ion-content [fullscreen]="true">
+  <div class="ion-text-center"></div>
+  <div class="ion-text-center">
     <h1>Salas de Chat</h1>
   </div>
   <ion-list>
+    @if (salas().length){
     @for(s of salas(); track s.numero){
     <ion-card style="width: 95%; margin: auto;" class="container-saosa" style="padding-bottom: 1px;">
 
@@ -15,15 +17,28 @@
               <h2 style="color: rgb(247, 147, 47);">Mesa {{ s.numero }}</h2>
               <h3>{{ s.ultimoTexto }} · {{ s.ultimaHora }}</h3>
             </ion-col>
-            <ion-col> 
+            <ion-col>
               <ion-button (click)="abrirChat(s.numero)">Responder</ion-button>
             </ion-col>
           </ion-row>
         </ion-grid>
       </ion-card-content>
     </ion-card>
+    }
+    } @else {
+
+      <div class="lista-vacia-container">
+        <ion-card class="container-saosa">
+          <ion-card-content>
+            <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
+            <h2>No hay salas de chat activas</h2>
+            <h4>Las salas aparecerán aquí cuando se generen.</h4>
+          </ion-card-content>
+        </ion-card>
+      </div>
 
     }
+
 
     <!-- <ion-item>
       <ion-label>

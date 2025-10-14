@@ -37,6 +37,8 @@ export class ChatSalasPage implements OnInit {
       }
     });
     this.salas.set(Array.from(map.values()));
+
+    console.log("this.salas ", this.salas().length > 0);
     
   }
 

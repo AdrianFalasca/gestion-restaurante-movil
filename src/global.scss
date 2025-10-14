@@ -513,3 +513,56 @@ ion-badge {
     border: var(--ion-color-light) solid 1px;
   }
 }
+
+
+.lista-vacia-container {
+//   <ion-content>
+//   <div class="lista-vacia-container">
+//     <ion-card class="container-saosa">
+//       <ion-card-content>
+//         <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
+//         <h2>No hay pedidos pendientes</h2>
+//         <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
+//       </ion-card-content>
+//     </ion-card>
+//   </div>
+// </ion-content>
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  ion-card {
+    width: 80%;
+    max-width: 450px;
+    text-align: center;
+    box-shadow: var(--ion-box-shadow, 0 4px 10px rgba(0, 0, 0, 0.15));
+    border-radius: 16px;
+  }
+
+  ion-card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+  }
+
+  img {
+    width: 80%;
+    max-width: 200px;
+    margin-bottom: 20px;
+    opacity: 0.9;
+  }
+
+  h2 {
+    margin: 10px 0 6px;
+    font-weight: 600;
+    color: var(--ion-color-medium);
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: var(--ion-color-medium-shade);
+  }
+}
