@@ -1,11 +1,16 @@
-.total-destacado {
+.total-item {
   --inner-padding-end: 8px;
-  .total-monto {
-    font-size: 1.2rem;
-  }
+  --inner-padding-start: 8px;
+  --padding-top: 6px;
+  --padding-bottom: 6px;
 }
+.total-monto { font-variant-numeric: tabular-nums; }
+.descuento-item .total-monto { font-weight: 600; }
+.text-muted { color: var(--ion-color-medium); }
 
-.monto {
-  min-width: 90px;
-  text-align: end;
+.saosa-hr {
+  border: 0;
+  border-top: 1px solid var(--ion-color-medium, #92949c);
+  margin: 8px 0;
+  opacity: .6;
 }

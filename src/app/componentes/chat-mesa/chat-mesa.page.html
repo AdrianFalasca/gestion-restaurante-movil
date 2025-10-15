@@ -1,9 +1,8 @@
 <app-navbar></app-navbar>
 
 <saosa-spinner
-  *ngIf="cargando"
   [text]="'Cargando mensajes...'"
-  [show]="true">
+  [show]="cargando">
 </saosa-spinner>
 
 

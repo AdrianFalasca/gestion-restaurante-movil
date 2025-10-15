@@ -322,12 +322,12 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
 
     const { data: ped, error: e2 } = await this.sb.supabase
       .from('pedidos')
-      .select('propina, descuento') // 👈 AHORA: descuento = % (10/15/20)
+      .select('propina, descuento') 
       .eq('id', pedidoId)
       .single();
     if (e2) throw e2;
 
-    const descuentoPct = Math.max(0, Number(ped?.descuento ?? 0)); // % entre 0..100
+    const descuentoPct = Math.max(0, Number(ped?.descuento ?? 0)); 
     const propina = Number(ped?.propina ?? 0);
 
     // convierte % → monto para el cálculo final
@@ -606,11 +606,10 @@ async solicitarCuenta(pedidoId: number) {
 async obtenerCuenta(pedidoId: number): Promise<{
   items: Array<{ producto: string; cantidad: number; unitario: number; importe: number }>;
   total_sin_descuento: number;
-  descuento_pct: number; 
+  descuento_pct: number;  // 10/15/20
   propina: number;
   total: number;
 }> {
-  
   const { data: det, error: e1 } = await this.sb.supabase
     .from('pedido_detalle')
     .select(`
@@ -630,7 +629,6 @@ async obtenerCuenta(pedidoId: number): Promise<{
 
   const subtotal = items.reduce((a, x) => a + x.importe, 0);
 
-  // Traer propina/desc/total del pedido (si ya existen)
   const { data: ped, error: e2 } = await this.sb.supabase
     .from('pedidos')
     .select('propina, descuento, total_sin_descuento, total')
@@ -639,13 +637,16 @@ async obtenerCuenta(pedidoId: number): Promise<{
   if (e2) throw e2;
 
   const propina = Number(ped?.propina ?? 0);
+  // 👇 AHORA: descuento es PORCENTAJE (10/15/20), no monto
+  const descuento_pct = Math.max(0, Number(ped?.descuento ?? 0));
   const total_sin_desc = Number(ped?.total_sin_descuento ?? subtotal);
-  const descuentoAbs = Number(ped?.descuento ?? 0);
-  const descuento_pct = total_sin_desc > 0 ? Math.round((descuentoAbs / total_sin_desc) * 100) : 0;
-  const total = Number(ped?.total ?? (total_sin_desc - descuentoAbs + propina));
+
+  const descuento_monto = Math.round(total_sin_desc * (descuento_pct / 100) * 100) / 100;
+  const total = Math.max(0, total_sin_desc - descuento_monto + propina);
 
   return { items, total_sin_descuento: total_sin_desc, descuento_pct, propina, total };
 }
+
 
 // propina
 async setPropina(pedidoId: number, propina: number) {
