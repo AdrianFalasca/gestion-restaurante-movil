@@ -2,7 +2,8 @@
 
 /* Encabezado ion-header */
 ion-header {
-  --background: #f97316; /* naranja SaosaApp */
+  --background: #f97316;
+  /* naranja SaosaApp */
   color: #fff;
 }
 
@@ -14,7 +15,8 @@ ion-toolbar {
 h2 {
   margin: 14px 0 8px;
   font-weight: 700;
-  color: #f97316; /* mismo naranja que navbar */
+  color: #f97316;
+  /* mismo naranja que navbar */
   font-size: 1.1rem;
 }
 
@@ -24,7 +26,8 @@ h2 {
   overflow: auto;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.5); /* fondo oscuro translúcido */
+  background: rgba(0, 0, 0, 0.5);
+  /* fondo oscuro translúcido */
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   margin-bottom: 20px;
 }
@@ -40,7 +43,8 @@ h2 {
 .tabla thead th {
   text-align: left;
   padding: 10px;
-  background: #f97316; /* naranja navbar */
+  background: #f97316;
+  /* naranja navbar */
   color: #fff;
   font-weight: 600;
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
@@ -59,7 +63,8 @@ h2 {
 }
 
 .tabla tbody tr:hover {
-  background: rgba(249, 115, 22, 0.15); /* hover naranja translúcido */
+  background: rgba(249, 115, 22, 0.15);
+  /* hover naranja translúcido */
   transition: background 0.2s ease;
 }
 
@@ -74,7 +79,8 @@ h2 {
 .qr {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
   font-size: 12px;
-  color: #f97316; /* naranja navbar */
+  color: #f97316;
+  /* naranja navbar */
   word-break: break-all;
 }
 
@@ -104,13 +110,21 @@ h2 {
   object-fit: contain;
   margin-top: 6px;
   border-radius: 12px;
-  background: rgba(0,0,0,0.25);
-  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 h2 {
   color: #aaa;
   font-weight: 600;
   margin-bottom: 0.5rem;
-//   text-align: center;
+  //   text-align: center;
+}
+
+.mesa-disponible {
+  color: rgb(25, 251, 5);
+}
+
+.mesa-ocupada {
+color: red;
 }

@@ -26,9 +26,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr
-                *ngFor="let e of listaEspera(); trackBy: trackById"
-                (click)="seleccionarCliente(e)"
+              <tr *ngFor="let e of listaEspera(); trackBy: trackById" (click)="seleccionarCliente(e)"
                 [class.sel]="seleccion()?.id === e.id">
                 <td>{{ nombreDeUsuario(e.usuario_id) }}</td>
                 <td><code>{{ e.usuario_id }}</code></td>
@@ -55,6 +53,7 @@
                 <th># Mesa</th>
                 <th>Capacidad</th>
                 <th>Tipo</th>
+                <!-- <th>Estado</th> -->
                 <th>Acción</th>
               </tr>
             </thead>
@@ -63,11 +62,12 @@
                 <td>{{ m.numero_de_mesa }}</td>
                 <td>{{ m.capacidad }}</td>
                 <td>{{ tipoMesaLabel(m.tipo) }}</td>
+                <!-- <td [ngClass]="{
+                'mesa-disponible': m.estado == 'disponible',
+                'mesa-ocupada': m.estado == 'ocupada'
+                  }">{{ m.estado | uppercase}}</td> -->
                 <td>
-                  <ion-button
-                    size="small"
-                    [disabled]="!seleccion()"
-                    (click)="asignar(m)">
+                  <ion-button size="small" [disabled]="!seleccion()" (click)="asignar(m)">
                     Asignar
                   </ion-button>
                 </td>
@@ -84,20 +84,12 @@
   </ion-grid>
 
   <!-- Modal OK -->
-  <app-ok-modal
-    *ngIf="okShow()"
-    [titulo]="okTitulo()"
-    [mensaje]="okMensaje()"
-    [botonAceptar]="okBoton()"
+  <app-ok-modal *ngIf="okShow()" [titulo]="okTitulo()" [mensaje]="okMensaje()" [botonAceptar]="okBoton()"
     (cerrar)="cerrarOkModal()">
   </app-ok-modal>
 
   <!-- Spinner overlay SAOSA -->
-  <saosa-spinner
-    [show]="cargando()"
-    backdrop="dark"
-    [size]="140"
-    [speedSec]="1.4"
+  <saosa-spinner [show]="cargando()" backdrop="dark" [size]="140" [speedSec]="1.4"
     logoSrc="assets/imgs/logo_transparente.png">
   </saosa-spinner>
 </ion-content>
