@@ -84,10 +84,10 @@ Integrantes:
 
 ### QR de propinas.
 
-
+|--------|--------|--------|
 | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs_propinas/percent_20.png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs_propinas/percent_15%20(1).png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs_propinas/percent_10%20(1).png" width="190"/> |
 
-
+|--------|--------|
 | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs_propinas/percent_5(1).png" width="190"/> | <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/qrs_propinas/percent_0%20(1).png" width="190"/>  |
 
 
