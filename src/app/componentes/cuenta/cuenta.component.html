@@ -9,7 +9,7 @@
 
 <saosa-spinner
   [show]="cargando()"
-  text="Cargando cuenta..."
+  text="Cargando..."
   backdrop="dark">
 </saosa-spinner>
 
@@ -51,31 +51,44 @@
         <ng-container *ngIf="descPct() > 0; else sinDescVal">
           -{{ descPct() }}%
         </ng-container>
-        <ng-template #sinDescVal>-  </ng-template>
+        <ng-template #sinDescVal>No aplica</ng-template>
       </div>
     </ion-item>
 
-      <!-- Propina -->
-      <ion-item class="total-item">
-        <ion-label position="stacked">Propina (monto)</ion-label>
-        <ion-input
-          type="number"
-          [value]="propina()"
-          (ionInput)="cambiarPropina($any($event).detail.value)">
-        </ion-input>
-      </ion-item>
+    
+
+    <ion-item class="total-item propina-item">
+      <ion-label class="propina-label">
+        <span>Propina</span>
+        <ion-button
+          class="qr-inline"
+          fill="clear"
+          size="small"
+          (click)="escanearPropina()">
+          <ion-icon slot="start" name="qr-code-outline"></ion-icon>
+          QR
+        </ion-button>
+      </ion-label>
+
+      <!-- Importe SOLO en la columna derecha -->
+      <div slot="end" class="total-monto">
+        ${{ propina() | number:'1.2-2' }}
+      </div>
+    </ion-item>
+
+
 
       <hr class="saosa-hr">
 
       <!-- TOTAL -->
       <ion-item class="total-item total-destacado">
-        <ion-label><strong>TOTAL A ABONAR</strong></ion-label>
+        <ion-label><strong>TOTAL</strong></ion-label>
         <div slot="end" class="total-monto">
-          <strong>${{ total() | number:'1.2-2' }}</strong>
+          <strong style="font-size: xx-large;">${{ total() | number:'1.2-2' }}</strong>
         </div>
       </ion-item>
      
-      <div class="modal-actions">
+      <div class="modal-actions" style="margin-bottom: 2px;">
         <ion-button
           expand="block"
           color="success"
@@ -88,4 +101,10 @@
       </div>
     </div>
   </div>
+  
+   <!-- Toasts -->
+  @for (t of toasts; track t.id) {
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
+
 </ion-content>

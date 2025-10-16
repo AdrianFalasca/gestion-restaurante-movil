@@ -2,23 +2,25 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, NgIf } from '@angular/common';
 import {
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
-  IonContent, IonList, IonItem, IonLabel, IonBadge, IonInput, IonBackButton, IonItemDivider } from '@ionic/angular/standalone';
+  IonContent, IonList, IonItem, IonLabel, IonBadge, IonInput, IonIcon, IonItemDivider } from '@ionic/angular/standalone';
 import { ModalController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { PushService } from 'src/app/servicios/push-service';
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
-
+import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
+import { ToastComponent } from '../../comp-reutilizables/toast/toast.component';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-cuenta',
   standalone: true,
   templateUrl: './cuenta.component.html',
   styleUrls: ['./cuenta.component.scss'],
-  imports: [IonItemDivider, 
+  imports: [ 
     CommonModule, DecimalPipe,
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, 
-    IonContent, IonList, IonItem, IonLabel, IonInput, SaosaSpinnerComponent,
+    IonContent, IonList, IonItem, IonLabel, SaosaSpinnerComponent, IonIcon, ToastComponent
   ],
 })
 export class CuentaComponent {
@@ -26,6 +28,7 @@ export class CuentaComponent {
   private modalCtrl = inject(ModalController, { optional: true });
   private pushService = inject(PushService);
   private router = inject(Router);
+  private qr = inject(QrScannerService);
 
   cargando = signal(false);
 
@@ -39,6 +42,18 @@ export class CuentaComponent {
     // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
+
+  
+    // ---------------------- TOAST ----------------------
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
+
+    
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
 
   async ionViewWillEnter() {
     this.cargando.set(true);
@@ -64,7 +79,40 @@ export class CuentaComponent {
     }
   }
 
-  async cambiarPropina(v: unknown) {
+ 
+
+async pagarSimulado() {
+  
+  const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
+  if (!pedidoId) return;
+  this.pushService.enviarPushPorRol(['mozo'], 'Cliente pide cuenta al mozo', 'Cliente pide la cuenta')
+
+  try {
+    await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
+
+    await firstValueFrom(
+      this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', 'Cliente pagó la cuenta')
+    );
+    this.mostrarToast('Cliente pagó la cuenta', 'success');
+
+    this.cargando.set(true);
+    await this.cerrar();
+  } catch (e) {
+    this.mostrarToast('Error. Cliente no pudo pagar la cuenta', 'danger');
+  } finally {
+    this.cargando.set(false);
+  }
+}
+
+
+  async cerrar() {
+    const top = await this.modalCtrl?.getTop();
+    if (top) await top.dismiss();
+    else this.router.navigate(['/home']);
+  }
+
+
+   async cambiarPropina(v: unknown) {
    const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
 
     if (!pedidoId) return;
@@ -77,48 +125,54 @@ export class CuentaComponent {
     this.total.set(Number(data.total || 0));
   }
 
-    // ---------------------- TOAST ----------------------
-  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
-    const id = this.nextId++;
-    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
-
-    
-    setTimeout(() => {
-      this.toasts = this.toasts.filter(t => t.id !== id);
-    }, 3000);
-  }
-
-  async pagarSimulado() {
-   const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
-
-    if (!pedidoId) return;
-    this.cargando.set(true)
-
-    try {  
-      await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
-
-      this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', 'Cliente pagó la cuenta')
-      .subscribe({
-        next: () => {
-          this.mostrarToast('Cliente pagó la cuenta', 'success');
-        },
-        error: () => {
-          this.mostrarToast('Error. Cliente no pudo pagar la cuenta', 'danger');
-        }
-      });
-
-      await this.cerrar();
-    } catch (e) {
-      
-    }finally{
-      this.cargando.set(false)
+private parseTipPercentFromQRStrict(raw: string): number | null {
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && Object.prototype.hasOwnProperty.call(obj, 'tip')) {
+      const p = Number((obj as { tip: number | string }).tip);
+      return [0, 5, 10, 15, 20].includes(p) ? p : null;
     }
+  } catch {
+    
+  }
+  return null;
+}
+
+
+  private allowedPercent(p: number): number | null {
+    const set = new Set([0, 5, 10, 15, 20]);
+    return set.has(p) ? p : null;
   }
 
-  async cerrar() {
-    // si es modal, lo cerramos; sino volvemos a home
-    const top = await this.modalCtrl?.getTop();
-    if (top) await top.dismiss();
-    else this.router.navigate(['/home']);
+
+  private calcularBasePropina(): number {
+    const subtotal = Number(this.totalSinDesc?.() ?? 0);
+    const desc = Number(this.descPct?.() ?? 0);
+    const base = subtotal * (1 - (desc / 100));
+    return Math.max(0, base);
   }
+
+ 
+async escanearPropina() {
+  this.cargando.set(true);
+  try {
+    const raw = await this.qr.leerTextoQR(); 
+    const percent = this.parseTipPercentFromQRStrict(String(raw ?? ''));
+    if (percent === null) {
+      await this.mostrarToast('QR de propina inválido', 'danger');
+      return;
+    }
+    const base = this.calcularBasePropina(); 
+    const monto = Math.round((base * percent / 100) * 100) / 100;
+    this.cambiarPropina(monto); 
+  } catch {
+      await this.mostrarToast('No se pudo escanear!!', 'danger');
+
+  }finally{
+      this.cargando.set(false);
 }
+
+}
+}
+
