@@ -14,9 +14,9 @@
 </saosa-spinner>
 
 
-<ion-content class="bg-saosa">
-  <div class="wrap">
-    <div class="container-saosa">
+<ion-content class="bg-saosa" style="margin-bottom: 2px;">
+  <div class="wrap" >
+    <div class="container-saosa" >
 
       <!-- Lista de ítems -->
       <ion-list class="pedido-list" *ngIf="items().length; else vacio">
@@ -56,25 +56,28 @@
     </ion-item>
 
     
+<!-- Propina -->
+<ion-item class="total-item propina-item">
+  <ion-label class="propina-label">
+    <span>Propina</span>
+    <ion-button
+      class="qr-inline"
+      fill="outline"
+      size="small"
+      color="warning"
+      (click)="escanearPropina()">
+      <ion-icon slot="start" name="qr-code-outline"></ion-icon>QR
+    </ion-button>
+  </ion-label>
 
-    <ion-item class="total-item propina-item">
-      <ion-label class="propina-label">
-        <span>Propina</span>
-        <ion-button
-          class="qr-inline"
-          fill="clear"
-          size="small"
-          (click)="escanearPropina()">
-          <ion-icon slot="start" name="qr-code-outline"></ion-icon>
-          QR
-        </ion-button>
-      </ion-label>
+  <div slot="end" class="total-monto" [class.text-muted]="!propinaPct() || propinaPct() === 0">
+    <ng-container *ngIf="propinaPct() && propinaPct()! > 0; else sinProp">
+      +{{ propinaPct() }}%
+    </ng-container>
+    <ng-template #sinProp>No aplica</ng-template>
+  </div>
+</ion-item>
 
-      <!-- Importe SOLO en la columna derecha -->
-      <div slot="end" class="total-monto">
-        ${{ propina() | number:'1.2-2' }}
-      </div>
-    </ion-item>
 
 
 
@@ -88,7 +91,7 @@
         </div>
       </ion-item>
      
-      <div class="modal-actions" style="margin-bottom: 2px;">
+      <div class="modal-actions">
         <ion-button
           expand="block"
           color="success"

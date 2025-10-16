@@ -38,6 +38,7 @@ export class CuentaComponent {
   propina = signal(0);
   total = signal(0);
   esModal = signal(false);
+  propinaPct = signal<number | null>(null);
 
     // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -71,6 +72,10 @@ export class CuentaComponent {
         this.descPct.set(Number(data.descuento_pct || 0));
         this.propina.set(Number(data.propina || 0));
         this.total.set(Number(data.total || 0));
+
+        const base = this.calcularBasePropina();
+        const prop = Number(data.propina || 0);
+        this.propinaPct.set(base > 0 ? Math.round((prop / base) * 100) : 0);
     } catch (e) {
       console.error('[Cuenta] load error', e);
       await this.cerrar(); 
@@ -82,7 +87,7 @@ export class CuentaComponent {
  
 
 async pagarSimulado() {
-  
+  this.cargando.set(true);
   const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
   if (!pedidoId) return;
   this.pushService.enviarPushPorRol(['mozo'], 'Cliente pide cuenta al mozo', 'Cliente pide la cuenta')
@@ -95,7 +100,7 @@ async pagarSimulado() {
     );
     this.mostrarToast('Cliente pagó la cuenta', 'success');
 
-    this.cargando.set(true);
+    
     await this.cerrar();
   } catch (e) {
     this.mostrarToast('Error. Cliente no pudo pagar la cuenta', 'danger');
@@ -123,6 +128,9 @@ async pagarSimulado() {
     const data = await this.pedidosSrv.obtenerCuenta(pedidoId);
     this.propina.set(Number(data.propina || 0));
     this.total.set(Number(data.total || 0));
+
+    const base = this.calcularBasePropina();
+    this.propinaPct.set(base > 0 ? Math.round((this.propina() / base) * 100) : 0)
   }
 
 private parseTipPercentFromQRStrict(raw: string): number | null {
@@ -138,12 +146,6 @@ private parseTipPercentFromQRStrict(raw: string): number | null {
   }
   return null;
 }
-
-
-  private allowedPercent(p: number): number | null {
-    const set = new Set([0, 5, 10, 15, 20]);
-    return set.has(p) ? p : null;
-  }
 
 
   private calcularBasePropina(): number {
@@ -163,9 +165,11 @@ async escanearPropina() {
       await this.mostrarToast('QR de propina inválido', 'danger');
       return;
     }
+    this.propinaPct.set(percent);
     const base = this.calcularBasePropina(); 
     const monto = Math.round((base * percent / 100) * 100) / 100;
-    this.cambiarPropina(monto); 
+    await this.cambiarPropina(monto); 
+    this.mostrarToast('Seleccionaste propina', 'success');
   } catch {
       await this.mostrarToast('No se pudo escanear!!', 'danger');
 
