@@ -184,6 +184,11 @@ export class PedidosPage implements OnInit {
         }
       }
 
+      // ✅ Nuevo: si se confirmó, avisamos a cocina y barra genéricamente
+      if (nuevoEstado === PedidoEstado.Confirmado) {
+        await this.notificarSectoresGenerico(pedidoId);
+      }
+
       if (nuevoEstado === PedidoEstado.Rechazado) {
         this.showToast(`Se rechazó el pedido #${pedidoId}.`, 'danger');
       } else if (nuevoEstado === PedidoEstado.Confirmado) {
@@ -293,6 +298,22 @@ export class PedidosPage implements OnInit {
       this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
     } finally {
       this.confirmando.delete(pedidoId);
+    }
+  }
+
+  // ✅ Función helper genérica para push a cocina y barra
+  private async notificarSectoresGenerico(pedidoId: number) {
+    const titulo = 'Nuevos items';
+    const mensaje = 'Se agregaron items a tu sector.';
+    const data = { route: '/' }; // Podés cambiar la ruta si querés abrir otra vista
+
+    try {
+      await Promise.allSettled([
+        lastValueFrom(this.push.enviarPushPorRol(['cocinero'], titulo, `${mensaje} (Pedido #${pedidoId})`)),
+        lastValueFrom(this.push.enviarPushPorRol(['bartender'], titulo, `${mensaje} (Pedido #${pedidoId})`)),
+      ]);
+    } catch (e) {
+      console.error('[Push][Sectores][Genérico] error:', e);
     }
   }
 }
