@@ -20,7 +20,7 @@ import { firstValueFrom } from 'rxjs';
   imports: [ 
     CommonModule, DecimalPipe,
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, 
-    IonContent, IonList, IonItem, IonLabel, SaosaSpinnerComponent, IonIcon, ToastComponent
+    IonContent, IonList, IonItem, IonLabel, SaosaSpinnerComponent, ToastComponent
   ],
 })
 export class CuentaComponent {
@@ -30,6 +30,7 @@ export class CuentaComponent {
   private router = inject(Router);
   private qr = inject(QrScannerService);
 
+  mesaNumero = signal <number | null>(null);
   cargando = signal(false);
 
   items = signal<Array<{ producto: string; cantidad: number; unitario: number; importe: number }>>([]);
@@ -73,6 +74,9 @@ export class CuentaComponent {
         this.propina.set(Number(data.propina || 0));
         this.total.set(Number(data.total || 0));
 
+        const mesaNum = Number(data.mesa_numero ?? NaN);
+        this.mesaNumero.set(mesaNum);
+
         const base = this.calcularBasePropina();
         const prop = Number(data.propina || 0);
         this.propinaPct.set(base > 0 ? Math.round((prop / base) * 100) : 0);
@@ -90,15 +94,17 @@ async pagarSimulado() {
   this.cargando.set(true);
   const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
   if (!pedidoId) return;
-  this.pushService.enviarPushPorRol(['mozo'], 'Cliente pide cuenta al mozo', 'Cliente pide la cuenta')
+  const mesaNum = this.mesaNumero();
+
+  this.pushService.enviarPushPorRol(['mozo'], 'Cliente pide cuenta al mozo', `Cliente de la mesa ${mesaNum} pide la cuenta`)
 
   try {
     await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
 
     await firstValueFrom(
-      this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', 'Cliente pagó la cuenta')
+      this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', `Cliente de la mesa ${mesaNum} pagó la cuenta`)
     );
-    this.mostrarToast('Cliente pagó la cuenta', 'success');
+    this.mostrarToast('Pagaste la cuenta', 'success');
 
     
     await this.cerrar();
@@ -128,6 +134,9 @@ async pagarSimulado() {
     const data = await this.pedidosSrv.obtenerCuenta(pedidoId);
     this.propina.set(Number(data.propina || 0));
     this.total.set(Number(data.total || 0));
+
+    const mesaNum = Number(data.mesa_numero ?? NaN);
+    this.mesaNumero.set(Number.isFinite(mesaNum) ? mesaNum : null);
 
     const base = this.calcularBasePropina();
     this.propinaPct.set(base > 0 ? Math.round((this.propina() / base) * 100) : 0)

@@ -597,7 +597,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
 
 
 
-    //armar detalle de cuenta
+   
 async solicitarCuenta(pedidoId: number) {
   
   return;
@@ -606,9 +606,10 @@ async solicitarCuenta(pedidoId: number) {
 async obtenerCuenta(pedidoId: number): Promise<{
   items: Array<{ producto: string; cantidad: number; unitario: number; importe: number }>;
   total_sin_descuento: number;
-  descuento_pct: number;  // 10/15/20
+  descuento_pct: number; 
   propina: number;
   total: number;
+  mesa_numero: number | null; 
 }> {
   const { data: det, error: e1 } = await this.sb.supabase
     .from('pedido_detalle')
@@ -631,20 +632,32 @@ async obtenerCuenta(pedidoId: number): Promise<{
 
   const { data: ped, error: e2 } = await this.sb.supabase
     .from('pedidos')
-    .select('propina, descuento, total_sin_descuento, total')
+    .select('propina, descuento, total_sin_descuento, total, mesas:mesa_id ( numero_de_mesa )')
     .eq('id', pedidoId)
     .single();
   if (e2) throw e2;
 
   const propina = Number(ped?.propina ?? 0);
-  // 👇 AHORA: descuento es PORCENTAJE (10/15/20), no monto
+  
   const descuento_pct = Math.max(0, Number(ped?.descuento ?? 0));
   const total_sin_desc = Number(ped?.total_sin_descuento ?? subtotal);
 
   const descuento_monto = Math.round(total_sin_desc * (descuento_pct / 100) * 100) / 100;
   const total = Math.max(0, total_sin_desc - descuento_monto + propina);
 
-  return { items, total_sin_descuento: total_sin_desc, descuento_pct, propina, total };
+  const mesasRel = (ped as any)?.mesas; 
+const mesaRaw = Array.isArray(mesasRel)
+  ? mesasRel[0]?.numero_de_mesa
+  : mesasRel?.numero_de_mesa;
+
+const mesa_numero = Number.isFinite(Number(mesaRaw)) ? Number(mesaRaw) : null;
+
+
+  return { 
+    items, 
+    total_sin_descuento: total_sin_desc, 
+    descuento_pct, propina,
+    total, mesa_numero: Number.isFinite(mesa_numero) ? mesa_numero : null, };
 }
 
 
@@ -700,16 +713,12 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     .eq('id', mesaId);
   if (e2) throw e2;
 
-  /*
-  // 3)  limpiar ciclo local (store del cliente)
-  this.clearPedidoActualId();   // signal → null
-  this.setCurrentPedidoId(null);*/
 }
 
 
 async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
   const { data, error } = await this.sb.supabase
-    .from('pedido_detalle') // 👈 sin alias
+    .from('pedido_detalle') 
     .select(`
       id,
       producto_id,
@@ -732,12 +741,6 @@ async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
     subtotal: Number(r.subtotal),
   }));
 }
-
-
-
-
-
-
 
 
 }
