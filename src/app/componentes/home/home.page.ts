@@ -340,9 +340,7 @@ export class HomePage implements OnInit, OnDestroy {
       if (!txt) throw new Error('No se leyó ningún QR');
 
       const numeroQR = this.mesas.parseMesaIdFromQr(String(txt));
-      if (!numeroQR || Number.isNaN(numeroQR)) {
-        throw new Error('QR inválido: no se detectó número de mesa.');
-      }
+      if (!numeroQR || Number.isNaN(numeroQR)) throw new Error('QR inválido: no se detectó número de mesa.');
 
       const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
       const miUsuarioId = this.auth.usuarioActual?.id ?? null;
@@ -370,19 +368,50 @@ export class HomePage implements OnInit, OnDestroy {
         return;
       }
 
-      // ✅ Mesa verificada: persistí número si querés y navegá a MiMesa
+      // Cache número mesa
       this.setMesaNumeroCache(numeroQR);
+
+      // Chequear estado del último pedido (mesa + usuario)
+      const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+
+      if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
+        this.pedidoActual.set(null);
+        (this.pedidos as any)?.clearPedidoActualId?.();
+        (this.pedidos as any)?.setCurrentPedidoId?.(null);
+
+        const nuevo = await this.pedidos.getOrCreatePedidoPendiente({
+          mesaNumero: numeroQR,
+          usuarioId: miUsuarioId
+        });
+
+        this.pedidoActual.set(nuevo);
+        this.ultimoPedidoEstado = nuevo.estado;
+        (this.pedidos as any)?.setPedidoActualId?.(nuevo.id);
+        (this.pedidos as any)?.setCurrentPedidoId?.(nuevo.id);
+
+        this.iniciarWatcherPedido(nuevo.id);
+      } else {
+        // Caso normal
+        this.ultimoPedidoEstado = ultimo.estado;
+        this.pedidoActual.set(ultimo);
+        (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
+        (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
+        this.iniciarWatcherPedido(ultimo.id);
+
+        if (ultimo.estado === PedidoEstado.Confirmado) {
+          this.pedidoConfirmado.set(true);
+        }
+      }
+
+      // ✅ Mesa verificada: habilitar botón y persistir
       this.mesaVerificada.set(true);
       this.setMesaVerificadaNumeroCache(numeroQR);
 
       (await this.toast.create({
-        message: `Mesa verificada ✔️. Abriendo tu mesa...`,
-        duration: 1500,
+        message: `Mesa verificada ✔️. Ya podés tocar "Ver menú".`,
+        duration: 2200,
         color: 'tertiary',
       })).present();
-
-      // ⬇️ Redirección a MiMesa
-      this.router.navigate(['/mi-mesa'], { queryParams: { mesa: numeroQR } });
 
     } catch (e: any) {
       console.error(e);

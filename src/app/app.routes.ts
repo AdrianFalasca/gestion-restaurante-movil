@@ -107,5 +107,9 @@ export const routes: Routes = [
  ,
  {
   path: 'mi-mesa', loadComponent: () => import('src/app/componentes/mi-mesa/mi-mesa.page').then(m => m.MiMesaPage)
- }
+ },
+  {
+    path: 'mesas-cargadas',
+    loadComponent: () => import('./componentes/mesas-cargadas/mesas-cargadas.page').then( m => m.MesasCargadasPage)
+  }
 ];
