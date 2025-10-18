@@ -103,7 +103,9 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
   },
   
- { path: 'cuenta', loadComponent: () => import('src/app/componentes/cuenta/cuenta.component').then(m => m.CuentaComponent) },
-
-
+ { path: 'cuenta', loadComponent: () => import('src/app/componentes/cuenta/cuenta.component').then(m => m.CuentaComponent) }
+ ,
+ {
+  path: 'mi-mesa', loadComponent: () => import('src/app/componentes/mi-mesa/mi-mesa.page').then(m => m.MiMesaPage)
+ }
 ];
