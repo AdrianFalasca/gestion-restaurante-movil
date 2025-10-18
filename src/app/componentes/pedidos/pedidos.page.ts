@@ -274,7 +274,9 @@ export class PedidosPage implements OnInit {
     try {
       const pedido = this.pedidos().find(p => p.id === pedidoId);
       const mesaId = (pedido as any)?.mesa_id ?? null;
-
+      const mesaNum = pedido?.mesa_numero ?? null;
+       const mensaje =  `El mozo confirmó el pago del cliente y liberó la mesa ${mesaNum}.`
+      
       if (!mesaId) {
         this.showToast('No se encontró la mesa del pedido.', 'danger');
         return;
@@ -282,7 +284,7 @@ export class PedidosPage implements OnInit {
 
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
 
-      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Notifcación a dueño y supervisor', 'Mozo confirmó pago y liberó mesa')
+      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Notificación a dueño y supervisor', mensaje)
         .subscribe({
           next: () => {
             this.showToast('Pago confirmado. Mesa liberada.', 'success');

@@ -11,6 +11,9 @@ const config: CapacitorConfig = {
   //     launchFadeOutDuration: 250,
   //   }
   // },
+  
+  
+
   android: {
     backgroundColor: '#000000'
   }
