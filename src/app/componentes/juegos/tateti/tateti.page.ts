@@ -108,10 +108,20 @@ export class TatetiPage implements OnInit {
       this.finished.set(true);
       this.intentos.update(v => v + 1);
 
-      // Solo si gana en el primer intento y aún no aplicó descuento
+      // 1) PRIMER intento y ganó → premiar
       if (w === 'X' && this.intentos() === 1 && !this.descuentoAplicado()) {
         this.onWinFirstTry();
+        return true;
       }
+
+      // 2) PRIMER intento y NO ganó (perdió o empató) → registrar sin premio (y avisar)
+      if (this.intentos() === 1 && w !== 'X') {
+        this.onLoseFirstTry();
+        return true;
+      }
+
+      // 3) NO es primer intento → mostrar explicación siempre
+      this.onEndAfterFirst(w);
       return true;
     }
     return false;
@@ -123,7 +133,7 @@ export class TatetiPage implements OnInit {
 
     if (!this.pedidoId) {
       this.titulo.set('Ups…');
-      this.mensaje.set('No se detectó un pedido activo. Volvé desde “Mi Mesa”.');
+      this.mensaje.set('Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.');
       this.botonAceptar.set('Ok');
       this.mostrarModalOk.set(true);
       return;
@@ -144,8 +154,16 @@ export class TatetiPage implements OnInit {
         this.titulo.set('¡Ganaste!');
         this.mensaje.set('Ganaste en el primer intento, pero el pedido ya tenía descuento.');
       } else {
+        // NO fue primer intento: explicar por qué
         this.titulo.set('¡Ganaste!');
-        this.mensaje.set('El descuento solo aplica si ganás en el primer intento.');
+        if (r.primerRegistro?.gano) {
+          this.mensaje.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+        } else {
+          this.mensaje.set(
+            `El primer intento de este pedido ya se usó (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador. ` +
+            'El descuento solo aplica si ganás en el primer intento.'
+          );
+        }
       }
     } catch (e) {
       this.titulo.set('Ups…');
@@ -153,6 +171,80 @@ export class TatetiPage implements OnInit {
     } finally {
       this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
+    }
+  }
+
+  // primer intento y NO ganó → registrar intento (gano=false) sin premio + avisar la regla
+  private async onLoseFirstTry() {
+    if (!this.pedidoId) {
+      // sin pedido activo: no registramos para no ensuciar datos
+      this.titulo.set('¡Casi!');
+      this.mensaje.set('El descuento se obtiene si ganás en tu primer intento. Volvé desde “Mi Mesa” para asociarlo a un pedido.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
+    try {
+      await this.juegosSrv.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'tateti',
+        false, // perdió o empató
+        10     // ignorado porque no ganó (se pasa por firma)
+      );
+
+      // Aviso amable
+      this.titulo.set('¡Casi!');
+      this.mensaje.set('El descuento se obtiene si ganás en tu primer intento. ¡Probá otra vez!');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+    } catch {
+      // silencioso para no molestar al jugador
+    }
+  }
+
+  // === NO es primer intento → mostrar explicación según cómo fue el 1er intento real ===
+  private async onEndAfterFirst(w: Mark) {
+    if (!this.pedidoId) {
+      // Igual damos feedback de resultado
+      if (w === 'X') this.titulo.set('¡Ganaste!');
+      else if (w === 'O') this.titulo.set('Perdiste 😅');
+      else this.titulo.set('Empate 🤝');
+
+      this.mensaje.set('El descuento solo aplica si ganás en tu primer intento y esté asociado a un pedido.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
+    try {
+      // Llamamos al servicio igual: la PK evita reinsertar y nos devuelve el primerRegistro
+      const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
+        this.pedidoId,
+        'tateti',
+        w === 'X',  // resultado actual (solo para firma; si no es primer intento, no aplica)
+        10
+      );
+
+      // Título según resultado de la partida actual
+      if (w === 'X') this.titulo.set('¡Ganaste!');
+      else if (w === 'O') this.titulo.set('Perdiste 😅');
+      else this.titulo.set('Empate 🤝');
+
+      // Mensaje según cómo fue el primer intento REAL del pedido
+      if (r.primerRegistro?.gano) {
+        this.mensaje.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+      } else {
+        this.mensaje.set(
+          `El primer intento de este pedido ya se usó (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador. ` +
+          'El descuento solo aplica si ganás en el primer intento.'
+        );
+      }
+
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+    } catch {
+      // silencio: no rompemos la UX si falla algo
     }
   }
 
@@ -193,13 +285,24 @@ export class TatetiPage implements OnInit {
       );
 
       this.titulo.set(r.descuentoAplicado ? '¡Listo!' : 'Aviso');
-      this.mensaje.set(
-        r.esPrimerIntento
-          ? (r.descuentoAplicado
-              ? 'Se registró el primer intento y se aplicó el 10% de descuento.'
-              : 'Se registró el primer intento, pero el pedido ya tenía descuento.')
-          : 'Ya no era primer intento (no se aplica descuento).'
-      );
+
+      if (r.esPrimerIntento) {
+        this.mensaje.set(
+          r.descuentoAplicado
+            ? 'Se registró el primer intento y se aplicó el 10% de descuento.'
+            : 'Se registró el primer intento, pero el pedido ya tenía descuento.'
+        );
+      } else {
+        // NO fue primer intento: motivo real
+        if (r.primerRegistro?.gano) {
+          this.mensaje.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+        } else {
+          this.mensaje.set(
+            `Ya se consumió el primer intento (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador. ` +
+            'El descuento solo aplica si ganás en el primer intento.'
+          );
+        }
+      }
     } catch (e: any) {
       this.titulo.set('Error');
       this.mensaje.set(e?.message ?? 'No se pudo simular la victoria.');
