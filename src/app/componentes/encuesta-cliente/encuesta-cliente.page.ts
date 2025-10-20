@@ -10,6 +10,7 @@ import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.componen
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 import { EncuestaService } from 'src/app/servicios/encuestas-service';
 import { Router } from '@angular/router';
+import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
 
 type CampoLikert =
   | 'calidad_comida'
@@ -37,7 +38,7 @@ type Campo = {
     CommonModule, ReactiveFormsModule,
     IonContent, IonItem, IonLabel, IonTextarea,
     IonButton, IonNote, IonRange,
-    NavbarComponent, SaosaSpinnerComponent
+    NavbarComponent, SaosaSpinnerComponent, OkModalComponent
   ],
   templateUrl: './encuesta-cliente.page.html',
   styleUrls: ['./encuesta-cliente.page.scss'],
@@ -47,11 +48,17 @@ export class EncuestaClientePage {
   private encuestaSvc = inject(EncuestaService);
   constructor(private router: Router) {}
 
+  // estados
   isEnviando = signal(false);
   msgOk = signal<string | null>(null);
   msgErr = signal<string | null>(null);
 
-  // ⬇️ Solo Likert/satisfacción en la matriz (comentario queda aparte como antes)
+  // modal
+  mostrarModal = signal(false);
+  modalTitulo = signal<string>('');
+  modalMensaje = signal<string>('');
+
+  // matriz de campos
   campos: Campo[] = [
     { key: 'satisfaccion',             label: 'Satisfacción general',         requerido: false, tipo: 'slider', hint: '1 = Muy baja, 5 = Muy alta' },
     { key: 'calidad_comida',           label: 'Calidad de la comida',         requerido: true,  tipo: 'radio'  },
@@ -64,10 +71,7 @@ export class EncuestaClientePage {
   ];
 
   form = this.fb.group({
-    // opcional (DB permite NULL)
     satisfaccion: [null as number | null, [Validators.min(1), Validators.max(5)]],
-
-    // obligatorios (NOT NULL, 1..5)
     calidad_comida:           [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
     limpieza_establecimiento: [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
     rapidez_atencion:         [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
@@ -75,9 +79,7 @@ export class EncuestaClientePage {
     amabilidad_personal:      [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
     precio_calidad:           [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
     probabilidad_recomendar:  [null as number | null, [Validators.required, Validators.min(1), Validators.max(5)]],
-
-    // comentario (OPCIONAL) — queda igual que antes
-    comentario: ['',[Validators.maxLength(500)]],
+    comentario: ['', [Validators.maxLength(500)]],
   });
 
   // helpers UI
@@ -94,6 +96,7 @@ export class EncuestaClientePage {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.msgErr.set('Completá los campos obligatorios con un valor entre 1 y 5.');
+      // también podés abrir modal de validación si querés
       return;
     }
 
@@ -102,7 +105,6 @@ export class EncuestaClientePage {
       const v = this.form.value;
 
       await this.encuestaSvc.crearEncuesta({
-        // 7 obligatorios
         calidad_comida:           Number(v.calidad_comida),
         limpieza_establecimiento: Number(v.limpieza_establecimiento),
         rapidez_atencion:         Number(v.rapidez_atencion),
@@ -110,7 +112,6 @@ export class EncuestaClientePage {
         amabilidad_personal:      Number(v.amabilidad_personal),
         precio_calidad:           Number(v.precio_calidad),
         probabilidad_recomendar:  Number(v.probabilidad_recomendar),
-        // opcionales
         satisfaccion: v.satisfaccion == null ? null : Number(v.satisfaccion),
         comentario: (v.comentario ?? '').toString().trim() || null,
       });
@@ -127,7 +128,12 @@ export class EncuestaClientePage {
         comentario: ''
       });
 
+      // banner + modal de éxito
       this.msgOk.set('¡Gracias! Registramos tu encuesta de hoy.');
+      this.modalTitulo.set('¡Encuesta enviada!');
+      this.modalMensaje.set('Gracias por compartir tu opinión. Ya registramos tu encuesta de hoy ✅.');
+      this.mostrarModal.set(true);
+
     } catch (e: any) {
       const m = (e?.message || '').toLowerCase();
       if (m.includes('ya cargaste') || m.includes('23505')) {
@@ -135,11 +141,23 @@ export class EncuestaClientePage {
       } else {
         this.msgErr.set(e?.message || 'No se pudo enviar la encuesta.');
       }
+
+      // modal también en error (pediste “mostrar todo”)
+      this.modalTitulo.set('Ups…');
+      this.modalMensaje.set(this.msgErr() ?? 'No se pudo enviar la encuesta.');
+      this.mostrarModal.set(true);
+
     } finally {
       this.isEnviando.set(false);
     }
   }
-  
+
+  onCerrarModal() {
+    this.mostrarModal.set(false);
+    // Si querés volver al cerrar el modal:
+    // this.volver();
+  }
+
   trackByKey(index: number, item: Campo) {
     return item.key;
   }
