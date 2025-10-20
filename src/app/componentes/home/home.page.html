@@ -103,34 +103,37 @@
           } 
 
           <!-- "Ver menú" aparece SOLO si la mesa fue escaneada y verificada -->
-          @if (mesaVerificada()) {
+          @if (mesaVerificada() && ultimoPedidoEstado != PedidoEstado.Finalizado) {
             <ion-button expand="block" class="ion-margin-top" (click)="irAlMenu()">
               🍽️ Ver menú
             </ion-button>
           }
 
-          @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente) {
+          @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente && ultimoPedidoEstado !== PedidoEstado.Finalizado) {
             <ion-button expand="block" class="ion-margin-top"
                         (click)="irAVerMiPedido()"
                         [disabled]="isVerificandoMesa()">
               📋 Ver mi pedido
             </ion-button>
           }
+          @if(ultimoPedidoEstado != PedidoEstado.Finalizado){
+            <!-- Chat con mozo -->
+            <ion-button expand="block" class="ion-margin-top" (click)="irAlChatMesa()" [disabled]="isVerificandoMesa()">
+              💬 Consulta al mozo
+            </ion-button>
+  
+  
+            <!-- Escanear mesa -->
+            <ion-button expand="block" class="ion-margin-top" (click)="verMiMesa()" [disabled]="isVerificandoMesa()">
+              Escanear mi mesa
+            </ion-button>
+          }
 
-          <!-- Chat con mozo -->
-          <ion-button expand="block" class="ion-margin-top" (click)="irAlChatMesa()" [disabled]="isVerificandoMesa()">
-            💬 Consulta al mozo
-          </ion-button>
-
-
-          <!-- Escanear mesa -->
-          <ion-button expand="block" class="ion-margin-top" (click)="verMiMesa()" [disabled]="isVerificandoMesa()">
-            Escanear mi mesa
-          </ion-button>
-
-          <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
-            Ver Encuestas
-          </ion-button>
+          @if(ultimoPedidoEstado !== PedidoEstado.Finalizado){
+            <ion-button class="ion-margin-top" expand="block" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
+              Ver Encuestas
+            </ion-button>
+          }
 
           @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
             <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()" [disabled]="isVerificandoMesa()">
@@ -146,6 +149,25 @@
               💳 Pedir la cuenta
             </ion-button>
           }
+
+          @if (pedidoActual()?.estado === PedidoEstado.Finalizado) {
+            <ion-card class="ion-margin-top">
+              <ion-card-header>
+                <ion-card-title>¡Muchas gracias por comer con nosotros! 🙌</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                <!-- <ion-button expand="block" class="ion-margin-top" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
+                  📝 Ver encuestas
+                </ion-button> -->
+              <ion-button expand="block" color="danger" class="ion-margin-top"
+                          (click)="salirDeLaMesa()" [disabled]="isVerificandoMesa()">
+                🚪 Salir de la mesa
+              </ion-button>
+
+              </ion-card-content>
+            </ion-card>
+          }
+
         </div>
       }
 

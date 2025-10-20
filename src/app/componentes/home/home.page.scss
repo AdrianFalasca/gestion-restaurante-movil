@@ -150,3 +150,23 @@
 .scan-qr-code{
   font-size: large !important;
 }
+
+.toast-negro {
+  --background: #000;
+  --color: #fff;
+  --border-radius: 12px;
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --min-height: 48px;
+  text-align: center;
+  font-weight: 600;
+}
+
+::ng-deep .toast-negro {
+  --background: #000 !important;  /* fondo negro */
+  --color: #fff !important;       /* texto blanco */
+  --border-radius: 14px;
+  --min-height: 50px;
+  text-align: center;
+  font-weight: 600;
+}
