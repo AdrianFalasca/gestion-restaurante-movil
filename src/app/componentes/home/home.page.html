@@ -18,7 +18,11 @@
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
-            <ion-button expand="block" class="scan-qr-code" (click)="escanearListaEspera()" [disabled]="isScanning()">
+            <ion-button
+              expand="block"
+              class="scan-qr-code btn-giant"
+              (click)="escanearListaEspera()"
+              [disabled]="isScanning()">
               <ion-icon name="qr-code-outline" slot="start"></ion-icon>
               {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
               @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
