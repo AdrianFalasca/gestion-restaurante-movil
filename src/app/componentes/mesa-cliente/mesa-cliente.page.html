@@ -4,12 +4,12 @@
     <ion-grid>
       <ion-row class="ion-text-center">
         <ion-col size="6" style="color: black;">
-          <strong>Total:</strong>
-          <div style="color: black;">${{ totalPedido() | number:'1.2-2' }}</div>
+          Total:
+          <div style="color: black;"><strong>${{ totalPedido() | number:'1.2-2' }}</strong></div>
         </ion-col>
         <ion-col size="6" style="color: black;">
-          <strong>Espera estimada:</strong>
-          <div style="color: black;">{{ esperaPedido() }} min</div>
+          Espera estimada:
+          <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
         </ion-col>
       </ion-row>
     </ion-grid>
