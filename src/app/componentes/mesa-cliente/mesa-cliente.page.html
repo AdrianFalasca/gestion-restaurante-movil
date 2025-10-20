@@ -168,7 +168,7 @@
               *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado"
               expand="block" size="default"
               (click)="confirmarRecepcion()">
-              ✅ Confirmar recepción
+                Confirmar recepción
             </ion-button>
 
             <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">

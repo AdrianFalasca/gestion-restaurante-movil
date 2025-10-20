@@ -1,9 +1,9 @@
+// src/app/componentes/mesas/mesas.page.ts
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule, AbstractControl, AsyncValidatorFn } from '@angular/forms';
 import {
-  IonContent, IonItem, IonLabel, IonInput,
-  IonSelect, IonSelectOption, IonButton, IonNote, IonList
+  IonContent, IonItem, IonLabel, IonInput, IonSelect, IonSelectOption, IonButton, IonNote, IonList
 } from '@ionic/angular/standalone';
 import Swal from 'sweetalert2';
 
@@ -15,7 +15,6 @@ import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Router } from '@angular/router';
-
 
 @Component({
   selector: 'app-mesas',
@@ -39,27 +38,14 @@ export class MesasPage {
   fotoFile?: File;
   fotoPreview?: string;
 
-  // estado del listado
-  mostrandoLista = signal(false);
-  cargandoLista = signal(false);
-  mesas = signal<MesaRow[]>([]);
-
-  // modal “OK” estilo navbar
+  // modal OK + QR (para cuando creás la mesa y generás el QR al final)
   mostrarOk = signal(false);
   okMsg = signal<string>('');
-
-  // 👇 Spinner y URL del QR en el modal (solo para "Ver QR")
-  qrCargando = signal(false);                 // <-- NUEVO: flag del spinner del QR
-  qrPreviewUrl = signal<string | null>(null); // URL del QR
+  qrCargando = signal(false);
+  qrPreviewUrl = signal<string | null>(null);
   selectedMesa = signal<MesaRow | null>(null);
 
-  // estado de carga de imágenes (thumbs)
-  imgLoading = signal<Record<number, boolean>>({});
-
-  // estado por mesa mientras se genera/regenera QR
-  generandoQr = signal<Record<number, boolean>>({});
-
-  ///
+  // helper
   textoQr = '';
 
   form = this.fb.group({
@@ -115,19 +101,16 @@ export class MesasPage {
     reader.readAsDataURL(file);
   }
 
-  // ===== Modal OK estilo navbar =====
-  abrirOk(msg: string) {
-    this.okMsg.set(msg);
-    this.mostrarOk.set(true);
-  }
+  // Modal OK
+  abrirOk(msg: string) { this.okMsg.set(msg); this.mostrarOk.set(true); }
   cerrarOk() {
     this.mostrarOk.set(false);
     this.qrPreviewUrl.set(null);
-    this.qrCargando.set(false); // apago spinner por las dudas
+    this.qrCargando.set(false);
     this.selectedMesa.set(null);
   }
 
-  // ========= SUBMIT =========
+  // SUBMIT
   async enviar() {
     if (this.form.pending) return;
     if (this.form.invalid || !this.fotoFile) {
@@ -142,7 +125,7 @@ export class MesasPage {
     try {
       const { numero_de_mesa, capacidad, tipo } = this.form.value;
 
-      // 1) Crear mesa (devuelve id)
+      // 1) Crear mesa
       mesaIdCreada = await this.mesasSvc.crearMesaConFoto({
         numero_de_mesa: Number(numero_de_mesa),
         capacidad: Number(capacidad),
@@ -157,23 +140,18 @@ export class MesasPage {
       // 3) Generar QR inmediatamente
       const qrUrl = await this.mesasSvc.generarQrParaMesa(creada);
 
-      // 4) Reset de UI
+      // 4) Reset UI
       this.form.reset({ tipo: 'standard' });
       this.fotoFile = undefined;
       this.fotoPreview = undefined;
 
-      // 5) Mostrar modal (sin spinner especial acá, solo cuando "Ver QR")
+      // 5) Mostrar modal con QR
       this.okMsg.set(`Mesa ${creada.numero_de_mesa} creada y QR generado.`);
       this.selectedMesa.set({ ...creada, qr_mesa: qrUrl });
       this.qrPreviewUrl.set(qrUrl);
       this.mostrarOk.set(true);
-
-      // 6) Refrescar listado si está visible
-      if (this.mostrandoLista()) await this.refrescarLista();
     } catch (e: any) {
-      if (mesaIdCreada) {
-        try { await this.mesasSvc.eliminarMesa(mesaIdCreada); } catch {}
-      }
+      if (mesaIdCreada) { try { await this.mesasSvc.eliminarMesa(mesaIdCreada); } catch {} }
       console.error(e);
       this.swalError(e?.message || 'No se pudo crear la mesa con su QR.');
     } finally {
@@ -181,155 +159,16 @@ export class MesasPage {
     }
   }
 
-  // ========= LISTADO =========
-  async toggleLista() {
-    const show = !this.mostrandoLista();
-    this.mostrandoLista.set(show);
-    if (show) await this.refrescarLista();
-  }
-
-  async refrescarLista() {
-    this.cargandoLista.set(true);
-    try {
-      const data = await this.mesasSvc.listarMesas();
-      this.mesas.set(data);
-
-      const map: Record<number, boolean> = {};
-      for (const m of data) map[m.numero_de_mesa] = true;
-      this.imgLoading.set(map);
-    } catch (e: any) {
-      this.swalError(e?.message || 'No se pudo cargar el listado.');
-    } finally {
-      this.cargandoLista.set(false);
-    }
-  }
-
-  onImgWillLoad(n: number) { this.setImgLoading(n, true); }
-  onImgDidLoad(n: number) { this.setImgLoading(n, false); }
-  onImgError(m: MesaRow) {
-    this.setImgLoading(m.numero_de_mesa, false);
-    (m as any).foto_url = 'assets/imgs/mesa_placeholder.png';
-  }
-  private setImgLoading(n: number, v: boolean) {
-    const curr = { ...this.imgLoading() };
-    curr[n] = v;
-    this.imgLoading.set(curr);
-  }
-
-  // ========= QR: generar / ver =========
-  private setGenerandoQr(id: number, v: boolean) {
-    this.generandoQr.set({ ...this.generandoQr(), [id]: v });
-  }
-
-  async generarQr(m: MesaRow) {
-    this.setGenerandoQr(m.id, true);
-    this.isEnviando.set(true);
-    try {
-      await this.mesasSvc.generarQrParaMesa(m);
-      this.abrirOk(`QR generado para la mesa ${m.numero_de_mesa}.`);
-      await this.refrescarLista();
-    } catch (e: any) {
-      console.error(e);
-      this.swalError(e?.message || 'No se pudo generar el QR.');
-    } finally {
-      this.setGenerandoQr(m.id, false);
-      this.isEnviando.set(false);
-    }
-  }
-
-  verQr(m: MesaRow) {
-    if (!m.qr_mesa) { this.swalWarn('Esta mesa todavía no tiene QR generado.'); return; }
-    this.selectedMesa.set(m);
-    this.okMsg.set(`QR de la mesa ${m.numero_de_mesa}`);
-    this.qrCargando.set(true);      // activar spinner
-    this.qrPreviewUrl.set(m.qr_mesa); // setear URL (el <img> ya se renderiza)
-    this.mostrarOk.set(true);
-  }
-
+  // QR (solo para modal post-alta)
   onQrImgLoaded() { this.qrCargando.set(false); }
   onQrImgError()  { this.qrCargando.set(false); this.swalError('No se pudo cargar la imagen del QR.'); }
 
-
-  // ========= Descargar / Compartir QR =========
-  private async getQrBlob(): Promise<Blob> {
-    const url = this.qrPreviewUrl();
-    if (!url) throw new Error('No hay QR para descargar/compartir.');
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('No se pudo obtener la imagen del QR.');
-    return await res.blob();
+  // Navegar al nuevo listado
+  irAMesasCargadas() {
+    this.router.navigateByUrl('/mesas-cargadas');
   }
 
-  private async blobToBase64(blob: Blob): Promise<string> {
-    const buf = await blob.arrayBuffer();
-    let binary = '';
-    const bytes = new Uint8Array(buf);
-    const len = bytes.byteLength;
-    for (let i = 0; i < len; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
-  }
-
-  private isShareCancel(err: any): boolean {
-    const name = (err?.name || '').toLowerCase();
-    const msg  = (err?.message || '').toLowerCase();
-    return name === 'aborterror' || msg.includes('abort') || msg.includes('cancel');
-  }
-
-  private fileNameForCurrentQr(): string {
-    const n = this.selectedMesa()?.numero_de_mesa;
-    return `qr_mesa_${n ?? 'saosa'}.png`;
-  }
-
-  // async descargarQr() { ... }  // (sin cambios)
-
-  async compartirQr() {
-    try {
-      const blob = await this.getQrBlob();
-      const nombre = this.fileNameForCurrentQr();
-
-      if (!Capacitor.isNativePlatform()) {
-        const file = new File([blob], nombre, { type: 'image/png' });
-        const navAny = navigator as any;
-
-        if (navAny?.share && navAny?.canShare?.({ files: [file] })) {
-          await navAny.share({
-            title: 'QR de mesa SAOSA',
-            text: `QR mesa ${this.selectedMesa()?.numero_de_mesa ?? ''}`,
-            files: [file],
-          });
-        } else {
-          const a = document.createElement('a');
-          const url = URL.createObjectURL(blob);
-          a.href = url;
-          a.download = nombre;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-        }
-        return;
-      }
-
-      const base64 = await this.blobToBase64(blob);
-      await Filesystem.writeFile({ path: nombre, data: base64, directory: Directory.Cache });
-      const { uri } = await Filesystem.getUri({ path: nombre, directory: Directory.Cache });
-
-      await Share.share({
-        title: 'QR de mesa SAOSA',
-        text: `QR mesa ${this.selectedMesa()?.numero_de_mesa ?? ''}`,
-        url: uri,
-        dialogTitle: 'Compartir QR',
-      });
-    } catch (e: any) {
-      console.warn('Share aborted or failed:', e);
-      if (this.isShareCancel(e)) {
-        this.swalWarn('No se compartió.');
-        return;
-      }
-      this.swalError(e?.message || 'No se pudo compartir el QR.');
-    }
-  }
-
-  // ========= SWEETALERT =========
+  // SWEETALERT
   private swalWarn(msg: string) {
     return Swal.fire({ icon: 'warning', title: 'Atención', text: msg, position: 'center', heightAuto: false, backdrop: true });
   }
@@ -338,6 +177,4 @@ export class MesasPage {
   }
 
   get f() { return this.form.controls; }
-
-
 }

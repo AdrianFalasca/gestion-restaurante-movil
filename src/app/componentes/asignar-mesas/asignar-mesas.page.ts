@@ -2,9 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonContent, IonHeader, IonToolbar, IonTitle,
-  IonButton, IonGrid, IonRow, IonCol, IonImg
+  IonButton, IonGrid, IonRow, IonCol, IonImg, IonBadge
 } from '@ionic/angular/standalone';
-
 import { lastValueFrom } from 'rxjs';
 
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
@@ -13,8 +12,7 @@ import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { NavbarComponent } from "../../comp-reutilizables/navbar/navbar.component";
 import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component";
 import { OkModalComponent } from "../modales/ok-modal/ok-modal.component";
-
-// ⬇️ IMPORTAR el servicio de push
+import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { PushService } from 'src/app/servicios/push-service';
 
 interface EsperaUI extends EsperaItem {}
@@ -26,7 +24,8 @@ interface EsperaUI extends EsperaItem {}
     CommonModule,
     IonContent,
     IonButton, IonGrid, IonRow, IonCol,
-    NavbarComponent, SaosaSpinnerComponent, OkModalComponent
+    NavbarComponent, SaosaSpinnerComponent, OkModalComponent,
+    IonBadge, ConfirmacionModalComponent
   ],
   templateUrl: './asignar-mesas.page.html',
   styleUrls: ['./asignar-mesas.page.scss'],
@@ -35,26 +34,24 @@ export class AsignarMesasPage implements OnInit {
   private mesasSvc  = inject(MesasService);
   private esperaSvc = inject(EsperaService);
   private usuarios  = inject(UsuarioService);
-  // ⬇️ INYECTAR PushService
   private push      = inject(PushService);
 
   cargando = signal<boolean>(false);
 
-  // Datos
   mesasDisponibles = signal<MesaRow[]>([]);
   listaEspera      = signal<EsperaUI[]>([]);
-
-  // Selección de cliente (lista_espera)
   seleccion        = signal<EsperaUI | null>(null);
 
-  // Enriquecimiento usuarios
   usuariosById     = signal<Record<string, { nombre?: string; email?: string }>>({});
 
-  // Modal OK
   okShow    = signal<boolean>(false);
   okTitulo  = signal<string>('Operación exitosa');
   okMensaje = signal<string>('');
   okBoton   = signal<string>('Aceptar');
+
+  //  Modal de confirmación
+  mostrarConfirmacion = signal<boolean>(false);
+  mesaSeleccionada = signal<MesaRow | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.refrescar();
@@ -63,15 +60,20 @@ export class AsignarMesasPage implements OnInit {
   async refrescar(): Promise<void> {
     this.cargando.set(true);
     try {
-      // Mesas disponibles
       const mesas = await this.mesasSvc.listarMesas();
-      this.mesasDisponibles.set((mesas ?? []).filter(m => (m.estado ?? 'disponible') === 'disponible'));
+      const sorted = (mesas ?? [])
+        .slice()
+        .sort((a, b) => {
+          const aDisp = (a.estado ?? 'disponible') === 'disponible' ? 0 : 1;
+          const bDisp = (b.estado ?? 'disponible') === 'disponible' ? 0 : 1;
+          if (aDisp !== bDisp) return aDisp - bDisp; // ✅ primero disponibles
+          return Number(a.numero_de_mesa) - Number(b.numero_de_mesa); // ✅ luego orden numérico
+        });
+      this.mesasDisponibles.set(sorted);
 
-      // Lista de espera (estado 'esperando')
       const espera = await this.esperaSvc.listarActivos();
       this.listaEspera.set(espera);
 
-      // Enriquecer nombres (nombre/email)
       const ids = Array.from(new Set(espera.map(e => e.usuario_id).filter(v => v !== null && v !== undefined)));
       if (ids.length) {
         const detalles = await this.usuarios.traerUsuariosPorIds(ids as any);
@@ -88,52 +90,85 @@ export class AsignarMesasPage implements OnInit {
     }
   }
 
-  // Helpers UI
+
   nombreDeUsuario(id: number | string): string {
-    const key = String(id);
-    const u = this.usuariosById()[key];
-    return u?.nombre || u?.email || `Usuario ${key.slice(0, 6)}`;
+    const u = this.usuariosById()[String(id)];
+    return u?.nombre || u?.email || `Usuario ${String(id).slice(0, 6)}`;
   }
 
   seleccionarCliente(row: EsperaUI) {
     this.seleccion.set(row);
   }
 
+  isOcupada(mesa: MesaRow): boolean {
+    return (mesa.estado ?? 'disponible') === 'ocupada';
+  }
+
+  estadoColor(mesa: MesaRow): 'success' | 'danger' | 'medium' {
+    const st = (mesa.estado ?? 'disponible');
+    if (st === 'ocupada') return 'danger';
+    if (st === 'disponible') return 'success';
+    return 'medium';
+  }
+
+  estadoLabel(mesa: MesaRow): string {
+    const st = (mesa.estado ?? 'disponible');
+    if (st === 'ocupada') return 'Ocupada';
+    if (st === 'disponible') return 'Disponible';
+    return st;
+  }
+
+  // ⬇️ Abrir modal de confirmación
+  abrirConfirmacion(mesa: MesaRow) {
+    if (!this.seleccion()) return;
+    this.mesaSeleccionada.set(mesa);
+    this.mostrarConfirmacion.set(true);
+  }
+
+  // ⬇️ Manejar respuesta del modal
+  onRespuestaConfirmacion(confirmado: boolean) {
+    this.mostrarConfirmacion.set(false);
+    const mesa = this.mesaSeleccionada();
+    if (confirmado && mesa) {
+      this.asignar(mesa);
+    } else {
+      this.mesaSeleccionada.set(null);
+    }
+  }
+
   async asignar(mesa: MesaRow) {
     const cliente = this.seleccion();
     if (!cliente) return;
+    if (this.isOcupada(mesa)) return;
 
     this.cargando.set(true);
     try {
-      // 1) Asignar y cerrar espera
       await this.mesasSvc.asignarMesa(mesa.id as number, cliente.usuario_id as number);
       await this.esperaSvc.marcarAtendido(cliente.id as number);
 
-      // 2) Enviar PUSH al usuario asignado (por usuario_id)
       try {
         const resp: any = await lastValueFrom(
           this.push.enviarPushAUsuario(
             cliente.usuario_id as number,
             '¡Tu mesa está lista!',
             `Te asignamos la mesa #${mesa.numero_de_mesa}.`,
-            { route: '/mis-reservas' } // opcional
+            { route: '/mis-reservas' }
           )
         );
-        console.log('[Push] response:', resp); // debería tener ok/sent/pruned/total
+        console.log('[Push] response:', resp);
       } catch (e) {
         console.error('[Push] HTTP error:', e);
       }
 
-      // 3) Modal de feedback
       const userName = this.nombreDeUsuario(cliente.usuario_id);
       this.okTitulo.set('Mesa asignada');
       this.okMensaje.set(`La mesa #${mesa.numero_de_mesa} fue asignada a ${userName}.`);
       this.okBoton.set('Aceptar');
       this.okShow.set(true);
 
-      // 4) Refresco UI
       await this.refrescar();
       this.seleccion.set(null);
+      this.mesaSeleccionada.set(null);
     } finally {
       this.cargando.set(false);
     }
@@ -152,6 +187,5 @@ export class AsignarMesasPage implements OnInit {
     }
   }
 
-  // trackBy genérico
   trackById = (_: number, x: { id: number | string }) => x.id;
 }

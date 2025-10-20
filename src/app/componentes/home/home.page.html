@@ -140,40 +140,41 @@
     </div>
     }
 
-    <!-- Acciones por rol -->
-    <div>
-      @if (auth.usuarioActual!.rol == 'duenio' || auth.usuarioActual!.rol == 'supervisor') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">➕ Agregar usuario</ion-button>
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
-        <ion-icon name="restaurant-outline" slot="start"></ion-icon> 🪑 Cargar Nueva Mesa
-      </ion-button>
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
-        <ion-icon name="person-outline"></ion-icon> Aprobar Clientes
-      </ion-button>
-      }
-      @else if (auth.usuarioActual!.rol == 'cocinero') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍳 Pedidos
-        pendientes</ion-button>
-      <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">🍽️ Agregar plato</ion-button>
-      }
-      @else if (auth.usuarioActual!.rol == 'mozo') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/consultas']">💬 Consultas por mesa</ion-button>
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">🍲 Ver Pedidos</ion-button>
-      }
-      @else if (auth.usuarioActual!.rol == 'bartender') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍵 Pedidos
-        pendientes</ion-button>
-      <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">🍹Agregar bebida</ion-button>
-      }
-      @else if (auth.usuarioActual!.rol == 'maitre') {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
-        <ion-icon name="person-outline"></ion-icon> Agregar usuario
-      </ion-button>
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/maitre/asignar']">
-        <ion-icon name="restaurant-outline" slot="start"></ion-icon> Asignar mesa a cliente
-      </ion-button>
-      }
-    </div>
+      <!-- Acciones por rol -->
+      <div>
+        @if (auth.usuarioActual!.rol == 'duenio' || auth.usuarioActual!.rol == 'supervisor') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">➕ Agregar usuario</ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
+            <ion-icon name="restaurant-outline" slot="start"></ion-icon> 🪑 Cargar Nueva Mesa
+          </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas-cargadas']">
+            <ion-icon name="restaurant-outline" slot="start"></ion-icon> 🪑 Ver Mesas
+          </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
+            <ion-icon name="person-outline"></ion-icon> Aprobar Clientes
+          </ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'cocinero') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍳 Pedidos pendientes</ion-button>
+          <ion-button expand="block" [routerLink]="['/platos/alta']" class="ion-margin-top">🍽️ Agregar plato</ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'mozo') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/consultas']">💬 Consultas por mesa</ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">🍲 Ver Pedidos</ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'bartender') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍵 Pedidos pendientes</ion-button>
+          <ion-button expand="block" [routerLink]="['/bebidas/alta']" class="ion-margin-top">🍹Agregar bebida</ion-button>
+        }
+        @else if (auth.usuarioActual!.rol == 'maitre') {
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">
+            <ion-icon name="person-outline"></ion-icon> Agregar usuario
+          </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/maitre/asignar']">
+            <ion-icon name="restaurant-outline" slot="start"></ion-icon> Asignar mesa a cliente
+          </ion-button>
+        }
+      </div>
 
     } @else {
     <!-- Logo para no logueado -->
