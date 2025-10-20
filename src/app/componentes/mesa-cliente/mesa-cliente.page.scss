@@ -223,3 +223,12 @@ ion-content::part(scroll) {
   background: rgba(255, 255, 255, .08);
   font-weight: 800;
 }
+
+/* ===== Descuento (estilos extra) ===== */
+.cart-modal .descuento-item .total-monto {
+  color: #ff6b6b;
+  font-weight: 800;
+}
+.cart-modal .total-pagar .total-monto {
+  font-size: 1.2rem;
+}

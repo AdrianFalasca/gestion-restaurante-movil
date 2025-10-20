@@ -74,7 +74,13 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // Carrito (modal)
   carritoAbierto = signal<boolean>(false);
   resumenPedido = signal<Array<{ producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>>([]);
-  totalPedido = signal<number>(0);
+
+  // Totales
+  totalPedido = signal<number>(0);      // compat: subtotal “crudo” (sin descuento)
+  subtotal = signal<number>(0);         // subtotal explícito
+  descuentoPct = signal<number>(0);     // 0, 10, 15, 20 (puede venir 10.00, etc.)
+  descuentoMonto = signal<number>(0);
+  totalConDescuento = signal<number>(0);
 
   // 🔴 Realtime unsubscribe
   private unsubscribePedido?: () => void;
@@ -90,7 +96,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
-  }
+    }
 
   private setCantidad(productoId: number, cant: number) {
     const map = { ...this.cantidades() };
@@ -235,8 +241,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
           this.mostrarToast('👩‍🍳 Tu pedido está en preparación', 'info', 2000);
         }
 
-        if (this.carritoAbierto()) {
-          this.cargarResumenCarrito(nuevo.id).catch(console.error);
+        if (this.carritoAbierto() && nuevo?.id) {
+          await this.cargarResumenCarrito(nuevo.id);
         }
       });
     });
@@ -384,8 +390,23 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private async cargarResumenCarrito(pedidoId: number) {
     const resumen = await this.pedidosSrv.listarResumenPedido(pedidoId);
     this.resumenPedido.set(resumen);
-    const total = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
-    this.totalPedido.set(total);
+
+    const subtotal = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
+    this.subtotal.set(+subtotal.toFixed(2));
+
+    // % de descuento desde el pedido actual (puede venir como 10, 10.00, null)
+    const pctRaw = Number(this.pedidoActual()?.descuento ?? 0);
+    const pct = Number.isFinite(pctRaw) ? pctRaw : 0;
+    this.descuentoPct.set(+pct.toFixed(2));
+
+    const descMonto = +(subtotal * (pct / 100)).toFixed(2);
+    this.descuentoMonto.set(descMonto);
+
+    const totalCd = +(subtotal - descMonto).toFixed(2);
+    this.totalConDescuento.set(totalCd);
+
+    // Compat: tu código existente usa totalPedido como total “crudo”
+    this.totalPedido.set(subtotal);
   }
 
   async confirmarPedido() {
@@ -424,6 +445,10 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.carritoAbierto.set(false);
       this.resumenPedido.set([]);
       this.totalPedido.set(0);
+      this.subtotal.set(0);
+      this.descuentoPct.set(0);
+      this.descuentoMonto.set(0);
+      this.totalConDescuento.set(0);
 
       this.pedidoActual.set({ ...ped, estado: PedidoEstado.Solicitado });
       this.edicionBloqueada.set(true);

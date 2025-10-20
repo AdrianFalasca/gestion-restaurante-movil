@@ -11,10 +11,6 @@
 
       <!-- Header con botón de carrito -->
       <div class="header-line">
-        <!-- <div class="ion-text-center">
-          <h2>Menú</h2>
-        </div> -->
-
         <div class="pedido-status-wrap">
           <ion-button
             class="cart-btn"
@@ -40,7 +36,7 @@
 
       <ng-template #listo>
         <div class="grid">
-          <ion-card *ngFor="let p of productos()" class="container-saosa">
+          <ion-card *ngFor="let p of productos()" class="producto-card container-saosa">
             <ion-card-header>
               <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
             </ion-card-header>
@@ -65,7 +61,7 @@
                   ➕ Agregar
                 </ion-button>
 
-                <!-- 🔴 Quitar SOLO si hay al menos 1 de este producto -->
+                <!-- Quitar SOLO si hay al menos 1 de este producto -->
                 <ion-button
                   *ngIf="getCantidad(p) > 0"
                   expand="block"
@@ -117,8 +113,13 @@
             <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" color="tertiary" slot="start">
               Listo
             </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" color="terciary" slot="start">
+            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" color="tertiary" slot="start">
               Entregado
+            </ion-badge>
+
+            <!-- Badge de descuento a la derecha -->
+            <ion-badge *ngIf="(pedidoActual()?.descuento ?? 0) > 0" color="warning" slot="end">
+              -{{ (pedidoActual()?.descuento ?? 0) | number:'1.0-2' }}%
             </ion-badge>
 
             <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
@@ -180,9 +181,20 @@
               </ion-item>
             </ion-list>
 
+            <!-- Totales -->
             <ion-item class="total-item">
-              <ion-label><strong>Total</strong></ion-label>
-              <div slot="end" class="total-monto">${{ totalPedido() }}</div>
+              <ion-label>Subtotal</ion-label>
+              <div slot="end" class="total-monto">${{ subtotal() | number:'1.2-2' }}</div>
+            </ion-item>
+
+            <ion-item *ngIf="descuentoPct() > 0" class="total-item descuento-item">
+              <ion-label>Descuento ({{ descuentoPct() | number:'1.0-2' }}%)</ion-label>
+              <div slot="end" class="total-monto">- ${{ descuentoMonto() | number:'1.2-2' }}</div>
+            </ion-item>
+
+            <ion-item class="total-item total-pagar">
+              <ion-label><strong>Total a pagar</strong></ion-label>
+              <div slot="end" class="total-monto">${{ totalConDescuento() | number:'1.2-2' }}</div>
             </ion-item>
 
             <ng-template #vacio>
@@ -233,7 +245,7 @@
       <ion-header>
         <ion-toolbar class="cart-toolbar">
           <ion-badge color="tertiary" slot="start">Recibido</ion-badge>
-          <ion-title>🥙 Disfrute de su pedido!</ion-title>
+          <ion-title>🥙 ¡Disfrutá tu pedido!</ion-title>
         </ion-toolbar>
       </ion-header>
 
