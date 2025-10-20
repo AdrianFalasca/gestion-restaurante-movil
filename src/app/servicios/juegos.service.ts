@@ -4,6 +4,14 @@ import { PedidosService } from './pedidos.service';
 
 type JuegoClave = 'tateti' | 'ahorcado' | 'mayor_menor';
 
+type ResIntento = {
+  esPrimerIntento: boolean;
+  descuentoAplicado: boolean;
+  descuentoValor: number | null;
+  // si NO fue primer intento, devolvemos cómo fue ese primer registro real
+  primerRegistro?: { juego: JuegoClave; gano: boolean };
+};
+
 @Injectable({ providedIn: 'root' })
 export class JuegosService {
   private supa = inject(SupabaseService);
@@ -18,7 +26,7 @@ export class JuegosService {
     juego: JuegoClave,
     gano: boolean,
     descuentoPorcentaje: number
-  ): Promise<{ esPrimerIntento: boolean; descuentoAplicado: boolean; descuentoValor: number | null }> {
+  ): Promise<ResIntento> {
 
     // 1) Intentar “congelar” el primer intento global (si ya existe, no inserta nada)
     const { data: inserted, error: upsertErr } = await this.supa.supabase
@@ -27,21 +35,47 @@ export class JuegosService {
         [{ pedido_id: pedidoId, juego, gano }],
         { onConflict: 'pedido_id', ignoreDuplicates: true }
       )
-      .select(); // si insertó → 1 fila; si estaba, → []
+      .select(); // si insertó → [row]; si ya existía → []
 
     if (upsertErr) throw upsertErr;
 
     const esPrimerIntento = Array.isArray(inserted) && inserted.length > 0;
 
-    // 2) Si no es primer intento, o no ganó, no hay descuento
-    if (!esPrimerIntento || !gano) {
-      return { esPrimerIntento, descuentoAplicado: false, descuentoValor: null };
+    // 2) NO fue primer intento → traer el primer registro real para poder explicar el motivo
+    if (!esPrimerIntento) {
+      const { data: first, error: selErr } = await this.supa.supabase
+        .from('primer_intento_pedido')
+        .select('juego, gano')
+        .eq('pedido_id', pedidoId)
+        .maybeSingle(); // null si no hay; no debería pasar por la PK
+
+      if (selErr) throw selErr;
+
+      return {
+        esPrimerIntento: false,
+        descuentoAplicado: false,
+        descuentoValor: null,
+        primerRegistro: first
+          ? { juego: first.juego as JuegoClave, gano: !!first.gano }
+          : undefined,
+      };
     }
 
-    // 3) Primer intento + ganó → aplicar % (solo si pedidos.descuento está NULL)
-    const { aplicado, porcentaje } = await this.pedidos.aplicarDescuentoPorcentaje(pedidoId, descuentoPorcentaje);
+    // 3) Fue primer intento, pero NO ganó → no hay descuento
+    if (!gano) {
+      return { esPrimerIntento: true, descuentoAplicado: false, descuentoValor: null };
+    }
 
-    return { esPrimerIntento: true, descuentoAplicado: aplicado, descuentoValor: porcentaje };
+    // 4) Fue primer intento y ganó → aplicar % (solo si pedidos.descuento está NULL)
+    const { aplicado, porcentaje } = await this.pedidos.aplicarDescuentoPorcentaje(
+      pedidoId,
+      descuentoPorcentaje
+    );
 
+    return {
+      esPrimerIntento: true,
+      descuentoAplicado: aplicado,
+      descuentoValor: porcentaje,
+    };
   }
 }

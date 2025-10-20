@@ -1,21 +1,11 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  NgZone,
-  ChangeDetectorRef,
-  OnInit,
-  isDevMode,
-} from '@angular/core';
+import { Component, computed, effect, inject, signal, NgZone, ChangeDetectorRef, OnInit, isDevMode } from '@angular/core';
 import { IonContent, IonButton } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
 
-// 👇 Nuevo: servicios de pedido y juegos (primer intento + descuento)
+// Servicios de pedido y juegos
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { JuegosService } from 'src/app/servicios/juegos.service';
 
@@ -37,7 +27,6 @@ export class MayorMenorPage implements OnInit {
   private zone = inject(NgZone);
   private cdr = inject(ChangeDetectorRef);
 
-  // 👇 Nuevo
   private pedidos = inject(PedidosService);
   private juegos = inject(JuegosService);
   private pedidoId!: number | null;
@@ -90,13 +79,12 @@ export class MayorMenorPage implements OnInit {
   mensaje = computed(() => this._okMsg());
   botonAceptar = computed(() => this._okBtn());
 
-  // 👇 Solo en dev mostramos el botón de prueba
   readonly dev = isDevMode();
 
   constructor() {
     this.reiniciar();
     effect(() => {
-      // no-op: hook para futuros side-effects
+      // no-op
     });
   }
 
@@ -127,7 +115,7 @@ export class MayorMenorPage implements OnInit {
 
     this._thinking.set(true);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const esMayor = prox.valor > act.valor;
       const acierto = eleccion === 'MAYOR' ? esMayor : !esMayor;
 
@@ -154,57 +142,69 @@ export class MayorMenorPage implements OnInit {
             : `Perdiste. Aciertos ${this._score()}/${this.RONDA_TOTAL}`
         );
 
-        // Modal base
+        // UI base del modal
         this._okTitle.set(gano ? '¡Ronda ganada!' : 'Ronda finalizada');
         this._okMsg.set(this._finalMsg());
         this._showOk.set(true);
 
-        // 👇 Primer intento del pedido (global): si ganó en su primera ronda
+        // === CAMBIO: registrar SIEMPRE el resultado de la PRIMER ronda del pedido (gane o pierda)
         this.partidasJugadas.update((v) => v + 1);
-        if (gano && this.partidasJugadas() === 1 && !this.descuentoAplicado()) {
-          this.onWinFirstTry();
+
+        if (this.pedidoId && this.partidasJugadas() === 1) {
+          try {
+            const r = await this.juegos.registrarIntentoYAplicarDescuento(
+              this.pedidoId,
+              'mayor_menor',
+              gano,
+              DESCUENTO_PCT
+            );
+
+            if (gano) {
+              this.descuentoAplicado.set(true);
+
+              if (r.esPrimerIntento && r.descuentoAplicado) {
+                this._okTitle.set('¡Felicitaciones!');
+                this._okMsg.set(`Se aplicó un ${DESCUENTO_PCT}% de descuento 🎉`);
+              } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+                this._okTitle.set('¡Ganaste!');
+                this._okMsg.set('Fue tu primer intento, pero el pedido ya tenía descuento.');
+              } else {
+                // NO fue primer intento → explicar motivo real
+                if (r.primerRegistro?.gano) {
+                  this._okTitle.set('¡Ganaste!');
+                  this._okMsg.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+                } else {
+                  this._okTitle.set('¡Ganaste!');
+                  this._okMsg.set(
+                    `Ya se consumió el primer intento (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador. ` +
+                    'El descuento solo aplica si ganás en el primer intento.'
+                  );
+                }
+              }
+            } else {
+              // PERDIÓ en su primera ronda (para este pedido)
+              if (r.esPrimerIntento) {
+                this._okMsg.set('El descuento solo aplica si ganás en tu primer intento.');
+              } else if (r.primerRegistro?.gano) {
+                this._okMsg.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+              } else {
+                this._okMsg.set(
+                  `El primer intento ya se usó (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador.`
+                );
+              }
+            }
+          } catch {
+            // silencioso: no rompemos la UX si falla el registro
+          } finally {
+            this._showOk.set(true);
+          }
         }
-      }
 
-      this.zone.run(() => this.cdr.detectChanges());
-    }, 180);
-  }
-
-  private async onWinFirstTry() {
-    this.descuentoAplicado.set(true);
-
-    if (!this.pedidoId) {
-      // Sin pedido activo: informamos pero no rompemos
-      this._okTitle.set('¡Ganaste!');
-      this._okMsg.set('Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.');
-      this._showOk.set(true);
-      return;
-    }
-
-    try {
-      const r = await this.juegos.registrarIntentoYAplicarDescuento(
-        this.pedidoId,
-        'mayor_menor',
-        true, // ganó
-        DESCUENTO_PCT
-      );
-
-      if (r.esPrimerIntento && r.descuentoAplicado) {
-        this._okTitle.set('¡Felicitaciones!');
-        this._okMsg.set(`Se aplicó un ${DESCUENTO_PCT}% de descuento 🎉`);
-      } else if (r.esPrimerIntento && !r.descuentoAplicado) {
-        this._okTitle.set('¡Ganaste!');
-        this._okMsg.set('Fue tu primer intento, pero el pedido ya tenía descuento.');
+        this.zone.run(() => this.cdr.detectChanges());
       } else {
-        this._okTitle.set('¡Ganaste!');
-        this._okMsg.set('Ya habías obtenido el descuento por tu primer intento en este pedido 🎉');
+        this.zone.run(() => this.cdr.detectChanges());
       }
-    } catch {
-      this._okTitle.set('¡Ganaste!');
-      this._okMsg.set('No pudimos registrar el premio. Intentá de nuevo.');
-    } finally {
-      this._showOk.set(true);
-    }
+    }, 180);
   }
 
   siguiente() {
@@ -260,8 +260,17 @@ export class MayorMenorPage implements OnInit {
         this._okTitle.set('Aviso');
         this._okMsg.set('Fue primer intento, pero el pedido ya tenía descuento.');
       } else {
-        this._okTitle.set('Aviso');
-        this._okMsg.set('Ya se había consumido el primer intento de este pedido.');
+        // NO fue primer intento → dar motivo real
+        if (r.primerRegistro?.gano) {
+          this._okTitle.set('Aviso');
+          this._okMsg.set(`El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`);
+        } else {
+          this._okTitle.set('Aviso');
+          this._okMsg.set(
+            `Ya se consumió el primer intento (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador. ` +
+            'El descuento solo aplica si ganás en el primer intento.'
+          );
+        }
       }
     } catch (e: any) {
       this._okTitle.set('Error');

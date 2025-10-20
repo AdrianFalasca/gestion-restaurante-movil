@@ -9,7 +9,7 @@ import { EstadoJuego } from './estadoJuego.enum';
 import { IonicModule } from "@ionic/angular";
 import { NavbarComponent } from '../../../comp-reutilizables/navbar/navbar.component';
 
-// 👇 NUEVO: servicios para pedido + descuento (igual que en Tatetí)
+// Pedido + descuento
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { JuegosService } from 'src/app/servicios/juegos.service';
 
@@ -25,7 +25,6 @@ export class AhorcadoPage implements OnInit {
   usuarios = inject(UsuarioService);
   auth = inject(AuthService);
 
-  // 👇 NUEVO
   private pedidosSrv = inject(PedidosService);
   private juegosSrv = inject(JuegosService);
 
@@ -62,22 +61,19 @@ export class AhorcadoPage implements OnInit {
   nuevoRanking = signal<any[]>([]);
   idUsuarioACtual = signal<number>(0);
 
-  // 👇 NUEVO: intento “global” por partida y control de descuento
+  // intento global por pedido
   pedidoId!: number;
   partidasJugadas = signal(0);
   descuentoAplicado = signal(false);
 
   ngOnInit() {
-    // Iniciar partida de inmediato (para ver casilleros)
     this.inicializarJuego();
 
-    // Cargar usuario en paralelo
     this.auth.traerUsuarioActual().then((usuario) => {
       this.usuarioActual.set([usuario]);
       this.idUsuarioACtual.set(this.usuarioActual()[0]?.id ?? 0);
     });
 
-    // 👇 NUEVO: tomar pedido actual (igual que Tatetí)
     const id = this.pedidosSrv.pedidoActualId();
     if (id) this.pedidoId = id;
   }
@@ -90,7 +86,6 @@ export class AhorcadoPage implements OnInit {
     this.estadoJuego = EstadoJuego.Jugando;
     this.mensaje = '';
 
-    // Reset visual de teclas
     setTimeout(() => {
       this.abecedario.forEach((_, i) => {
         const b = document.getElementById('btn-' + i);
@@ -127,28 +122,71 @@ export class AhorcadoPage implements OnInit {
   comprobarEstadoJuego(acerto: boolean, arr: Letra[]) {
     if (acerto) {
       if (this.comprobarSiGano(arr)) {
-        this.finalizarJuego("¡Felicidades! Sumaste 1 punto 🎉", 1, EstadoJuego.Ganado);
+        this.finalizarJuego("¡Felicidades! Ganaste 🎉", 1, EstadoJuego.Ganado);
       }
     } else {
       this.intentos++;
       this.imagenUrl = this.images[this.intentos];
       if (this.intentos >= this.intentosMax) {
-        this.finalizarJuego("Game Over. Perdiste 1 punto.", -1, EstadoJuego.Perdido);
+        this.finalizarJuego("Game Over.", -1, EstadoJuego.Perdido);
       }
     }
   }
 
-  finalizarJuego(mensaje: string, puntos: number, estado: EstadoJuego) {
+  // ⚠️ Cambio principal: registrar SIEMPRE el resultado del PRIMER intento de este pedido (gane o pierda)
+  async finalizarJuego(mensaje: string, puntos: number, estado: EstadoJuego) {
     this.mensaje = mensaje;
     this.puntuacion.set(this.puntuacion() + puntos);
     this.estadoJuego = estado;
 
-    // 👇 NUEVO: contar partida y, si ganó en la PRIMERA, intentar descuento
-    this.partidasJugadas.update(v => v + 1);
+    // si hay pedido y es la PRIMER partida de este pedido en Ahorcado (la DB congela globalmente)
+    if (this.pedidoId && this.partidasJugadas() === 0) {
+      const ganoPrimera = (estado === EstadoJuego.Ganado);
 
-    if (estado === EstadoJuego.Ganado && this.partidasJugadas() === 1 && !this.descuentoAplicado()) {
-      this.onWinFirstTry(); // mismo flujo que en Tatetí
+      try {
+        const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
+          this.pedidoId,
+          'ahorcado',
+          ganoPrimera,
+          15 // %
+        );
+
+        if (ganoPrimera) {
+          this.descuentoAplicado.set(true);
+
+          if (r.esPrimerIntento && r.descuentoAplicado) {
+            this.mensaje = '¡Felicitaciones! Se aplicó un 15% de descuento 🎉';
+          } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+            this.mensaje = '¡Ganaste! Fue tu primer intento, pero el pedido ya tenía descuento.';
+          } else {
+            // NO fue primer intento
+            this.mensaje = r.primerRegistro?.gano
+              ? `¡Ganaste! El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`
+              : `¡Ganaste! Pero el primer intento (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) no fue ganador y ya se consumió. El descuento solo aplica si ganás en el primer intento.`;
+          }
+        } else {
+          // Perdió en la primera
+          if (r.esPrimerIntento) {
+            this.mensaje = 'El descuento solo aplica si ganás en tu primer intento. Podés seguir jugando por diversión.';
+          } else if (r.primerRegistro?.gano) {
+            this.mensaje = `El descuento ya se obtuvo en el primer intento jugando ${r.primerRegistro.juego}.`;
+          } else {
+            this.mensaje = `El primer intento ya se usó (jugando ${r.primerRegistro?.juego ?? 'otro juego'}) y no fue ganador.`;
+          }
+        }
+      } catch {
+        // si falla el registro, no rompemos la UX
+        if (ganoPrimera && !this.pedidoId) {
+          this.mensaje = 'Ganaste en tu primer intento, pero no se detectó un pedido activo.';
+        }
+      }
+    } else if (!this.pedidoId && estado === EstadoJuego.Ganado && this.partidasJugadas() === 0) {
+      // no hay pedido activo: aclaración amable
+      this.mensaje = 'Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.';
     }
+
+    // ahora sí avanzamos el contador local de partidas
+    this.partidasJugadas.update(v => v + 1);
   }
 
   presionarTecla(index: string) {
@@ -160,35 +198,5 @@ export class AhorcadoPage implements OnInit {
   cambiarColorBoton(index: string, acerto: boolean) {
     const btn = document.getElementById("btn-" + index);
     if (btn) { btn.classList.remove('ok','bad'); btn.classList.add(acerto ? 'ok' : 'bad'); btn.setAttribute('disabled','true'); }
-  }
-
-  // 👇 NUEVO: mismo flujo “primer intento” que Tatetí, aplicado a Ahorcado
-  private async onWinFirstTry() {
-    this.descuentoAplicado.set(true);
-
-    if (!this.pedidoId) {
-      // No hay pedido activo: comunicamos en el UI del juego
-      this.mensaje = 'Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.';
-      return;
-    }
-
-    try {
-      const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
-        this.pedidoId,
-        'ahorcado',
-        true,       // gana
-        15          // 15%
-      );
-
-      if (r.esPrimerIntento && r.descuentoAplicado) {
-        this.mensaje = '¡Felicitaciones! Se aplicó un 15% de descuento 🎉';
-      } else if (r.esPrimerIntento && !r.descuentoAplicado) {
-        this.mensaje = '¡Ganaste! Fue tu primer intento, pero el pedido ya tenía descuento.';
-      } else {
-        this.mensaje = '¡Ganaste! Ya habías obtenido el descuento por tu primer intento en este pedido!!';
-      }
-    } catch {
-      this.mensaje = 'Ganaste, pero no pudimos registrar el premio. Intentá de nuevo.';
-    }
   }
 }
