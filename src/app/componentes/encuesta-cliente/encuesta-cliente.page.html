@@ -3,6 +3,7 @@
 <ion-content [fullscreen]="true" class="bg-saosa">
   <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
 
+    <!-- banners -->
     <div *ngIf="msgOk()" class="msg ok">{{ msgOk() }}</div>
     <div *ngIf="msgErr()" class="msg err">{{ msgErr() }}</div>
 
@@ -15,7 +16,7 @@
           <div class="mhint" *ngIf="c.hint">{{ c.hint }}</div>
         </div>
 
-        <!-- === RADIO 1..5 (botones) === -->
+        <!-- RADIO 1..5 -->
         <ng-container *ngIf="c.tipo === 'radio'">
           <div class="num-select" role="radiogroup" [attr.aria-label]="c.label">
             <button
@@ -32,7 +33,7 @@
           <ion-note *ngIf="val(c.key) as v" class="mini-note">Seleccionado: {{ v }}</ion-note>
         </ng-container>
 
-        <!-- === SLIDER 1..5 === -->
+        <!-- SLIDER 1..5 -->
         <ng-container *ngIf="c.tipo === 'slider'">
           <ion-range
             class="likert-range"
@@ -49,7 +50,7 @@
       </div>
     </div>
 
-    <!-- errores globales de requeridos -->
+    <!-- errores globales -->
     <ion-note
       *ngIf="
         (f.calidad_comida.errors
@@ -65,7 +66,7 @@
       Completá los campos obligatorios (marcados con *) con un valor entre 1 y 5.
     </ion-note>
 
-    <!-- ⬇️ Comentario: queda EXACTAMENTE como lo tenías -->
+    <!-- Comentario -->
     <ion-item class="comentario-item">
       <ion-label position="floating">Comentario (opcional)</ion-label>
       <ion-textarea auto-grow="true" [counter]="true" [maxlength]="500" formControlName="comentario"></ion-textarea>
@@ -97,4 +98,12 @@
     [speedSec]="1.2"
     logoSrc="assets/imgs/logo_transparente.png">
   </saosa-spinner>
+
+  <!-- Modal OK/ERROR -->
+  <app-ok-modal
+    *ngIf="mostrarModal()"
+    [titulo]="modalTitulo()"
+    [mensaje]="modalMensaje()"
+    (cerrar)="onCerrarModal()">
+  </app-ok-modal>
 </ion-content>

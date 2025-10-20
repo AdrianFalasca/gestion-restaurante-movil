@@ -20,15 +20,19 @@
     <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }} {{ auth.usuarioActual.apellido | uppercase }} a
       saosaApp!.</h1>
 
-    <!-- Estado 1: aún no se escaneó nada -->
-    @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-    @if (!scanned() && !enFila() && !verMenu()) {
-    <div class="ion-margin-top">
-      <ion-button expand="block" class="scan-qr-code" (click)="escanearListaEspera()" [disabled]="isScanning()">
-        <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-        {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
-        @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-      </ion-button>
+      <!-- Estado 1: aún no se escaneó nada -->
+      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+        @if (!scanned() && !enFila() && !verMenu()) {
+          <div class="ion-margin-top">
+            <ion-button
+              expand="block"
+              class="scan-qr-code btn-giant"
+              (click)="escanearListaEspera()"
+              [disabled]="isScanning()">
+              <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+              {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
+              @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+            </ion-button>
 
       <!-- @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
               <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">

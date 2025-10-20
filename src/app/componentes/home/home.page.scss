@@ -106,3 +106,47 @@
 .scan-qr-code{
   font-size: large !important;
 }
+
+/* Botón gigante solo para el primer estado (cuando está solo) */
+.btn-giant {
+  /* Alto y tipografía grandes */
+  height: 88px;                /* cómodo para dedo */
+  font-size: 1.6rem;           /* texto grande */
+  --border-radius: 16px;
+
+  /* Más “cuerpo” del botón */
+  --padding-top: 18px;
+  --padding-bottom: 18px;
+  --padding-start: 20px;
+  --padding-end: 20px;
+
+  /* Icono más grande */
+  ion-icon {
+    font-size: 2rem;
+    margin-right: 6px;
+  }
+
+  /* Un poquito de presencia */
+  --box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+}
+
+/* Opcional: micro-animación para llamar la atención cuando no está en loading */
+.btn-giant:not([disabled]) {
+  animation: pulse-soft 1800ms ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.02); }
+}
+
+/* En pantallas pequeñas podés hacerlo aún más alto */
+@media (max-width: 420px) {
+  .btn-giant { height: 96px; font-size: 1.7rem; }
+}
+
+/* Ya tenías esta clase, la dejamos para asegurar tipografía grande si en algún
+   momento reutilizás scan-qr-code en otro lado. */
+.scan-qr-code{
+  font-size: large !important;
+}

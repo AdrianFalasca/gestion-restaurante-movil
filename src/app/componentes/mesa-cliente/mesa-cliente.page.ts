@@ -73,7 +73,13 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // Carrito (modal)
   carritoAbierto = signal<boolean>(false);
   resumenPedido = signal<Array<{ producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>>([]);
-  totalPedido = signal<number>(0);
+
+  // Totales
+  totalPedido = signal<number>(0);      // compat: subtotal “crudo” (sin descuento)
+  subtotal = signal<number>(0);         // subtotal explícito
+  descuentoPct = signal<number>(0);     // 0, 10, 15, 20 (puede venir 10.00, etc.)
+  descuentoMonto = signal<number>(0);
+  totalConDescuento = signal<number>(0);
   esperaPedido = signal<number>(0);
 
 
@@ -91,7 +97,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
-  }
+    }
 
   private setCantidad(productoId: number, cant: number) {
     const map = { ...this.cantidades() };
@@ -242,8 +248,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
           this.mostrarToast('👩‍🍳 Tu pedido está en preparación', 'info', 2000);
         }
 
-        if (this.carritoAbierto()) {
-          this.cargarResumenCarrito(nuevo.id).catch(console.error);
+        if (this.carritoAbierto() && nuevo?.id) {
+          await this.cargarResumenCarrito(nuevo.id);
         }
       });
     });
@@ -395,20 +401,6 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.resumenPedido.set(resumen);
     const total = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
     this.totalPedido.set(total);
-
-    // Calcular tiempo de espera máximo
-    const productos = this.productos();
-    const tiempos: number[] = [];
-
-    for (const r of resumen) {
-      const prod = productos.find(p => p.id === r.producto_id);
-      if (prod && prod.tiempo_prep_min) {
-        tiempos.push(Number(prod.tiempo_prep_min));
-      }
-    }
-
-    const maxTiempo = tiempos.length ? Math.max(...tiempos) : 0;
-    this.esperaPedido.set(maxTiempo);
   }
 
   async confirmarPedido() {
@@ -447,6 +439,10 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.carritoAbierto.set(false);
       this.resumenPedido.set([]);
       this.totalPedido.set(0);
+      this.subtotal.set(0);
+      this.descuentoPct.set(0);
+      this.descuentoMonto.set(0);
+      this.totalConDescuento.set(0);
 
       this.pedidoActual.set({ ...ped, estado: PedidoEstado.Solicitado });
       this.edicionBloqueada.set(true);

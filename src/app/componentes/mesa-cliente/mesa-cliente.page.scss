@@ -224,6 +224,24 @@ ion-content::part(scroll) {
   font-weight: 800;
 }
 
+/* ===== Descuento (estilos extra) ===== */
+.cart-modal .descuento-item .total-monto {
+  color: #ff6b6b;
+  font-weight: 800;
+}
+.cart-modal .total-pagar .total-monto {
+  font-size: 1.2rem;
+}
+
+/* ===== Descuento (estilos extra) ===== */
+.cart-modal .descuento-item .total-monto {
+  color: #ff6b6b;
+  font-weight: 800;
+}
+.cart-modal .total-pagar .total-monto {
+  font-size: 1.2rem;
+}
+
 
 .toolbar{
   color: #0f0f0f !important;

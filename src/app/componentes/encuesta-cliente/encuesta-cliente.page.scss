@@ -169,3 +169,31 @@ ion-content {
 
 .actions { margin-bottom: 8px; }
 .helper  { margin-bottom: 16px; }
+
+
+.saosa-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000; /* alto */
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.saosa-modal {
+  width: min(520px, 92vw);
+  border-radius: 16px;
+  padding: 18px 16px;
+  background: #1a1a1a;
+  color: #fff;
+  box-shadow: 0 10px 40px rgba(0,0,0,.45);
+}
+
+.saosa-actions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+}
