@@ -1,11 +1,70 @@
-.total-destacado {
-  --inner-padding-end: 8px;
-  .total-monto {
-    font-size: 1.2rem;
-  }
+ion-content.bg-saosa {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
 }
 
-.monto {
-  min-width: 90px;
-  text-align: end;
+
+.wrap {
+  display: flex;
+  justify-content: center;
+  align-items: stretch; 
+  height: 100%;
 }
+
+.container-saosa {
+  width: 90%;
+  height: 95%;      
+  border-radius: 16px;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column; 
+  overflow: hidden;       
+}
+
+
+.scroll-area {
+  flex: 1 1 auto; 
+  min-height: 0;  
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.total-item {
+  --inner-padding-end: 10px;
+  --inner-padding-start: 0px;
+  --padding-top: 3px;
+  --padding-bottom: 3px;
+}
+
+.descuento-item .total-monto { font-weight: 600; }
+.text-muted { color: var(--ion-color-medium); }
+
+.saosa-hr {
+  border: 0;
+  border-top: 1px solid var(--ion-color-medium, #92949c);
+  margin: 8px 0;
+  opacity: .6;
+  width: 95%;
+  margin-left: 2%;
+  margin-right: 2%;
+
+}
+
+.total-monto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; 
+  font-variant-numeric: tabular-nums;
+}
+
+ion-button.qr-inline {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --border-radius: 10px;
+  height: 28px;
+}
+
+
+

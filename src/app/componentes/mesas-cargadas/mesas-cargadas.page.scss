@@ -1,0 +1,245 @@
+.top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 0;
+}
+
+.list-actions {
+  padding: 12px;
+}
+
+.empty {
+  padding: 12px;
+  color: var(--ion-color-medium);
+  text-align: center;
+}
+
+/* Grid responsive de cards */
+.mesas-grid {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 520px) {
+  .mesas-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 820px) {
+  .mesas-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.mesa-card {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Foto arriba, centrada */
+.foto-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.06);
+  padding: 12px;
+}
+
+.foto-wrap img {
+  max-width: 220px;
+  width: 80%;
+  height: auto;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.foto-spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* ===== HEADER en dos líneas grandes y centradas ===== */
+.compact-header {
+  text-align: center;
+  padding: 8px 0 0;
+}
+
+/* Cada línea de datos */
+.compact-header .line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+  text-align: center;
+  margin: 6px 0;
+}
+
+/* Tamaño grande */
+.big-line {
+  font-size: 1.4rem;      /* 👈 línea principal */
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.second-line {
+  font-size: 1.3rem;      /* 👈 segunda línea */
+  font-weight: 700;
+}
+
+/* Estilos individuales */
+.line .mesa {
+  font-weight: 900;
+}
+
+.line .tipo {
+  font-weight: 800;
+  opacity: 0.95;
+}
+
+.line .cap {
+  font-weight: 800;
+}
+
+.line .estado {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.line .sep {
+  opacity: 0.5;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+/* Responsive */
+@media (max-width: 380px) {
+  .big-line {
+    font-size: 1.2rem;
+  }
+  .second-line {
+    font-size: 1.1rem;
+  }
+  .line .sep {
+    font-size: 1.1rem;
+  }
+}
+
+/* ===== Fila de botones ===== */
+.actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ===== Modal Saosa ===== */
+.saosa-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  z-index: 2147483600;
+}
+
+.saosa-modal {
+  background: #111;
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 16px;
+  width: min(92vw, 420px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.saosa-modal h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f48c2b;
+}
+
+.saosa-modal p {
+  margin: 0 0 14px;
+  opacity: 0.95;
+}
+
+/* ===== Preview QR ===== */
+.qr-preview {
+  display: grid;
+  place-items: center;
+  margin: 8px 0 12px;
+  padding: 10px;
+  background: #111111;
+  border-radius: 12px;
+  min-height: 180px;
+}
+
+.qr-img-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.qr-img-wrap img {
+  width: min(260px, 70vw);
+  height: auto;
+  display: block;
+}
+
+.qr-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.qr-actions-modal {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.saosa-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.saosa-actions .btn-confirm {
+  --background: #f48c2b;
+  --color: #111;
+  --border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding-inline: 14px;
+}
+
+/* ===== Estado con color según valor ===== */
+.estado {
+  font-weight: 900;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+/* Verde si está disponible */
+.estado-disponible {
+  color: #4CAF50; /* verde */
+}
+
+/* Rojo si está ocupada */
+.estado-ocupada {
+  color: #E53935; /* rojo */
+}

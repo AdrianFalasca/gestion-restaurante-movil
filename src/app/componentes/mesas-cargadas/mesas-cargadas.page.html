@@ -1,0 +1,117 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true">
+  <div class="top-actions">
+    <h1>Mesas cargadas</h1>
+    <ion-button fill="outline" size="small" (click)="volver()">Volver</ion-button>
+  </div>
+
+  <div class="list-actions">
+    <ion-button size="small" fill="outline" expand="block" (click)="refrescarLista()" [disabled]="cargandoLista()">
+      Refrescar
+    </ion-button>
+  </div>
+
+  <div class="mesas-grid" *ngIf="mesas().length > 0; else sinMesas">
+    <ion-card class="mesa-card" *ngFor="let m of mesas()">
+      <div class="foto-wrap">
+        <img
+          [src]="m.foto_url"
+          alt="Mesa {{ m.numero_de_mesa }}"
+          loading="lazy"
+          (error)="onImgError(m)"
+          (load)="onImgDidLoad(m.numero_de_mesa)"
+        />
+        <saosa-spinner
+          *ngIf="imgLoading()[m.numero_de_mesa]"
+          [show]="true"
+          backdrop="none"
+          [size]="40"
+          [speedSec]="1.2"
+          logoSrc="assets/imgs/logo_transparente.png"
+          class="foto-spinner"
+        ></saosa-spinner>
+      </div>
+<!-- 
+      <ion-card-header class="header-compact">
+        <div class="meta-line">
+          <span class="meta-item t-strong">MESA {{ m.numero_de_mesa }}</span>
+          <span class="meta-item">
+            {{ m.tipo === 'mov_reducida' ? 'MOV. REDUCIDA' : (m.tipo | uppercase) }}
+          </span>
+          <span class="meta-item">CAP: {{ m.capacidad }}</span>
+          <span class="meta-item t-status">{{ m.estado | uppercase }}</span>
+        </div>
+      </ion-card-header> -->
+
+<ion-card-header class="compact-header">
+  <div class="line big-line">
+    <span class="mesa">MESA {{ m.numero_de_mesa }}</span>
+    <span class="sep">•</span>
+    <span class="tipo">
+      {{ m.tipo === 'mov_reducida' ? 'MOV. REDUCIDA' : (m.tipo | uppercase) }}
+    </span>
+  </div>
+
+  <div class="line big-line second-line">
+    <span class="cap">Capacidad: {{ m.capacidad }}</span>
+    <span class="sep">•</span>
+      <span class="estado" [ngClass]="{
+        'estado-disponible': (m.estado || '').toLowerCase() === 'disponible',
+        'estado-ocupada': (m.estado || '').toLowerCase() === 'ocupada'
+      }">
+        {{ m.estado | uppercase }}
+      </span>
+  </div>
+</ion-card-header>
+
+
+<ion-card-content>
+  <div class="actions-row">
+    <ion-button size="default" (click)="verQr(m)">Ver QR</ion-button>
+    <ion-button size="default" fill="outline" (click)="generarQr(m)" [disabled]="generandoQr()[m.id]">
+      {{ generandoQr()[m.id] ? 'Regenerando…' : 'Regenerar' }}
+    </ion-button>
+  </div>
+</ion-card-content>
+
+    </ion-card>
+  </div>
+
+  <ng-template #sinMesas>
+    <p class="empty" *ngIf="!cargandoLista()">No hay mesas cargadas.</p>
+  </ng-template>
+
+  <!-- Modal QR -->
+  @if (mostrarOk()) {
+    <div class="saosa-overlay" role="dialog" aria-modal="true" aria-labelledby="ok-title">
+      <div class="saosa-modal">
+        <h2 id="ok-title">¡Listo!</h2>
+        <p>{{ okMsg() }}</p>
+
+        <div class="qr-preview">
+          <div class="qr-img-wrap">
+            <img *ngIf="qrPreviewUrl()" [src]="qrPreviewUrl()!" alt="QR de la mesa" (load)="onQrImgLoaded()"
+                 (error)="onQrImgError()" />
+            <saosa-spinner *ngIf="qrCargando()" [show]="true" backdrop="none" [size]="80" [speedSec]="1.2"
+              logoSrc="assets/imgs/logo_transparente.png" class="qr-spinner-overlay">
+            </saosa-spinner>
+          </div>
+          <ion-note *ngIf="qrCargando()" color="medium" style="margin-top:8px; display:block;"></ion-note>
+        </div>
+
+        <div class="qr-actions-modal" *ngIf="!qrCargando() && qrPreviewUrl()">
+          <ion-button (click)="compartirQr()">Compartir</ion-button>
+        </div>
+
+        <div class="saosa-actions">
+          <ion-button class="btn-confirm" (click)="cerrarOk()">OK</ion-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <saosa-spinner [show]="isEnviando() || cargandoLista()" backdrop="dark" [size]="140" [speedSec]="1.4"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+</ion-content>
