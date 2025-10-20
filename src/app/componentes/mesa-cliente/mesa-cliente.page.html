@@ -1,5 +1,20 @@
 <app-navbar></app-navbar>
 
+  <ion-toolbar class="toolbar">
+    <ion-grid>
+      <ion-row class="ion-text-center">
+        <ion-col size="6" style="color: black;">
+          <strong>Total:</strong>
+          <div style="color: black;">${{ totalPedido() | number:'1.2-2' }}</div>
+        </ion-col>
+        <ion-col size="6" style="color: black;">
+          <strong>Espera estimada:</strong>
+          <div style="color: black;">{{ esperaPedido() }} min</div>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </ion-toolbar>
+
 <ion-content
   [fullscreen]="true"
   class="bg-saosa"
@@ -24,7 +39,6 @@
             aria-label="Abrir carrito">
             Tu Pedido
           </ion-button>
-          <!-- <h3>Total ${{totalPedido()}}</h3> -->
         </div>
       </div>
 
@@ -134,7 +148,7 @@
           <div class="content-center">
             <app-saosa-hero
               title="Tu pedido"
-              [subtitle]="'Mesa ' + (numero() ?? '')"
+              [subtitle]="'Mesa ' + (numero() ?? '') + ' - Espera: ' + esperaPedido() + ' min'"
               img="assets/imgs/logo_transparente.png">
             </app-saosa-hero>
 

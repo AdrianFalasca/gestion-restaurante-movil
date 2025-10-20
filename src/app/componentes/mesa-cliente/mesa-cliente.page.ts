@@ -4,8 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
-  IonFab, IonFabButton
-} from '@ionic/angular/standalone';
+  IonFab, IonFabButton, IonGrid, IonRow, IonCol } from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { MesasService } from 'src/app/servicios/mesas-service';
@@ -24,7 +23,7 @@ import { Pedido } from 'src/app/interfaces/interfaces';
 @Component({
   standalone: true,
   selector: 'app-mesa-cliente',
-  imports: [
+  imports: [IonCol, IonRow, IonGrid, 
     CommonModule,
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
@@ -75,6 +74,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
   carritoAbierto = signal<boolean>(false);
   resumenPedido = signal<Array<{ producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>>([]);
   totalPedido = signal<number>(0);
+  esperaPedido = signal<number>(0);
+
 
   // 🔴 Realtime unsubscribe
   private unsubscribePedido?: () => void;
@@ -174,6 +175,12 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
       // Chequeo inicial de bloqueo (si ya hay pedido enviado/confirmado)
       await this.actualizarPedidoYBloqueo();
+
+      // 👉 Si hay pedido actual, mostrar total y espera
+      const pedido = this.pedidoActual();
+      if (pedido?.id) {
+        await this.cargarResumenCarrito(pedido.id);
+      }
 
       // 👇 si vino con carrito=1 y hay pedido, abrir el modal
       if (this.openCartOnInit) {
@@ -309,11 +316,12 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.setCantidad(p.id, this.getCantidad(p) + 1);
 
       this.mostrarToast(`✅ ${p.nombre} agregado al pedido`, 'success', 1600);
-      if (this.carritoAbierto()) await this.cargarResumenCarrito(pedido.id);
+      await this.cargarResumenCarrito(pedido.id);
     } catch (e: any) {
       console.error(e);
       this.mostrarToast(e?.message || 'No se pudo agregar el producto', 'danger', 2200);
     } finally {
+      this.actualizarTiempoEspera();
       this._procesando.set(false);
       this.spinnerText.set('');
     }
@@ -345,12 +353,13 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.setCantidad(p.id, Math.max(0, this.getCantidad(p) - 1));
 
       this.mostrarToast(`➖ Quitaste 1 ${p.nombre} del pedido`, 'info', 1600);
-      if (this.carritoAbierto()) await this.cargarResumenCarrito(pedido.id);
+      await this.cargarResumenCarrito(pedido.id);
 
       this.watchPedido(pedido);
     } catch (e: any) {
       this.mostrarToast(e?.message || 'No se pudo quitar el producto', 'danger', 2200);
     } finally {
+      this.actualizarTiempoEspera();
       this._procesando.set(false);
       this.spinnerText.set('');
     }
@@ -386,6 +395,20 @@ export class MesaClientePage implements OnInit, OnDestroy {
     this.resumenPedido.set(resumen);
     const total = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
     this.totalPedido.set(total);
+
+    // Calcular tiempo de espera máximo
+    const productos = this.productos();
+    const tiempos: number[] = [];
+
+    for (const r of resumen) {
+      const prod = productos.find(p => p.id === r.producto_id);
+      if (prod && prod.tiempo_prep_min) {
+        tiempos.push(Number(prod.tiempo_prep_min));
+      }
+    }
+
+    const maxTiempo = tiempos.length ? Math.max(...tiempos) : 0;
+    this.esperaPedido.set(maxTiempo);
   }
 
   async confirmarPedido() {
@@ -444,13 +467,13 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!ped?.id) throw new Error('No hay pedido para confirmar.');
 
       await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
-      
-      this.pedidoActual.set({ ...ped,  estado: PedidoEstado.Recibido });
+
+      this.pedidoActual.set({ ...ped, estado: PedidoEstado.Recibido });
       this.carritoAbierto.set(false);
       this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
 
       this.router.navigate(['/home'], { replaceUrl: true });
-    } catch (e:any) {
+    } catch (e: any) {
       this.mostrarToast(e?.message ?? 'No se pudo confirmar', 'danger', 1800);
     }
   }
@@ -459,5 +482,10 @@ export class MesaClientePage implements OnInit, OnDestroy {
   mostrarVistaPostEntrega(): boolean {
     const p = this.pedidoActual();
     return !!(p && p.estado === PedidoEstado.Entregado && (p as any).cliente_recibio);
+  }
+
+  actualizarTiempoEspera() {
+    let tiemposPreparacion = this.productos().map(p => p.tiempo_prep_min);
+    this.esperaPedido.set(Math.max(...tiemposPreparacion));
   }
 }
