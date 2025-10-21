@@ -716,31 +716,98 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
 }
 
 
-async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
-  const { data, error } = await this.sb.supabase
-    .from('pedido_detalle') 
-    .select(`
-      id,
-      producto_id,
-      cantidad,
-      precio_unitario,
-      subtotal,
-      productos:producto_id ( nombre )   -- 👈 LEFT join (no "inner")
-    `)
-    .eq('pedido_id', pedidoId)
-    .order('id', { ascending: true });
+  async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
+    const { data, error } = await this.sb.supabase
+      .from('pedido_detalle') 
+      .select(`
+        id,
+        producto_id,
+        cantidad,
+        precio_unitario,
+        subtotal,
+        productos:producto_id ( nombre )   -- 👈 LEFT join (no "inner")
+      `)
+      .eq('pedido_id', pedidoId)
+      .order('id', { ascending: true });
 
-  if (error) throw error;
+    if (error) throw error;
 
-  return (data ?? []).map((r: any) => ({
-    id: r.id,
-    producto_id: r.producto_id,
-    producto_nombre: r.productos?.nombre ?? 'Producto',
-    cantidad: Number(r.cantidad),
-    precio_unitario: Number(r.precio_unitario),
-    subtotal: Number(r.subtotal),
-  }));
-}
+    return (data ?? []).map((r: any) => ({
+      id: r.id,
+      producto_id: r.producto_id,
+      producto_nombre: r.productos?.nombre ?? 'Producto',
+      cantidad: Number(r.cantidad),
+      precio_unitario: Number(r.precio_unitario),
+      subtotal: Number(r.subtotal),
+    }));
+  }
+
+  // ======== REALTIME (lista completa con filtro por estado) =========
+  /**
+   * Suscribe a ANY cambio en 'pedidos' y notifica al caller.
+   * Devuelve una función para desuscribirse.
+   */
+  subscribePedidosLista(
+    estado: PedidoEstado | 'todos',
+    onChange: (ev: { type: 'INSERT' | 'UPDATE' | 'DELETE'; row: Pedido; old?: Pedido }) => void
+  ): () => void {
+    const channel: RealtimeChannel = this.sb.supabase
+      .channel('rt-pedidos')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pedidos' },
+        (payload: any) => {
+          const type = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE';
+          const row: Pedido = type === 'DELETE' ? payload.old : payload.new;
+          const oldRow: Pedido | undefined = type === 'UPDATE' ? payload.old : undefined;
+
+          // Dejamos que el caller decida si el pedido entra/sale del filtro;
+          // de todos modos le pasamos el evento.
+          try { onChange({ type, row, old: oldRow }); } catch (e) { console.error(e); }
+        }
+      )
+      .subscribe();
+
+    return () => this.sb.supabase.removeChannel(channel);
+  }
+
+  /**
+   * Suscribe al DETALLE de un pedido mientras su panel está abierto.
+   */
+  subscribeDetallePedido(
+    pedidoId: number,
+    onAnyChange: () => void
+  ): () => void {
+    const channel: RealtimeChannel = this.sb.supabase
+      .channel(`rt-pedido-detalle-${pedidoId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pedido_detalle', filter: `pedido_id=eq.${pedidoId}` },
+        () => { try { onAnyChange(); } catch (e) { console.error(e); } }
+      )
+      .subscribe();
+
+    return () => this.sb.supabase.removeChannel(channel);
+  }
+
+  /**
+   * (Opcional) helper por si querés escuchar SOLO updates de un pedido puntual (ya tenías algo similar).
+   */
+  subscribePedidoEstado(
+    pedidoId: number,
+    onUpdate: (p: Pedido) => void
+  ): () => void {
+    const channel: RealtimeChannel = this.sb.supabase
+      .channel(`rt-pedido-${pedidoId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'pedidos', filter: `id=eq.${pedidoId}` },
+        (payload) => { try { onUpdate(payload.new as Pedido); } catch (e) { console.error(e); } }
+      )
+      .subscribe();
+
+    return () => this.sb.supabase.removeChannel(channel);
+  }
 
 
 }
