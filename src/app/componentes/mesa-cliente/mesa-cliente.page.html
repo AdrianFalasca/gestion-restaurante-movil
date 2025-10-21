@@ -1,5 +1,20 @@
 <app-navbar></app-navbar>
 
+  <ion-toolbar class="toolbar">
+    <ion-grid>
+      <ion-row class="ion-text-center">
+        <ion-col size="6" style="color: black; border: 1px solid black;">
+          Total:
+          <div style="color: black;"><strong>${{ totalConDescuento() | number:'1.2-2' }}</strong></div>
+        </ion-col>
+        <ion-col size="6" style="color: black; border: 1px solid black;">
+          Espera estimada:
+          <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </ion-toolbar>
+
 <ion-content
   [fullscreen]="true"
   class="bg-saosa"
@@ -134,7 +149,7 @@
           <div class="content-center">
             <app-saosa-hero
               title="Tu pedido"
-              [subtitle]="'Mesa ' + (numero() ?? '')"
+              [subtitle]="'Mesa ' + (numero() ?? '') + ' - Espera: ' + esperaPedido() + ' min'"
               img="assets/imgs/logo_transparente.png">
             </app-saosa-hero>
 

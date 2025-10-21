@@ -110,3 +110,11 @@ h2 { color: #aaa; font-weight: 600; margin-bottom: 0.5rem; }
   .tabla thead th:nth-child(2),
   .tabla tbody td:nth-child(2) { display: none; }
 }
+
+.mesa-disponible {
+  color: rgb(25, 251, 5);
+}
+
+.mesa-ocupada {
+color: red;
+}

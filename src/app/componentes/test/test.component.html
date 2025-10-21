@@ -4,26 +4,24 @@
 
 
   <!-- -------------HERO -------------- -->
-  <app-saosa-hero
-    title="Test" 
-    img="assets\test\monkey.png">
+  <app-saosa-hero title="Test" img="assets\test\monkey.png">
   </app-saosa-hero>
+
+  <ion-button class="ion-padding" [routerLink]="['/encuestas']"> encuestas</ion-button>
+  <ion-item>
+    <ion-input label="numeroMesa" placeholder="0" [(ngModel)]="numeroMesa"></ion-input>
+    <ion-button class="ion-padding" [routerLink]="['/mesa/:{{numeroMesa}}']"> mesa/:{{numeroMesa}}</ion-button>
+  </ion-item>
 
   <ion-button class="ion-padding" [routerLink]="['/recepcion-pedidos']"> recepcion pedidos</ion-button>
 
 
-  <app-saosa-card
-    title="Título de la tarjeta" 
-    subtitle="Subtítulo opcional"
-    content="Este es el contenido de la card. Se puede reutilizar en cualquier pantalla." 
-    buttonText="Ver más"
+  <app-saosa-card title="Título de la tarjeta" subtitle="Subtítulo opcional"
+    content="Este es el contenido de la card. Se puede reutilizar en cualquier pantalla." buttonText="Ver más"
     img="assets\test\alv.jpg" (buttonClick)="clickCard()">
   </app-saosa-card>
 
-  <app-saosa-card 
-    title="Otra tarjeta" 
-    content="Esta no tiene imagen ni subtítulo."
-    img="">
+  <app-saosa-card title="Otra tarjeta" content="Esta no tiene imagen ni subtítulo." img="">
   </app-saosa-card>
 
   <div class="ion-padding container-saosa">
@@ -85,7 +83,7 @@
     <ion-button expand="block" color="tertiary" (click)="enviarNotiAmbos()">
       Notificar Ambos
     </ion-button>
-        <ion-button expand="block" color="secondary" (click)="enviarNotiMozo()">
+    <ion-button expand="block" color="secondary" (click)="enviarNotiMozo()">
       Notificar Mozo
     </ion-button>
     <ion-button expand="block" color="tertiary" (click)="testLocalNoti()">

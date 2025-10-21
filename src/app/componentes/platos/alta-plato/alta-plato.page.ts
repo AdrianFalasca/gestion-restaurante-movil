@@ -171,7 +171,7 @@ async tomarFotoGaleria() {
   }
 
   private pushFoto(file: File) {
-    const allowed = ['image/jpeg','image/png'];
+    const allowed = ['image/jpeg','image/png', 'image/webp'];
     if (!allowed.includes((file.type || '').toLowerCase())) {
       this.error.set('Formato no soportado (solo JPG/PNG).');
       return;

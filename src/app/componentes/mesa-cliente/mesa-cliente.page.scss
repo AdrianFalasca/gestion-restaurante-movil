@@ -1,12 +1,12 @@
 :host {
   /* Alto real del navbar + safe area (evita “cortes” arriba) */
-  --header-offset: calc(var(--ion-toolbar-height, 72px) + env(safe-area-inset-top));
+  --header-offset: calc(var(--ion-toolbar-height, 72px) + var(--ion-toolbar-height, 70px) + env(safe-area-inset-top));
 }
 
 /* ====== Layout general ====== */
 .wrap {
   padding: 14px;
-  padding-top: calc(8px + env(safe-area-inset-top)); /* pequeño respiro para el botón superior */
+  padding-top: calc(env(safe-area-inset-top)); /* pequeño respiro para el botón superior */
   display: grid;
   gap: 12px;
 }
@@ -172,3 +172,9 @@ ion-content::part(scroll) {
 
 /* Safe area iOS */
 ion-content { --padding-top: env(safe-area-inset-top); }
+
+
+.toolbar{
+  color: #0f0f0f !important;
+  background-color: #F48C2A;
+}

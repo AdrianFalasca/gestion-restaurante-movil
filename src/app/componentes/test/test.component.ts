@@ -46,6 +46,7 @@ export class TestComponent {
   // variables que muestra los distintos modales
   mostrarModalOk = false;
   mostrarModalConfirm = false;
+  numeroMesa = 0;
 
   emailDestinatario: string = "";
   emailAsunto: string = "saosaApp";
