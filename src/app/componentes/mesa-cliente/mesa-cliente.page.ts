@@ -158,12 +158,6 @@ export class MesaClientePage implements OnInit, OnDestroy {
         await this.cargarResumenCarrito(pedido.id);
       }
 
-      // 👉 Si hay pedido actual, mostrar total y espera
-      const pedido = this.pedidoActual();
-      if (pedido?.id) {
-        await this.cargarResumenCarrito(pedido.id);
-      }
-
       // si vino con carrito=1 y hay pedido, abrir el modal
       if (this.openCartOnInit) {
         await this.abrirCarrito();
