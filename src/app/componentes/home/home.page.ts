@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge } from '@ionic/angular/standalone';
+import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge, IonCardHeader, IonCard, IonCardTitle, IonCardContent } from '@ionic/angular/standalone';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
 import { QrScannerService } from 'src/app/servicios/qr-scanner.service';
@@ -31,7 +31,11 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
     TitleCasePipe,
     RouterLink,
     SaosaSpinnerComponent,
-  ],
+    IonCardHeader,
+    IonCard,
+    IonCardTitle,
+    IonCardContent
+],
 })
 export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -507,5 +511,66 @@ export class HomePage implements OnInit, OnDestroy {
     this.router.navigate(['/mesa', numero], { queryParams: { carrito: '1' } });
   }
 
+  async salirDeLaMesa() {
+    try {
+      // 1) Desuscribir watchers si están activos
+      if (this.mesaChannel) {
+        this.supa.removeChannel(this.mesaChannel);
+        this.mesaChannel = null;
+      }
+      if (this.pedidoChannel) {
+        this.supa.removeChannel(this.pedidoChannel);
+        this.pedidoChannel = null;
+      }
+
+      // 2) Limpiar estado de pedido
+      this.pedidoActual.set(null);
+      this.ultimoPedidoEstado = null;
+      this.pedidoConfirmado.set(false);
+      (this.pedidos as any)?.clearPedidoActualId?.();
+      (this.pedidos as any)?.setCurrentPedidoId?.(null);
+
+      // 3) Limpiar estado de mesa y señales de UI
+      this.verMenu.set(null);
+      this.mesaVerificada.set(false);
+      this.enFila.set(false);
+      this.scanned.set(false);
+      this.isJoining.set(false);
+      this.isScanning.set(false);
+
+      // 4) Limpiar caches locales
+      this.clearMesaNumeroCache();
+      this.clearMesaVerificadaNumeroCache();
+
+      // (Opcional) Si tu backend libera la mesa cuando finaliza el pedido,
+      // no hace falta desasignar aquí. Pero si tenés un método explícito para liberar:
+      // const n = this.getMesaNumeroCache();
+      // const uid = this.auth.usuarioActual?.id ?? null;
+      // if (n && uid && (this.mesas as any)?.desasignarUsuarioDeMesa) {
+      //   await (this.mesas as any).desasignarUsuarioDeMesa(n, uid);
+      // }
+
+      // 5) Navegar al inicio
+      this.router.navigate(['/home']);
+
+      // 6) Feedback
+      (await this.toast.create({
+        message: 'Sesión de mesa cerrada. ¡Hasta la próxima! 👋',
+        duration: 2000,
+        position: 'bottom',
+        cssClass: 'toast-negro', // 👈 clase personalizada
+      })).present();
+
+    } catch (e) {
+      console.error('Error al salir de la mesa:', e);
+      (await this.toast.create({
+        message: 'No pudimos cerrar la sesión de mesa.',
+        duration: 2200,
+        color: 'danger',
+      })).present();
+    }
+  }
+
+    
 
 }
