@@ -398,7 +398,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
       const ped = this.pedidoActual();
       if (!ped?.id) throw new Error('No hay un pedido listo para enviar.');
 
-      this.spinnerText.set('Enviando pedido…');
+      this.spinnerText.set('');
       this._procesando.set(true);
 
       await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
@@ -433,21 +433,29 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
   // confirmar recepción del cliente
   async confirmarRecepcion() {
+    if (this.isProcesando()) return;
     try {
+      this.spinnerText.set('');
+      this._procesando.set(true);
+
       const ped = this.pedidoActual();
       if (!ped?.id) throw new Error('No hay pedido para confirmar.');
 
       await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
       
-      this.pedidoActual.set({ ...ped,  estado: PedidoEstado.Recibido });
+      this.pedidoActual.set({ ...ped, estado: PedidoEstado.Recibido });
       this.carritoAbierto.set(false);
       this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
 
       this.router.navigate(['/home'], { replaceUrl: true });
-    } catch (e:any) {
+    } catch (e: any) {
       this.mostrarToast(e?.message ?? 'No se pudo confirmar', 'danger', 1800);
+    } finally {
+      this._procesando.set(false);
+      this.spinnerText.set('');
     }
   }
+
 
   // vista post-entrega
   mostrarVistaPostEntrega(): boolean {

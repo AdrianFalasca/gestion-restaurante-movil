@@ -92,8 +92,8 @@
     <ion-modal
       [isOpen]="carritoAbierto()"
       (didDismiss)="cerrarCarrito()"
-      cssClass="cart-modal"
-      [backdropDismiss]="true">
+      [cssClass]="['cart-modal', isProcesando() ? 'processing' : ''].join(' ')"
+      [backdropDismiss]="!isProcesando()">
 
       <ng-template>
         <ion-header>
@@ -217,10 +217,22 @@
             </ion-button>
           </div>
         </div>
+
+        <!-- ⬇️ Overlay del spinner DENTRO del modal -->
+        <div class="modal-spinner-overlay" *ngIf="isProcesando()" aria-busy="true" aria-live="polite">
+          <saosa-spinner
+            [show]="true"
+            [text]="spinnerText()"
+            backdrop="dark"
+            [size]="120"
+            [speedSec]="1.2"
+            logoSrc="assets/imgs/logo_transparente.png">
+          </saosa-spinner>
+        </div>
       </ng-template>
     </ion-modal>
 
-    <!-- Overlay de acción -->
+    <!-- Overlay de acción GLOBAL (solo cuando NO hay modal abierto) -->
     <saosa-spinner
       [show]="isProcesando() && !carritoAbierto()"
       [text]="spinnerText()"

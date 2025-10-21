@@ -112,6 +112,21 @@
 
 .container-opaco { background: #0f0f0f; }
 
+/* ===== Overlay del spinner DENTRO del modal ===== */
+.cart-modal .modal-spinner-overlay {
+  position: fixed;       /* cubre todo el viewport por encima del modal */
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;         /* por encima del contenido del modal */
+  pointer-events: all;   /* bloquea interacción por debajo */
+  background: rgba(0, 0, 0, .35); /* leve oscurecido adicional */
+}
+
+/* Opcional: cuando está procesando, podés ajustar estilos adicionales */
+.cart-modal.processing .pedido-list { pointer-events: none; }
+
 /* ===== FAB flotante (Tu Pedido) ===== */
 ion-fab { z-index: 20; }
 ion-fab-button {
