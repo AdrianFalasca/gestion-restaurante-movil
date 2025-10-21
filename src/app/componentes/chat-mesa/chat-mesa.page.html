@@ -13,7 +13,7 @@
       <h2>Conversación – Mesa {{ numero }}</h2>
     </div>
 
-    <div class="thread">g
+    <div class="thread">
       <div class="msg" *ngFor="let m of mensajes()"
         [ngClass]="{ cliente: m.autor_perfil==='cliente', staff: m.autor_perfil!=='cliente' }">
         <div class="bubble">
