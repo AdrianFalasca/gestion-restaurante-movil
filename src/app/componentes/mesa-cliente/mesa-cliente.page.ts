@@ -88,15 +88,15 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // FAB “Tu Pedido” al scrollear
   showFab = signal<boolean>(false);
 
-  // === NUEVO: cantidades por producto (para mostrar/ocultar "Quitar") ===
+  // === Cantidades por producto (para mostrar/ocultar "Quitar") ===
   cantidades = signal<Record<number, number>>({});
 
-  // === NUEVO: flag para abrir carrito al entrar con ?carrito=1 ===
+  // === Flag para abrir carrito al entrar con ?carrito=1 ===
   private openCartOnInit = false;
 
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
-    }
+  }
 
   private setCantidad(productoId: number, cant: number) {
     const map = { ...this.cantidades() };
@@ -122,41 +122,10 @@ export class MesaClientePage implements OnInit, OnDestroy {
     }
   }
 
-  // === NUEVO: auto-snap tras scroll (umbral ~60%)
-  private _snapTimer: any;
-
+  // ✅ onScroll solo maneja FAB (sin snap manual)
   onScroll(ev: any) {
     const y = ev?.detail?.scrollTop ?? 0;
     this.showFab.set(y > 240);
-
-    if (this._snapTimer) clearTimeout(this._snapTimer);
-    this._snapTimer = setTimeout(() => this.snapToNearestCard(), 120);
-  }
-
-  private snapToNearestCard() {
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('.producto-card'));
-    if (!cards.length) return;
-
-    const vh = window.innerHeight;
-    const center = vh / 2;
-
-    let best: { el: HTMLElement; dist: number; visRatio: number } | null = null;
-
-    for (const el of cards) {
-      const r = el.getBoundingClientRect();
-      const visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
-      const visRatio = visible / vh;
-      const elCenter = r.top + r.height / 2;
-      const dist = Math.abs(elCenter - center);
-
-      if (!best || dist < best.dist) {
-        best = { el, dist, visRatio };
-      }
-    }
-
-    if (best && best.visRatio >= 0.6) {
-      best.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }
 
   ngOnInit() { this.init().catch(console.error); }
@@ -172,7 +141,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
       if (!n) throw new Error('QR inválido: mesa no detectada');
       this.numero.set(n);
 
-      // 👇 lee el query param ?carrito=1 para abrir el modal al entrar
+      // lee el query param ?carrito=1 para abrir el modal al entrar
       this.openCartOnInit = this.route.snapshot.queryParamMap.get('carrito') === '1';
 
       const data = await this.productosSrv.listarTodosConFotos();
@@ -181,7 +150,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
       // Chequeo inicial de bloqueo (si ya hay pedido enviado/confirmado)
       await this.actualizarPedidoYBloqueo();
 
-      // 👇 si vino con carrito=1 y hay pedido, abrir el modal
+      // si vino con carrito=1 y hay pedido, abrir el modal
       if (this.openCartOnInit) {
         await this.abrirCarrito();
       }
@@ -437,8 +406,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.pushService
         .enviarPushPorRol(['mozo'], ' 🍲 Pedido solicitado!', `Mesa ${mesaNumero}`)
         .subscribe({
-          next: (res) => console.log('[Push] mozo OK:', res),
-          error: (err) => console.error('[Push] mozo ERROR:', err),
+          next: (res) => console.log('[Push] mozo OK]:', res),
+          error: (err) => console.error('[Push] mozo ERROR]:', err),
         });
 
       this.mostrarToast('✅ Pedido enviado. ¡En breve lo preparamos!', 'success', 1800);
