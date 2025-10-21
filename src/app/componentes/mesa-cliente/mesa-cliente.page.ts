@@ -4,7 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
-  IonFab, IonFabButton, IonGrid, IonRow, IonCol } from '@ionic/angular/standalone';
+  IonFab, IonFabButton, IonGrid, IonRow, IonCol
+} from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { MesasService } from 'src/app/servicios/mesas-service';
@@ -23,7 +24,7 @@ import { Pedido } from 'src/app/interfaces/interfaces';
 @Component({
   standalone: true,
   selector: 'app-mesa-cliente',
-  imports: [IonCol, IonRow, IonGrid, 
+  imports: [IonCol, IonRow, IonGrid,
     CommonModule,
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
@@ -97,7 +98,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
 
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
-    }
+  }
 
   private setCantidad(productoId: number, cant: number) {
     const map = { ...this.cantidades() };
@@ -399,8 +400,36 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private async cargarResumenCarrito(pedidoId: number) {
     const resumen = await this.pedidosSrv.listarResumenPedido(pedidoId);
     this.resumenPedido.set(resumen);
-    const total = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
-    this.totalPedido.set(total);
+    const subtotal = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
+    this.subtotal.set(+subtotal.toFixed(2));
+
+    // % de descuento desde el pedido actual (puede venir como 10, 10.00, null)
+    const pctRaw = Number(this.pedidoActual()?.descuento ?? 0);
+    const pct = Number.isFinite(pctRaw) ? pctRaw : 0;
+    this.descuentoPct.set(+pct.toFixed(2));
+
+    const descMonto = +(subtotal * (pct / 100)).toFixed(2);
+    this.descuentoMonto.set(descMonto);
+
+    const totalCd = +(subtotal - descMonto).toFixed(2);
+    this.totalConDescuento.set(totalCd);
+
+    // Compat: tu código existente usa totalPedido como total “crudo”
+    this.totalPedido.set(subtotal);
+
+    // Calcular tiempo de espera máximo
+    const productos = this.productos();
+    const tiempos: number[] = [];
+
+    for (const r of resumen) {
+      const prod = productos.find(p => p.id === r.producto_id);
+      if (prod && prod.tiempo_prep_min) {
+        tiempos.push(Number(prod.tiempo_prep_min));
+      }
+    }
+
+    const maxTiempo = tiempos.length ? Math.max(...tiempos) : 0;
+    this.esperaPedido.set(maxTiempo);
   }
 
   async confirmarPedido() {
