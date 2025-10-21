@@ -1,25 +1,24 @@
+:host {
+  /* Alto real del navbar + safe area (evita “cortes” arriba) */
+  --header-offset: calc(var(--ion-toolbar-height, 72px) + var(--ion-toolbar-height, 70px) + env(safe-area-inset-top));
+}
+
 /* ====== Layout general ====== */
 .wrap {
   padding: 14px;
+  padding-top: calc(env(safe-area-inset-top)); /* pequeño respiro para el botón superior */
   display: grid;
   gap: 12px;
 }
 
-.desc {
-  opacity: .9;
-  margin: 6px 0;
-}
-
-.tiempo {
-  font-weight: 600;
-  margin: 4px 0 8px;
-}
+.desc { opacity: .9; margin: 6px 0; }
+.tiempo { font-weight: 600; margin: 4px 0 8px; }
 
 /* ===== Carrusel horizontal con scroll-snap (una imagen por vista) ===== */
 .fotos-snap {
   display: flex;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity; /* más suave en horizontal también */
   -webkit-overflow-scrolling: touch;
   border-radius: 12px;
   background: rgba(255, 255, 255, .03);
@@ -28,7 +27,7 @@
   flex: 0 0 100%;
   max-width: 100%;
   scroll-snap-align: start;
-  aspect-ratio: 1 / 1;      /* cambiá a 4/3 o 16/9 si querés */
+  aspect-ratio: 1 / 1;
   object-fit: cover;
   border-radius: 12px;
 }
@@ -36,10 +35,7 @@
 .fotos-snap { scrollbar-width: none; }
 
 /* ====== Modal del carrito ====== */
-.cart-modal {
-  background: #0f0f0f;
-  --backdrop-opacity: .1;
-}
+.cart-modal { background: #0f0f0f; --backdrop-opacity: .1; }
 .cart-modal .cart-toolbar {
   --background: #0f0f0f;
   --color: #f5f5f5;
@@ -77,11 +73,7 @@
 }
 
 /* Monto por ítem (columna derecha) */
-.cart-modal .monto {
-  min-width: 60px;
-  text-align: right;
-  font-weight: 700;
-}
+.cart-modal .monto { min-width: 60px; text-align: right; font-weight: 700; }
 
 /* Total fuera de la lista */
 .cart-modal .total-item {
@@ -91,10 +83,7 @@
   border: 1px solid rgba(255, 255, 255, .08);
   box-shadow: 0 -6px 18px rgba(0, 0, 0, .18);
 }
-.cart-modal .total-monto {
-  font-weight: 900;
-  font-size: 1.1rem;
-}
+.cart-modal .total-monto { font-weight: 900; font-size: 1.1rem; }
 
 /* Footer de acciones (botones Confirmar/Seguir) */
 .cart-modal .modal-actions {
@@ -107,140 +96,67 @@
 }
 
 /* Botones */
-.cart-modal .btn-close {
-  --background: #F48C2A;
-  --color: #0f0f0f;
-  --border-radius: 14px;
-  --padding-start: 14px;
-  --padding-end: 14px;
-  font-weight: 800;
-  box-shadow: 0 6px 20px rgba(244, 140, 42, .35);
-}
+.cart-modal .btn-close,
 .cart-modal .confirm-btn {
   --background: #F48C2A;
   --color: #0f0f0f;
   --border-radius: 14px;
-  font-weight: 900;
-  letter-spacing: .3px;
   box-shadow: 0 10px 28px rgba(244, 140, 42, .35);
 }
-.cart-modal .confirm-btn:active {
-  transform: translateY(1px);
-}
+.cart-modal .btn-close { font-weight: 800; --padding-start: 14px; --padding-end: 14px; box-shadow: 0 6px 20px rgba(244, 140, 42, .35); }
+.cart-modal .confirm-btn { font-weight: 900; letter-spacing: .3px; }
+.cart-modal .confirm-btn:active { transform: translateY(1px); }
 
 /* Pequeñas mejoras responsive */
-@media (max-height: 700px) {
-  .cart-modal .pedido-list {
-    min-height: 100px;
-  }
-}
+@media (max-height: 700px) { .cart-modal .pedido-list { min-height: 100px; } }
 
-.container-opaco {
-  background: #0f0f0f;
-}
+.container-opaco { background: #0f0f0f; }
 
 /* ===== FAB flotante (Tu Pedido) ===== */
-ion-fab {
-  z-index: 20;
-}
+ion-fab { z-index: 20; }
 ion-fab-button {
-  --background: #F48C2A;
-  --color: #0f0f0f;
-  --border-radius: 16px;
-  --padding-start: 24px;
-  --padding-end: 24px;
-  min-width: 140px;
-  height: 54px;
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.4px;
+  --background: #F48C2A; --color: #0f0f0f; --border-radius: 16px;
+  --padding-start: 24px; --padding-end: 24px;
+  min-width: 140px; height: 54px; font-size: 1rem; font-weight: 800; letter-spacing: .4px;
   box-shadow: 0 8px 22px rgba(244, 140, 42, 0.4);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-ion-fab-button:active {
-  transform: translateY(1px);
-  box-shadow: 0 4px 12px rgba(244, 140, 42, 0.3);
-}
+ion-fab-button:active { transform: translateY(1px); box-shadow: 0 4px 12px rgba(244, 140, 42, 0.3); }
 
-/* ======== NUEVO: Scroll-snap vertical (un plato por pantalla) ======== */
+/* ===== Scroll-snap vertical SUAVE ===== */
 ion-content::part(scroll) {
-  scroll-snap-type: y mandatory;
+  scroll-snap-type: y proximity;          /* 👈 antes: mandatory */
+  scroll-padding-top: var(--header-offset);
 }
 
 /* Cada card ocupa casi una pantalla útil y alinea al inicio */
 .producto-card {
   scroll-snap-align: start;
-  min-height: calc(100vh - 112px); /* ajustá 112px a la altura real de tu header */
+  scroll-margin-top: var(--header-offset);
+  min-height: calc(100vh - var(--header-offset));
   display: grid;
-  grid-template-rows: auto 1fr auto; /* header, contenido, acciones */
+  grid-template-rows: auto 1fr auto;
 }
 
 /* Separación mínima entre cards */
-.producto-card + .producto-card {
-  margin-top: 6px;
-}
+.producto-card + .producto-card { margin-top: 6px; }
 
-/* ======== NUEVO: Stepper compacto ======== */
-.acciones-stepper {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
+/* Header superior (botón Tu Pedido) - NO FIJO */
+.header-line { position: static; top: auto; z-index: auto; padding: 8px 0; background: transparent; }
 
-.btn-agregar {
-  --border-radius: 12px;
-  --padding-start: 14px;
-  --padding-end: 14px;
-  height: 42px;
-  font-weight: 800;
-  letter-spacing: .2px;
-}
-
-.qty-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.btn-qty {
-  height: 34px;
-  --border-radius: 10px;
-  font-weight: 900;
-  min-width: 44px;
-  padding: 0 10px;
-}
-
-.qty-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-  font-weight: 800;
-}
+/* ======== Stepper compacto ======== */
+.acciones-stepper { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-top: 10px; }
+.btn-agregar { --border-radius: 12px; --padding-start: 14px; --padding-end: 14px; height: 42px; font-weight: 800; letter-spacing: .2px; }
+.qty-wrap { display: flex; align-items: center; gap: 8px; }
+.btn-qty { height: 34px; --border-radius: 10px; font-weight: 900; min-width: 44px; padding: 0 10px; }
+.qty-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); font-weight: 800; }
 
 /* ===== Descuento (estilos extra) ===== */
-.cart-modal .descuento-item .total-monto {
-  color: #ff6b6b;
-  font-weight: 800;
-}
-.cart-modal .total-pagar .total-monto {
-  font-size: 1.2rem;
-}
+.cart-modal .descuento-item .total-monto { color: #ff6b6b; font-weight: 800; }
+.cart-modal .total-pagar .total-monto { font-size: 1.2rem; }
 
-/* ===== Descuento (estilos extra) ===== */
-.cart-modal .descuento-item .total-monto {
-  color: #ff6b6b;
-  font-weight: 800;
-}
-.cart-modal .total-pagar .total-monto {
-  font-size: 1.2rem;
-}
+/* Safe area iOS */
+ion-content { --padding-top: env(safe-area-inset-top); }
 
 
 .toolbar{
