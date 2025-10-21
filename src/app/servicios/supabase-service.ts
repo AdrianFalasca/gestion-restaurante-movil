@@ -26,7 +26,7 @@ export class SupabaseService {
     const { data, error } = await this.supabase.storage.createBucket(this.bucketPerfil, {
       public: true,
       fileSizeLimit: "5MB",
-      allowedMimeTypes: ["image/jpg", "image/png", "image/gif"]
+      allowedMimeTypes: ["image/jpg", "image/png", "image/gif", 'image/webp']
     });
     console.log(data, error);
     return { data, error };
