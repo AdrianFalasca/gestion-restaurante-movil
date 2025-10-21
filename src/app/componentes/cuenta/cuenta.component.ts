@@ -96,9 +96,14 @@ async pagarSimulado() {
   if (!pedidoId) return;
   const mesaNum = this.mesaNumero();
 
-  this.pushService.enviarPushPorRol(['mozo'], 'Cliente pide cuenta al mozo', `Cliente de la mesa ${mesaNum} pide la cuenta`)
 
   try {
+
+    await firstValueFrom(this.pushService.enviarPushPorRol(['mozo'],
+        'Cliente pide cuenta al mozo',
+        `Cliente de la mesa ${mesaNum} pide la cuenta`
+      )
+    );
     await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
 
     await firstValueFrom(
