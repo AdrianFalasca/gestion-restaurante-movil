@@ -21,7 +21,7 @@ import { Router } from '@angular/router';
   imports: [
     CommonModule,
     IonContent, IonButton, IonNote,
-    IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
+    IonCard, IonCardHeader, IonCardContent,
     NavbarComponent, SaosaSpinnerComponent
   ],
   templateUrl: './mesas-cargadas.page.html',

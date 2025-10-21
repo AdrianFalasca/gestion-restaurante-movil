@@ -21,10 +21,10 @@ type FormPlato = {
   standalone: true,
   templateUrl: './alta-plato.page.html',
   styleUrls: ['./alta-plato.page.scss'],
-  imports: [IonToast, IonTitle, 
+  imports: [IonToast, 
     CommonModule, ReactiveFormsModule, NavbarComponent,
-    IonContent, IonItem, IonInput, IonTextarea, IonToast, IonButton, IonImg, 
-    IonToolbar, SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon
+    IonContent, IonItem, IonInput, IonTextarea, IonToast, IonButton, IonImg,
+    SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon
   ],
 })
 export class AltaPlatoPage implements OnInit {

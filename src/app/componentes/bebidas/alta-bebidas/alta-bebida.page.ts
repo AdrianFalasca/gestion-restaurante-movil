@@ -23,9 +23,9 @@ type FormBebida = {
   templateUrl: './alta-bebida.page.html',
   styleUrls: ['./alta-bebida.page.scss'],
   imports: [
-    IonTitle, CommonModule, ReactiveFormsModule, NavbarComponent,
+    CommonModule, ReactiveFormsModule, NavbarComponent,
     IonContent, IonItem, IonInput, IonTextarea,  IonButton, IonImg,
-    IonToolbar, SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon, IonToast
+    SaosaSpinnerComponent, IonGrid, IonRow, IonCol, IonIcon, IonToast
   ],
 })
 export class AltaBebidaPage implements OnInit {

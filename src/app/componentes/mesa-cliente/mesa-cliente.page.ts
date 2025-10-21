@@ -297,7 +297,6 @@ export class MesaClientePage implements OnInit, OnDestroy {
       console.error(e);
       this.mostrarToast(e?.message || 'No se pudo agregar el producto', 'danger', 2200);
     } finally {
-      this.actualizarTiempoEspera();
       this._procesando.set(false);
       this.spinnerText.set('');
     }
@@ -335,7 +334,6 @@ export class MesaClientePage implements OnInit, OnDestroy {
     } catch (e: any) {
       this.mostrarToast(e?.message || 'No se pudo quitar el producto', 'danger', 2200);
     } finally {
-      this.actualizarTiempoEspera();
       this._procesando.set(false);
       this.spinnerText.set('');
     }
@@ -440,7 +438,7 @@ export class MesaClientePage implements OnInit, OnDestroy {
       this.subtotal.set(0);
       this.descuentoPct.set(0);
       this.descuentoMonto.set(0);
-      this.totalConDescuento.set(0);
+      // this.totalConDescuento.set(0);
 
       this.pedidoActual.set({ ...ped, estado: PedidoEstado.Solicitado });
       this.edicionBloqueada.set(true);

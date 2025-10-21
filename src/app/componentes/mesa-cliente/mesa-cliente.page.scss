@@ -168,7 +168,7 @@ ion-content::part(scroll) {
 
 /* ===== Descuento (estilos extra) ===== */
 .cart-modal .descuento-item .total-monto { color: #ff6b6b; font-weight: 800; }
-.cart-modal .total-pagar .total-monto { font-size: 1.2rem; }
+.cart-modal .total-pagar { font-size: 1.4rem; }
 
 /* Safe area iOS */
 ion-content { --padding-top: env(safe-area-inset-top); }
