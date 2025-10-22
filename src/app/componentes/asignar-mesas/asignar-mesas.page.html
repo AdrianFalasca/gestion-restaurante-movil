@@ -54,16 +54,15 @@
             <colgroup>
               <col style="width: 14%">
               <col style="width: 14%">
-              <col style="width: 20%">
-              <col style="width: 20%">
               <col style="width: 30%">
+              <col style="width: 40%">
             </colgroup>
             <thead>
               <tr>
                 <th>Mesa</th>
                 <th>Cap.</th>
                 <th>Tipo</th>
-                <th>Acción</th>
+                <th>Estado</th>
               </tr>
             </thead>
             <tbody>
@@ -76,24 +75,28 @@
                 'mesa-ocupada': m.estado == 'ocupada'
                   }">{{ m.estado | uppercase}}</td> -->
                 <td>
-                  <ion-button
-                    size="small"
-                    [disabled]="!seleccion()"
+                  @if(m.estado == 'disponible'){
+                  <ion-button size="small" color="success" [disabled]="!seleccion()"
                     (click)="asignar(m)">
                     Asignar
                   </ion-button>
 
                   <!-- Disponible: abre confirmación -->
                   <ng-template #btnAsignar>
-                    <ion-button
-                      size="small"
-                      [disabled]="!seleccion()"
-                      (click)="abrirConfirmacion(m)"
+                    <ion-button size="small" [disabled]="!seleccion()" (click)="abrirConfirmacion(m)"
                       class="btn-accion">
                       ASIGNAR
                     </ion-button>
                   </ng-template>
+                  } @else{
+                  <ion-button size="small" color="danger" [disabled]="!seleccion()"
+                    (click)="mostrarToast('Mesa no disponible!', 'danger')">
+                    {{m.estado | estadoMesaPipe}}
+                  </ion-button>
+                  }
                 </td>
+
+
               </tr>
 
               <tr *ngIf="!mesasDisponibles().length">
@@ -107,13 +110,9 @@
   </ion-grid>
 
   <!-- Modal de confirmación -->
-  <app-confirmacion-modal
-    *ngIf="mostrarConfirmacion()"
-    [titulo]="'Confirmar asignación'"
+  <app-confirmacion-modal *ngIf="mostrarConfirmacion()" [titulo]="'Confirmar asignación'"
     [mensaje]="'¿Asignar la Mesa ' + (mesaSeleccionada()?.numero_de_mesa ?? '') + ' a ' + (seleccion() ? nombreDeUsuario(seleccion()!.usuario_id) : '') + '?'"
-    [botonAceptar]="'Sí, asignar'"
-    [botonCancelar]="'Cancelar'"
-    (cerrar)="onRespuestaConfirmacion($event)">
+    [botonAceptar]="'Sí, asignar'" [botonCancelar]="'Cancelar'" (cerrar)="onRespuestaConfirmacion($event)">
   </app-confirmacion-modal>
 
   <!-- Modal OK -->
@@ -125,4 +124,9 @@
   <saosa-spinner [show]="cargando()" backdrop="dark" [size]="140" [speedSec]="1.4"
     logoSrc="assets/imgs/logo_transparente.png">
   </saosa-spinner>
+
+  <!-- Muestra toasts -->
+  @for (t of toasts; track t.id) {
+  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
 </ion-content>

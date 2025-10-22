@@ -295,7 +295,7 @@ export class RegistroPage implements OnInit {
       // ✅ Reset visual parcial (pero mantenemos spinner si es anónimo para cubrir el login)
       this.miFormulario.reset();
       this.fotoUrl = null;
-      this.mostrarToast("¡Éxito, nuevo usuario creado!", "success");
+      
 
       // ✅ Si es ANÓNIMO: INICIAR SESIÓN + GUARDAR TOKEN manteniendo el spinner prendido
       if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
@@ -312,7 +312,8 @@ export class RegistroPage implements OnInit {
       }
 
       this.isProcesando.set(false);
-
+      this.mostrarToast("¡Éxito, nuevo usuario creado!", "success");
+      
       setTimeout(() => {
         if (this.auth.usuarioActual) {
           this.router.navigate(['/home']);

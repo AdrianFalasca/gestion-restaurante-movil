@@ -35,7 +35,7 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
     IonCard,
     IonCardTitle,
     IonCardContent
-],
+  ],
 })
 export class HomePage implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -51,9 +51,9 @@ export class HomePage implements OnInit, OnDestroy {
 
   // Estado de UI (signals)
   isScanning = signal(false);
-  isJoining  = signal(false);
-  scanned    = signal(false);
-  enFila     = signal(false);
+  isJoining = signal(false);
+  scanned = signal(false);
+  enFila = signal(false);
   private lastScanText: string | null = null;
 
   pedidoConfirmado = signal(false);
@@ -79,9 +79,9 @@ export class HomePage implements OnInit, OnDestroy {
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
   private pedidoChannel: ReturnType<typeof this.supa.channel> | null = null;
 
-  constructor(private router: Router) {}
+  constructor(private router: Router) { }
 
-  ngOnInit() {}
+  ngOnInit() { }
 
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
@@ -102,19 +102,19 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   // ===== Helpers cache número de mesa =====
-  private setMesaNumeroCache(n: number) { try { localStorage.setItem('miMesaNumero', String(n)); } catch {} }
+  private setMesaNumeroCache(n: number) { try { localStorage.setItem('miMesaNumero', String(n)); } catch { } }
   private getMesaNumeroCache(): number | null {
     try { const v = localStorage.getItem('miMesaNumero'); return v ? Number(v) : null; } catch { return null; }
   }
-  private clearMesaNumeroCache() { try { localStorage.removeItem('miMesaNumero'); } catch {} }
+  private clearMesaNumeroCache() { try { localStorage.removeItem('miMesaNumero'); } catch { } }
 
   // === Helpers verificación persistente ===
   private readonly LS_MESA_VERIFICADA = 'mesaVerificadaNumero';
-  private setMesaVerificadaNumeroCache(n: number) { try { localStorage.setItem(this.LS_MESA_VERIFICADA, String(n)); } catch {} }
+  private setMesaVerificadaNumeroCache(n: number) { try { localStorage.setItem(this.LS_MESA_VERIFICADA, String(n)); } catch { } }
   private getMesaVerificadaNumeroCache(): number | null {
     try { const v = localStorage.getItem(this.LS_MESA_VERIFICADA); return v ? Number(v) : null; } catch { return null; }
   }
-  private clearMesaVerificadaNumeroCache() { try { localStorage.removeItem(this.LS_MESA_VERIFICADA); } catch {} }
+  private clearMesaVerificadaNumeroCache() { try { localStorage.removeItem(this.LS_MESA_VERIFICADA); } catch { } }
 
   // ===== Watcher de PEDIDO (Realtime) =====
   private iniciarWatcherPedido(pedidoId: number) {
@@ -182,7 +182,10 @@ export class HomePage implements OnInit, OnDestroy {
         txt.startsWith('http://') ||
         txt.startsWith('https://');
 
-      if (!esListaEspera) throw new Error(`QR inválido para la sala de espera (leído: ${txtRaw})`);
+
+      if (!esListaEspera) {
+        throw new Error(`Debe escanear QR de "Lista de Espera" para que le asignen una mesa.`);
+      }
 
       this.lastScanText = txtRaw;
       this.scanned.set(true);
@@ -195,7 +198,7 @@ export class HomePage implements OnInit, OnDestroy {
     } catch (e: any) {
       (await this.toast.create({
         message: e?.message || 'Error al escanear',
-        duration: 2600,
+        duration: 3000,
         color: 'danger',
       })).present();
     } finally {
@@ -351,7 +354,7 @@ export class HomePage implements OnInit, OnDestroy {
 
       if (miUsuarioId == null || asignadoId !== miUsuarioId || asignadoId == null) {
         (await this.toast.create({
-          message: `El QR ${numeroQR} no corresponde a tu mesa asignada.`,
+          message: `El QR no corresponde a tu mesa asignada.`,
           duration: 2200,
           color: 'danger',
         })).present();
@@ -451,22 +454,22 @@ export class HomePage implements OnInit, OnDestroy {
   badgeColor(estado: PedidoEstado | string | number | null): string {
     switch (estado) {
       case PedidoEstado.Pendiente:
-      case 'Pendiente':      return 'primary';
+      case 'Pendiente': return 'primary';
       case PedidoEstado.Solicitado:
-      case 'Solicitado':     return 'warning';
+      case 'Solicitado': return 'warning';
       case PedidoEstado.Rechazado:
-      case 'Rechazado':      return 'danger';
+      case 'Rechazado': return 'danger';
       case PedidoEstado.Confirmado:
-      case 'Confirmado':     return 'success';
+      case 'Confirmado': return 'success';
       case PedidoEstado.EnPreparacion:
-      case 'EnPreparacion':  return 'tertiary';
+      case 'EnPreparacion': return 'tertiary';
       case PedidoEstado.Listo:
-      case 'Listo':          return 'success';
+      case 'Listo': return 'success';
       case PedidoEstado.Entregado:
-      case 'Entregado':      return 'secondary';
+      case 'Entregado': return 'secondary';
       case PedidoEstado.Finalizado:
-      case 'Finalizado':     return 'dark';
-      default:               return 'primary';
+      case 'Finalizado': return 'dark';
+      default: return 'primary';
     }
   }
 
@@ -571,6 +574,6 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
-    
+
 
 }
