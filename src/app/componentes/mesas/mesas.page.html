@@ -13,7 +13,7 @@
     </ion-item>
     <ion-note *ngIf="f.numero_de_mesa.errors && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)" color="danger">
       <ng-container *ngIf="f.numero_de_mesa.errors['required']">Requerido.</ng-container>
-      <ng-container *ngIf="f.numero_de_mesa.errors['min']">Debe ser &gt; 0.</ng-container>
+      <ng-container *ngIf="f.numero_de_mesa.errors['min']">Debe ser mayor a cero.</ng-container>
       <ng-container *ngIf="f.numero_de_mesa.errors['pattern']">Solo enteros positivos.</ng-container>
       <ng-container *ngIf="f.numero_de_mesa.errors['numeroRepetido']">Ya existe una mesa con ese número.</ng-container>
     </ion-note>
@@ -25,7 +25,7 @@
     </ion-item>
     <ion-note *ngIf="f.capacidad.errors && (f.capacidad.dirty || f.capacidad.touched)" color="danger">
       <ng-container *ngIf="f.capacidad.errors['required']">Requerido.</ng-container>
-      <ng-container *ngIf="f.capacidad.errors['min']">Debe ser &gt; 0.</ng-container>
+      <ng-container *ngIf="f.capacidad.errors['min']">Debe ser mayor a cero.</ng-container>
       <ng-container *ngIf="f.capacidad.errors['pattern']">Solo enteros positivos.</ng-container>
     </ion-note>
 
