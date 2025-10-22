@@ -133,7 +133,7 @@ export class AltaPlatoPage implements OnInit {
 
 async tomarFotoCamara() {
   if (this.fotos.length >= 3) { this.error.set('Solo se permiten 3 fotos'); return; }
-  this.spinnerText.set('Abriendo cámara…');
+  this.spinnerText.set('Cargando…');
   this.isProcesando.set(true);
   try {
     const f = await this.fotoSrv.tomarFoto();
