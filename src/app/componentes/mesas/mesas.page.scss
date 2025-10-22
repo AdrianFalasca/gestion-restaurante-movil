@@ -257,10 +257,11 @@ ion-content::part(scroll) {
 
 ion-input {
   margin-left: 5px;
+  font-size: x-large !important;
 }
 
 ion-label {
-  font-size: xx-large;
+  font-size: large !important;
 }
 
 ion-note {
@@ -273,4 +274,9 @@ ion-item {
   border-radius: 8px;
   border-color: var(--saosa-text-on-dark) !important;
   text-align: center;
+}
+
+.campo-label {
+  display: inline-block;
+  white-space: nowrap;
 }

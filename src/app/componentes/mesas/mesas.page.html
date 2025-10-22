@@ -8,7 +8,7 @@
   <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa ">
     <!-- Número de mesa -->
     <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
-      <ion-label>Número de mesa:</ion-label>
+      <ion-label class="campo-label">Número de Mesa:</ion-label>
       <ion-input type="number" inputmode="numeric" formControlName="numero_de_mesa"></ion-input>
     </ion-item>
     <ion-note *ngIf="f.numero_de_mesa.errors && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)" color="danger">
