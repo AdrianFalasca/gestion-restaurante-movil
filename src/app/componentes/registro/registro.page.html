@@ -67,7 +67,7 @@
 
       <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
       @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
-        <p class="error-msg">Nombre obligatorio (mínimo 3 caracteres alfabéticos)</p>
+        <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
       }
 
       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
@@ -78,7 +78,7 @@
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
         <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
         @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
-          <p class="error-msg">Apellido obligatorio (mínimo 3 caracteres alfabéticos)</p>
+          <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
         }
 
         <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline" errorText=""></ion-input>
@@ -88,7 +88,7 @@
 
         <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline" errorText=""></ion-input>
         @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
-          <p class="error-msg">Contrasenia obligatoria (mínimo 6 caracteres)</p>
+          <p class="error-msg">La contraseña es obligatoria (mínimo 6 carácteres)</p>
         }
 
         <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña" fill="outline" errorText=""></ion-input>

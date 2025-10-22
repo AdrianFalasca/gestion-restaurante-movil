@@ -243,3 +243,21 @@
 .estado-ocupada {
   color: #E53935; /* rojo */
 }
+
+.cards-scroll {
+  display: flex;
+  flex-direction: column;
+  height: 60vh;
+  overflow-y: auto; /* permite scroll */
+}
+
+ion-card {
+  flex: 0 0 calc(100% - 8px);
+  margin: 1% 1%;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}

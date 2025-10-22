@@ -9,7 +9,7 @@
         <ion-input
           class="field"
           formControlName="nombre"
-          label="Nombre"
+          label="Nombre: "
           fill="outline"
           errorText="Obligatorio: 3 a 60 caracteres">
         </ion-input>
@@ -19,7 +19,7 @@
         <ion-textarea
           class="field"
           formControlName="descripcion"
-          label="Descripción"
+          label="Descripción: "
           fill="outline"
           [autoGrow]="true"
           errorText="Obligatoria: 10 a 500 caracteres">
@@ -32,7 +32,7 @@
           type="number"
           inputmode="numeric"
           formControlName="tiempo_prep_min"
-          label="Preparación (min)"
+          label="Preparación (min): "
           fill="outline"
           errorText="Debe estar entre 3 y 150 minutos">
         </ion-input>
@@ -44,7 +44,7 @@
           type="number"
           inputmode="numeric"
           formControlName="precio"
-          label="Precio ($)"
+          label="Precio ($): "
           fill="outline"
           errorText="Mínimo $300">
         </ion-input>

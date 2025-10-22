@@ -14,8 +14,10 @@ import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component"
 import { OkModalComponent } from "../modales/ok-modal/ok-modal.component";
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { PushService } from 'src/app/servicios/push-service';
+import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
+import { EstadoMesaPipe } from 'src/app/pipe/estado-mesa-pipe';
 
-interface EsperaUI extends EsperaItem {}
+interface EsperaUI extends EsperaItem { }
 
 @Component({
   selector: 'app-asignar-mesas',
@@ -25,33 +27,38 @@ interface EsperaUI extends EsperaItem {}
     IonContent,
     IonButton, IonGrid, IonRow, IonCol,
     NavbarComponent, SaosaSpinnerComponent, OkModalComponent,
-    IonBadge, ConfirmacionModalComponent
+    IonBadge, ConfirmacionModalComponent, ToastComponent, EstadoMesaPipe
   ],
   templateUrl: './asignar-mesas.page.html',
   styleUrls: ['./asignar-mesas.page.scss'],
 })
 export class AsignarMesasPage implements OnInit {
-  private mesasSvc  = inject(MesasService);
+  private mesasSvc = inject(MesasService);
   private esperaSvc = inject(EsperaService);
-  private usuarios  = inject(UsuarioService);
-  private push      = inject(PushService);
+  private usuarios = inject(UsuarioService);
+  private push = inject(PushService);
 
   cargando = signal<boolean>(false);
 
   mesasDisponibles = signal<MesaRow[]>([]);
-  listaEspera      = signal<EsperaUI[]>([]);
-  seleccion        = signal<EsperaUI | null>(null);
+  listaEspera = signal<EsperaUI[]>([]);
+  seleccion = signal<EsperaUI | null>(null);
 
-  usuariosById     = signal<Record<string, { nombre?: string; email?: string }>>({});
+  usuariosById = signal<Record<string, { nombre?: string; email?: string }>>({});
 
-  okShow    = signal<boolean>(false);
-  okTitulo  = signal<string>('Operación exitosa');
+  okShow = signal<boolean>(false);
+  okTitulo = signal<string>('Operación exitosa');
   okMensaje = signal<string>('');
-  okBoton   = signal<string>('Aceptar');
+  okBoton = signal<string>('Aceptar');
 
   //  Modal de confirmación
   mostrarConfirmacion = signal<boolean>(false);
   mesaSeleccionada = signal<MesaRow | null>(null);
+
+  // Tiast:
+  // Toast:
+  toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
+  private nextId = 0;
 
   async ngOnInit(): Promise<void> {
     await this.refrescar();
@@ -186,6 +193,20 @@ export class AsignarMesasPage implements OnInit {
       default: return tipo;
     }
   }
+  toastMesaOcupada(mesa: MesaRow) {
+
+  }
 
   trackById = (_: number, x: { id: number | string }) => x.id;
+
+  // ---------------------- TOAST ----------------------
+  mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
+    const id = this.nextId++;
+    this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
+
+    // limpiar cuando desaparezca
+    setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 3000);
+  }
 }

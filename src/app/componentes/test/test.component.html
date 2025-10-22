@@ -49,7 +49,7 @@
     <ion-button (click)="mostrarToast('Guardado con éxito', 'success')" expand="block">Toast éxito</ion-button>
     <ion-button (click)="mostrarToast('Hubo un error', 'danger')" expand="block">Toast error</ion-button>
     <ion-button (click)="mostrarToast('Info', 'info')" expand="block">Toast info</ion-button>
-
+    
     <!-- Muestra toasts -->
     @for (t of toasts; track t.id) {
     <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
