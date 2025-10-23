@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
   //     launchFadeOutDuration: 250,
   //   }
   // },
+  plugins: {
+  StatusBar: {
+    overlaysWebView: false,
+  },
+},
   
   
 

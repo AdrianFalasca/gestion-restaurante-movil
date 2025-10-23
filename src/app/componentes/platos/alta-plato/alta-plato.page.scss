@@ -1,4 +1,4 @@
-/* === Fondo y panel tipo “Registro” === */
+
 .form-container {
   padding: max(16px, env(safe-area-inset-top))
            max(16px, env(safe-area-inset-right))
@@ -85,19 +85,10 @@ ion-textarea.field {
 /* Botón cerrar en cada foto */
 .btn-close {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 2;
+  top: -15px;
+  right: 8px;
   padding: 0;
-  width: 32px;
-  height: 32px;
-  --background: rgba(0,0,0,.55);
-  --color: #fff;
-  --border-radius: 9999px;
-}
-.btn-close ion-icon { font-size: 20px; margin: 0; }
-
-
-.ion-margin-top.btn-guardar{
-  --border-radius: 12px !important;
+  width: 30px;
+  height: 30px;
+  font-size: 25px;
 }

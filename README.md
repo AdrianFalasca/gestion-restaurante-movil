@@ -17,6 +17,16 @@ Integrantes:
 - Fernando Malinowski
 
 
+#### Correccion de puntos antes de grabar:
+### Punto 12: Cliente realiza pedido: Menú / Tu pedido con descuento
+
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/12/menu%20con%20descuento.jpg" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/12/pedido%20con%20descuento.jpg" alt="inono" width="300" />
+</p>
+
+
 #### Listado preliminar de tareas asignadas a cada integrante del grupo.
 
 | ID  | Tarea                                                  | Responsable          | Estado |
@@ -131,7 +141,7 @@ Integrantes:
 
 ### Agregar producto (cocinero / bartender)
 <p align="center">
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20plato.jpg" alt="Agregar plato" width="300" />
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20bebida.jpg" alt="Agregar plato" width="300" />
 </p>
 
 ### Recepcion de pedidos (cocinero / bartender)
@@ -139,16 +149,12 @@ Integrantes:
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/recepcion%20de%20pedidos%20cocina.jpg" alt="Recepcion de pedidos" width="300" />
 </p>
 
-### Salas de chat y conversación (usuarios mozo / cliente)
-<p align="center">
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/consultas%20por%20mesa.jpg" alt="Salas de chat" width="300" />
 
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/chat%20con%20mesa.jpg" alt="conversacion" width="300" />
-</p>
-
-### Agregar nueva mesa (dueño / supervisor)
+### Agregar nueva mesa (dueño / supervisor) / Mesas cargadas
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/crear%20mesa.jpg" alt="Agregar mesa" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mesas%20cargadas.jpg" alt="Mesas cargadas" width="300" />
 </p>
 
 ### Encuestas
