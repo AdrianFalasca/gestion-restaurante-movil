@@ -111,9 +111,15 @@
   </div> -->
       }
       @empty {
-      <ion-item>
-        <ion-label>No hay clientes pendientes de aprobación.</ion-label>
-      </ion-item>
+      <div class="lista-vacia-container">
+        <ion-card class="container-saosa card-lista-vacía">
+          <ion-card-content>
+            <img src="assets/imgs/peraqueespera.png" alt="Sin pedidos" />
+            <h2>No hay datos en esta sección</h2>
+            <h4>Los elementos aparecerán aquí cuando se generen.</h4>
+          </ion-card-content>
+        </ion-card>
+      </div>
       }
     </div>
   </ion-content>
