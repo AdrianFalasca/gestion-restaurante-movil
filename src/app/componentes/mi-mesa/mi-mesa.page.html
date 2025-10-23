@@ -84,7 +84,7 @@
 
       @if(ultimoPedidoEstado === PedidoEstado.Entregado){
       <ion-button expand="block" class="ion-margin-top" (click)="irAVerMiPedido()" [disabled]="isVerificandoMesa()">
-        ✅ Comprobar Pedido Entregado
+        ✅ Comprobar mi Pedido
       </ion-button>
       }
 
@@ -93,6 +93,7 @@
         [disabled]="isVerificandoMesa()">
         📝 Completar encuesta
       </ion-button>
+
       <ion-button expand="block" class="ion-margin-top" (click)="irACuenta()" [disabled]="isVerificandoMesa()">
         💳 Pedir la cuenta
       </ion-button>

@@ -7,14 +7,20 @@
   <app-saosa-hero title="Test" img="assets\test\monkey.png">
   </app-saosa-hero>
 
-  <ion-button class="ion-padding" [routerLink]="['/encuestas']"> encuestas</ion-button>
+
+
+  
+  
   <ion-item>
     <ion-input label="numeroMesa" placeholder="0" [(ngModel)]="numeroMesa"></ion-input>
     <ion-button class="ion-padding" [routerLink]="['/mesa/:{{numeroMesa}}']"> mesa/:{{numeroMesa}}</ion-button>
   </ion-item>
-
-  <ion-button class="ion-padding" [routerLink]="['/recepcion-pedidos']"> recepcion pedidos</ion-button>
-
+  
+  <ion-button class="ion-padding" expand="block" [routerLink]="['/recepcion-pedidos']"> recepcion pedidos</ion-button>
+  
+  <ion-button class="ion-padding" expand="block" (click)="hoy()"> Hoy</ion-button>
+  
+  <ion-button class="ion-padding" expand="block" [routerLink]="['/encuestas']"> encuestas</ion-button>
 
   <app-saosa-card title="Título de la tarjeta" subtitle="Subtítulo opcional"
     content="Este es el contenido de la card. Se puede reutilizar en cualquier pantalla." buttonText="Ver más"

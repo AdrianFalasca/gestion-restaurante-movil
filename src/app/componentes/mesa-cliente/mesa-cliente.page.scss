@@ -74,7 +74,7 @@ ion-card-header{
   border-radius: 12px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  min-height: 120px;
+  min-height: 250px;
   border: 1px solid #F48C2A;
 }
 
@@ -176,7 +176,7 @@ ion-content::part(scroll) {
 .qty-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); font-weight: 800; }
 
 /* ===== Descuento (estilos extra) ===== */
-.cart-modal .descuento-item .total-monto { color: #5def23; font-weight: 400; }
+.cart-modal .descuento-item .total-monto { color: #5def23; font-weight: 4pedido-list00; }
 .cart-modal .total-pagar { font-size: larger !important; font-weight: 900 }
 
 /* Safe area iOS */
