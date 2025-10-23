@@ -158,11 +158,11 @@
 
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
-              Tu pedido fue rechazado por el mozo. Podés corregirlo y reenviarlo.
+              Tu pedido fue <strong>rechazado</strong> por el mozo. Podés corregirlo y reenviarlo.
             </p>
 
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" class="hint" style="margin:8px 0;">
-              Tu pedido fue enviado. Solo lectura hasta que el mozo responda.
+              Tu pedido fue <strong>enviado</strong> y se le notificó al mozo.
             </p>
 
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">

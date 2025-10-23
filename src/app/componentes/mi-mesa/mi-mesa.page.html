@@ -93,8 +93,8 @@
           </saosa-spinner>
 
           @if(ultimoPedidoEstado === PedidoEstado.Entregado){
-            <ion-button expand="block" class="ion-margin-top" (click)="irAlMenu()" [disabled]="isVerificandoMesa()">
-              ✅ Confirmar pedido
+            <ion-button expand="block" class="ion-margin-top" (click)="irAVerMiPedido()" [disabled]="isVerificandoMesa()">
+              ✅ Comprobar Pedido Entregado
             </ion-button>
           } 
 
@@ -115,7 +115,7 @@
 
           <!-- Chat con mozo -->
           <ion-button expand="block" class="ion-margin-top" (click)="irAlChatMesa()" [disabled]="isVerificandoMesa()">
-            💬 Consulta al mozo
+            💬 Consultar al mozo
           </ion-button>
 
 
