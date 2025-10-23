@@ -1,25 +1,21 @@
 <app-navbar></app-navbar>
 
-  <ion-toolbar class="toolbar">
-    <ion-grid>
-      <ion-row class="ion-text-center toolbar">
-        <ion-col size="6" style="color: black; border: 1px solid black; font-size: larger;">
-          Total:
-          <div style="color: black;"><strong>${{ totalConDescuento() | number:'1.2-2' }}</strong></div>
-        </ion-col>
-        <ion-col size="6" class="toolbar" style="color: black; border: 1px solid black; font-size: larger;">
-          Espera estimada:
-          <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
-        </ion-col>
-      </ion-row>
-    </ion-grid>
-  </ion-toolbar>
+<ion-toolbar class="toolbar">
+  <ion-grid>
+    <ion-row class="ion-text-center toolbar">
+      <ion-col size="6" style="color: black; border: 1px solid black; font-size: larger;">
+        Total:
+        <div style="color: black;"><strong>${{ totalConDescuento() | number:'1.2-2' }}</strong></div>
+      </ion-col>
+      <ion-col size="6" class="toolbar" style="color: black; border: 1px solid black; font-size: larger;">
+        Espera estimada:
+        <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-toolbar>
 
-<ion-content
-  [fullscreen]="true"
-  class="bg-saosa"
-  [scrollEvents]="true"
-  (ionScroll)="onScroll($event)">
+<ion-content [fullscreen]="true" class="bg-saosa" [scrollEvents]="true" (ionScroll)="onScroll($event)">
 
   <ng-container *ngIf="!mostrarVistaPostEntrega(); else postEntrega">
     <div class="wrap">
@@ -27,24 +23,15 @@
       <!-- Header con botón de carrito -->
       <div class="header-line">
         <div class="pedido-status-wrap">
-          <ion-button
-            class="cart-btn"
-            expand="block"
-            (click)="abrirCarrito()"
-            [disabled]="!estaLogueado() || isProcesando()"
-            aria-label="Abrir carrito">
+          <ion-button class="cart-btn" expand="block" (click)="abrirCarrito()"
+            [disabled]="!estaLogueado() || isProcesando()" aria-label="Abrir carrito">
             Tu Pedido
           </ion-button>
         </div>
       </div>
 
       <ng-container *ngIf="cargando(); else listo">
-        <saosa-spinner
-          *ngIf="cargando()"
-          [show]="true"
-          backdrop="none"
-          [size]="96"
-          [speedSec]="1.4"
+        <saosa-spinner *ngIf="cargando()" [show]="true" backdrop="none" [size]="96" [speedSec]="1.4"
           logoSrc="assets/imgs/logo_transparente.png">
         </saosa-spinner>
       </ng-container>
@@ -52,38 +39,30 @@
       <ng-template #listo>
         <div class="grid">
           <ion-card *ngFor="let p of productos()" class="producto-card container-saosa">
-            <ion-card-header  class="ion-text-center">
+            <ion-card-header class="ion-text-center">
               <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
             </ion-card-header>
 
-            <ion-card-content >
+            <ion-card-content>
               <p class="tiempo">Tiempo de preparación: <strong>{{ p.tiempo_prep_min }} minutos</strong></p>
               <p class="desc">{{ p.descripcion }}</p>
 
               <!-- Carrusel horizontal con snap: una foto por “pantalla” -->
               <div class="fotos-snap" *ngIf="p.fotos?.length">
-                <ion-img *ngFor="let f of p.fotos"
-                         class="snap-item"
-                         [src]="f" alt="{{ p.nombre }}" loading="lazy">
+                <ion-img *ngFor="let f of p.fotos" class="snap-item" [src]="f" alt="{{ p.nombre }}" loading="lazy">
                 </ion-img>
               </div>
 
               <div class="acciones">
                 @if(!(!numero() || !estaLogueado() || isProcesando() || edicionBloqueada())){
 
-                <ion-button
-                  expand="block"
-                  (click)="agregarProducto(p)"
+                <ion-button expand="block" (click)="agregarProducto(p)"
                   [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
                   ➕ Agregar
                 </ion-button>
 
                 <!-- Quitar SOLO si hay al menos 1 de este producto -->
-                <ion-button
-                  *ngIf="getCantidad(p) > 0"
-                  expand="block"
-                  fill="outline"
-                  (click)="quitarProducto(p)"
+                <ion-button *ngIf="getCantidad(p) > 0" expand="block" fill="outline" (click)="quitarProducto(p)"
                   [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
                   ➖ Quitar ({{ getCantidad(p) }})
                 </ion-button>
@@ -107,11 +86,8 @@
     </div>
 
     <!-- MODAL Carrito -->
-    <ion-modal
-      [isOpen]="carritoAbierto()"
-      (didDismiss)="cerrarCarrito()"
-      [cssClass]="['cart-modal', isProcesando() ? 'processing' : ''].join(' ')"
-      [backdropDismiss]="!isProcesando()">
+    <ion-modal [isOpen]="carritoAbierto()" (didDismiss)="cerrarCarrito()"
+      [cssClass]="['cart-modal', isProcesando() ? 'processing' : ''].join(' ')" [backdropDismiss]="!isProcesando()">
 
       <ng-template>
         <ion-header>
@@ -150,19 +126,17 @@
 
         <div class="modal-body">
           <div class="content-center">
-            <app-saosa-hero
-              title="Tu pedido"
-              [subtitle]="'Mesa ' + (numero() ?? '') + ' - Espera: ' + esperaPedido() + ' min'"
-              img="">
+            <app-saosa-hero title="Tu pedido"
+              [subtitle]="'Mesa ' + (numero() ?? '') + ' - Espera: ' + esperaPedido() + ' min'" img="">
             </app-saosa-hero>
 
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
-              Tu pedido fue rechazado por el mozo. Podés corregirlo y reenviarlo.
+              Tu pedido fue <strong>rechazado</strong> por el mozo. Podés corregirlo y reenviarlo.
             </p>
 
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" class="hint" style="margin:8px 0;">
-              Tu pedido fue enviado. Solo lectura hasta que el mozo responda.
+              Tu pedido fue <strong>enviado</strong> y se le notificó al mozo.
             </p>
 
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">
@@ -177,22 +151,24 @@
               ¡Tu pedido está <strong>listo</strong>! El mozo se acercará con tu pedido.
             </p>
 
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado"
-               class="hint" style="margin:8px 0;">
-               Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
+            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" class="hint" style="margin:8px 0;">
+              Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
             </p>
 
-            <ion-button
-              *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado"
-              expand="block" size="default"
+            <ion-button *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" expand="block" size="default"
               (click)="confirmarRecepcion()">
-                Confirmar recepción
+              Confirmar recepción
             </ion-button>
+
+            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido" class="hint" style="margin:8px 0;">
+              Ya confirmaste que tu pedido fué <strong>recibido</strong>. Cuando desees, en Inicio, puedes "Pedir la cuenta".
+              Buen provecho!.
+            </p>
 
             <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
               <ion-item *ngFor="let it of resumenPedido()">
                 <ion-label>
-                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.nombre }}  </h2>
+                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.nombre }} </h2>
                   <h2 style="margin-left: 18px; font-size: large;"><em> ${{ it.precio_unitario }} c/u</em></h2>
                   <!-- <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p> -->
                 </ion-label>
@@ -223,11 +199,8 @@
 
           <!-- Acciones pegadas abajo -->
           <div class="modal-actions" *ngIf="resumenPedido().length">
-            <ion-button
-              *ngIf="!(edicionBloqueada())"
-              expand="block" size="large" class="confirm-btn"
-              [disabled]="isProcesando()"
-              (click)="confirmarPedido()">
+            <ion-button *ngIf="!(edicionBloqueada())" expand="block" size="large" class="confirm-btn"
+              [disabled]="isProcesando()" (click)="confirmarPedido()">
               {{ pedidoActual()?.estado === PedidoEstado.Rechazado ? 'Reenviar pedido' : 'Confirmar pedido' }}
             </ion-button>
 
@@ -239,12 +212,7 @@
 
         <!-- ⬇️ Overlay del spinner DENTRO del modal -->
         <div class="modal-spinner-overlay" *ngIf="isProcesando()" aria-busy="true" aria-live="polite">
-          <saosa-spinner
-            [show]="true"
-            [text]="spinnerText()"
-            backdrop="dark"
-            [size]="120"
-            [speedSec]="1.2"
+          <saosa-spinner [show]="true" [text]="spinnerText()" backdrop="dark" [size]="120" [speedSec]="1.2"
             logoSrc="assets/imgs/logo_transparente.png">
           </saosa-spinner>
         </div>
@@ -252,21 +220,12 @@
     </ion-modal>
 
     <!-- Overlay de acción GLOBAL (solo cuando NO hay modal abierto) -->
-    <saosa-spinner
-      [show]="isProcesando() && !carritoAbierto()"
-      [text]="spinnerText()"
-      backdrop="dark"
-      [size]="96"
-      [speedSec]="1.2"
-      logoSrc="assets/imgs/logo_transparente.png">
+    <saosa-spinner [show]="isProcesando() && !carritoAbierto()" [text]="spinnerText()" backdrop="dark" [size]="96"
+      [speedSec]="1.2" logoSrc="assets/imgs/logo_transparente.png">
     </saosa-spinner>
 
     <!-- TOAST -->
-    <app-toast
-      *ngIf="toastVisible()"
-      [mensaje]="toastMensaje()"
-      [tipo]="toastTipo()"
-      [duracion]="toastDuracion()">
+    <app-toast *ngIf="toastVisible()" [mensaje]="toastMensaje()" [tipo]="toastTipo()" [duracion]="toastDuracion()">
     </app-toast>
   </ng-container>
 
@@ -282,9 +241,7 @@
 
       <div class="modal-body">
         <div class="content-center">
-          <app-saosa-hero
-            title="¡Pedido recibido!"
-            [subtitle]="'Mesa ' + (numero() ?? '')"
+          <app-saosa-hero title="¡Pedido recibido!" [subtitle]="'Mesa ' + (numero() ?? '')"
             img="assets/imgs/logo_transparente.png">
           </app-saosa-hero>
 

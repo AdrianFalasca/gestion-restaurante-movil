@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth-service';
+import { fechaHoraArgentinaNow } from '../utilidades/fechaHoraArgentinaNow';
 
 @Injectable({ providedIn: 'root' })
 export class EncuestaService {
@@ -50,13 +51,13 @@ export class EncuestaService {
     if (!usuario?.id) throw new Error('Usuario no encontrado (id)');
 
     // Validaciones 1..5 (obligatorios)
-    const calidad_comida           = this.validarLikert('calidad_comida', params.calidad_comida);
+    const calidad_comida = this.validarLikert('calidad_comida', params.calidad_comida);
     const limpieza_establecimiento = this.validarLikert('limpieza_establecimiento', params.limpieza_establecimiento);
-    const rapidez_atencion         = this.validarLikert('rapidez_atencion', params.rapidez_atencion);
-    const rapidez_entrega          = this.validarLikert('rapidez_entrega', params.rapidez_entrega);
-    const amabilidad_personal      = this.validarLikert('amabilidad_personal', params.amabilidad_personal);
-    const precio_calidad           = this.validarLikert('precio_calidad', params.precio_calidad);
-    const probabilidad_recomendar  = this.validarLikert('probabilidad_recomendar', params.probabilidad_recomendar);
+    const rapidez_atencion = this.validarLikert('rapidez_atencion', params.rapidez_atencion);
+    const rapidez_entrega = this.validarLikert('rapidez_entrega', params.rapidez_entrega);
+    const amabilidad_personal = this.validarLikert('amabilidad_personal', params.amabilidad_personal);
+    const precio_calidad = this.validarLikert('precio_calidad', params.precio_calidad);
+    const probabilidad_recomendar = this.validarLikert('probabilidad_recomendar', params.probabilidad_recomendar);
 
     // Opcionales (si vienen, también valida rango)
     let satisfaccion: number | null = null;
@@ -116,9 +117,9 @@ export class EncuestaService {
       ...e,
       usuarios: e.usuarios
         ? {
-            ...e.usuarios,
-            apellido: e.usuarios.apellido ? e.usuarios.apellido : 'Anónimo',
-          }
+          ...e.usuarios,
+          apellido: e.usuarios.apellido ? e.usuarios.apellido : 'Anónimo',
+        }
         : { id: null, nombre: 'Usuario', apellido: 'Anónimo' },
     }));
   }
@@ -188,5 +189,28 @@ export class EncuestaService {
     const labels = Object.keys(agg).sort();
     const values = labels.map(k => +(agg[k].sum / Math.max(1, agg[k].n)).toFixed(2));
     return { labels, values };
+  }
+
+  /**
+   * Ssi el usuario actual esta habilitado para realizar encuesta el dia de hoy devuelve true
+   * false en caso contrario o null si hay un error
+   * @returns 
+   */
+  async traerUsuarioHabilitadoEncuesta() {
+    let respuesta = false;
+    if (this.auth.usuarioActual?.id) {
+      const hoy = fechaHoraArgentinaNow().split('T')[0]; // '2025-10-23'
+      const { data: existentes, error } = await this.db
+        .from("encuestas")
+        .select("*")
+        .eq("id_cliente", this.auth.usuarioActual?.id)
+        .eq("dia", hoy);
+
+      if (error) throw error;
+      if (existentes && existentes.length > 0) {
+        respuesta = true;
+      }
+    }
+    return respuesta;
   }
 }

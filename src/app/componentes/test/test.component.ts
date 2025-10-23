@@ -15,6 +15,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { RouterLink } from '@angular/router';
 import { SaosaCardComponent } from '../../comp-reutilizables/saosa-card/saosa-card.component';
 import { SaosaHeroComponent } from 'src/app/comp-reutilizables/saosa-hero/saosa-hero.component';
+import { FechaArgentinaPipe } from 'src/app/pipe/FechaArgentinaPipe';
+import { fechaHoraArgentinaNow } from 'src/app/utilidades/fechaHoraArgentinaNow';
 
 @Component({
   selector: 'app-test',
@@ -30,7 +32,7 @@ import { SaosaHeroComponent } from 'src/app/comp-reutilizables/saosa-hero/saosa-
     FormsModule,
     RouterLink,
     SaosaCardComponent,
-    SaosaHeroComponent
+    SaosaHeroComponent,
   ]
 })
 export class TestComponent {
@@ -256,6 +258,12 @@ export class TestComponent {
     }
 
 
+    hoy(){
+      const ahora = fechaHoraArgentinaNow();
+      console.log("ahora: ", ahora);
+      this.mostrarToast(ahora, 'success')
+      console.log(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    }
   // vibrar(){
   //   this.vib.error();
   // }
