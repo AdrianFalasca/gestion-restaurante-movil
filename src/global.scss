@@ -526,6 +526,11 @@ ion-badge {
     color: var(--saosa-black);
     border: var(--ion-color-light) solid 1px;
   }
+
+    &[color="light"] {
+    color: var(--saosa-black);
+    border: var(--ion-color-light) solid 1px;
+  }
 }
 
 

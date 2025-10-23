@@ -1,11 +1,11 @@
 :host {
   /* Alto real del navbar + safe area (evita “cortes” arriba) */
-  --header-offset: calc(var(--ion-toolbar-height, 72px) + var(--ion-toolbar-height, 70px) + env(safe-area-inset-top));
+  --header-offset: calc(var(--ion-toolbar-height, 72px) + var(--ion-toolbar-height, 72px) + env(safe-area-inset-top));
 }
 
 /* ====== Layout general ====== */
 .wrap {
-  padding: 14px;
+  padding: 0px;
   padding-top: calc(env(safe-area-inset-top)); /* pequeño respiro para el botón superior */
   display: grid;
   gap: 12px;
@@ -22,10 +22,12 @@
   -webkit-overflow-scrolling: touch;
   border-radius: 12px;
   background: rgba(255, 255, 255, .03);
+  padding: 3px;
 }
 .fotos-snap .snap-item {
   flex: 0 0 100%;
   max-width: 100%;
+  max-height: 37vh;
   scroll-snap-align: start;
   aspect-ratio: 1 / 1;
   object-fit: cover;
@@ -148,7 +150,7 @@ ion-content::part(scroll) {
 .producto-card {
   scroll-snap-align: start;
   scroll-margin-top: var(--header-offset);
-  min-height: calc(100vh - var(--header-offset));
+  min-height: calc(85vh - var(--header-offset));
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
@@ -157,7 +159,7 @@ ion-content::part(scroll) {
 .producto-card + .producto-card { margin-top: 6px; }
 
 /* Header superior (botón Tu Pedido) - NO FIJO */
-.header-line { position: static; top: auto; z-index: auto; padding: 8px 0; background: transparent; }
+.header-line { position: static; top: auto; z-index: auto; padding: 8px 0; margin: 3px; background: transparent; }
 
 /* ======== Stepper compacto ======== */
 .acciones-stepper { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-top: 10px; }
