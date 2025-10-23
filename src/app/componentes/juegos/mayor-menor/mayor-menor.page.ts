@@ -8,6 +8,7 @@ import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.compon
 // Servicios de pedido y juegos
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { JuegosService } from 'src/app/servicios/juegos.service';
+import { UsuarioService } from 'src/app/servicios/usuario-service'; // 👈 NUEVO
 
 type Carta = { valor: number; label: string };
 
@@ -29,9 +30,14 @@ export class MayorMenorPage implements OnInit {
 
   private pedidos = inject(PedidosService);
   private juegos = inject(JuegosService);
+  private usuarios = inject(UsuarioService); // 👈 NUEVO
+
   private pedidoId!: number | null;
   private partidasJugadas = signal(0); // cuenta RONDAS (no comparaciones)
   private descuentoAplicado = signal(false);
+
+  // NUEVO: elegibilidad (registrado = true / anónimo = false)
+  private puedePremio = signal(false); // 👈 NUEVO
 
   // ===== Estado del juego =====
   private mazo = signal<Carta[]>([]);
@@ -88,9 +94,17 @@ export class MayorMenorPage implements OnInit {
     });
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     // tomar pedido actual para poder registrar primer intento
     this.pedidoId = this.pedidos.pedidoActualId();
+
+    // 👇 NUEVO: determinar elegibilidad de descuento
+    try {
+      const esReg = await this.usuarios.esClienteRegistrado();
+      this.puedePremio.set(esReg);
+    } catch {
+      this.puedePremio.set(false);
+    }
   }
 
   // ===== Lógica de juego =====
@@ -147,9 +161,19 @@ export class MayorMenorPage implements OnInit {
         this._okMsg.set(this._finalMsg());
         this._showOk.set(true);
 
-        // === CAMBIO: registrar SIEMPRE el resultado de la PRIMER ronda del pedido (gane o pierda)
+        // === Contar la ronda localmente (la DB congela por pedido_id) ===
         this.partidasJugadas.update((v) => v + 1);
 
+        // 👇 NUEVO: si NO puede premio (anónimo) → no escribir en DB
+        if (!this.puedePremio()) {
+          if (gano && this.partidasJugadas() === 1) {
+            this._okMsg.set('¡Genial! Podés jugar todas las veces que quieras. Los descuentos se habilitan solo para clientes registrados.');
+          }
+          this.zone.run(() => this.cdr.detectChanges());
+          return;
+        }
+
+        // Si es elegible: registrar solo la PRIMER ronda del pedido
         if (this.pedidoId && this.partidasJugadas() === 1) {
           try {
             const r = await this.juegos.registrarIntentoYAplicarDescuento(
@@ -165,7 +189,7 @@ export class MayorMenorPage implements OnInit {
               if (r.esPrimerIntento && r.descuentoAplicado) {
                 this._okTitle.set('¡Felicitaciones!');
                 this._okMsg.set(`Se aplicó un ${DESCUENTO_PCT}% de descuento 🎉`);
-              } else if (r.esPrimerIntento && !r.descuentoAplicado) {
+            } else if (r.esPrimerIntento && !r.descuentoAplicado) {
                 this._okTitle.set('¡Ganaste!');
                 this._okMsg.set('Fue tu primer intento, pero el pedido ya tenía descuento.');
               } else {
@@ -237,6 +261,15 @@ export class MayorMenorPage implements OnInit {
 
   // ====== DEV: simular victoria en primer intento con flujo real ======
   async devGanarAhora() {
+    // 👇 NUEVO: bloquear para anónimos
+    if (!this.puedePremio()) {
+      this._okTitle.set('Aviso');
+      this._okMsg.set('Los descuentos se habilitan solo para clientes registrados.');
+      this._okBtn.set('Ok');
+      this._showOk.set(true);
+      return;
+    }
+
     if (!this.pedidoId) {
       this._okTitle.set('Ups…');
       this._okMsg.set('No se detectó un pedido activo. Volvé desde “Mi Mesa”.');

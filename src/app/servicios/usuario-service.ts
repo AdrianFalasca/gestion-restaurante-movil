@@ -91,6 +91,37 @@ export class UsuarioService {
       }));
     }
 
+    async traerTipoUsuario(id: string) {
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("rol")
+        .eq("id", id);
+      if (error) throw error;
+      return data?.[0] ?? null;
+    }
+
+    /** Obtiene el rol actual del usuario (de memoria o desde DB) */
+    async getRolActual(): Promise<Rol | null> {
+      if (this.usuarioActual?.rol) return this.usuarioActual.rol as Rol;
+      if (this.usuarioActual?.id) {
+        const row = await this.traerTipoUsuario(String(this.usuarioActual.id));
+        return (row?.rol as Rol) ?? null;
+      }
+      return null;
+    }
+
+    /** True si el usuario actual es cliente registrado */
+    async esClienteRegistrado(): Promise<boolean> {
+      const rol = await this.getRolActual();
+      return rol === (Rol.ClienteRegistrado as Rol) || rol === ('cliente_registrado' as any);
+    }
+
+    /** True si el usuario actual es cliente anónimo */
+    async esClienteAnonimo(): Promise<boolean> {
+      const rol = await this.getRolActual();
+      return rol === (Rol.ClienteAnonimo as Rol) || rol === ('cliente_anonimo' as any);
+    }
+
 }
 
 

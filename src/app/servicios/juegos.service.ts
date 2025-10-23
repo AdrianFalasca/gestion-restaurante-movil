@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase-service';
 import { PedidosService } from './pedidos.service';
+import { UsuarioService } from './usuario-service';
 
 type JuegoClave = 'tateti' | 'ahorcado' | 'mayor_menor';
 
@@ -16,10 +17,11 @@ type ResIntento = {
 export class JuegosService {
   private supa = inject(SupabaseService);
   private pedidos = inject(PedidosService);
-
+  private usuarios = inject(UsuarioService);
   /**
    * Congela el primer intento global (PK: pedido_id). Si fue el primero y ganó,
    * aplica el DESCUENTO como % (convertido a MONTO) en pedidos.descuento, solo si está NULL.
+   * Si el usuario es ANÓNIMO, no registra nada (off the record) y no aplica descuento.
    */
   async registrarIntentoYAplicarDescuento(
     pedidoId: number,
@@ -27,6 +29,17 @@ export class JuegosService {
     gano: boolean,
     descuentoPorcentaje: number
   ): Promise<ResIntento> {
+
+    // 🔐 Corte por elegibilidad: solo clientes registrados pueden obtener descuento
+    const elegible = await this.usuarios.esClienteRegistrado(); // usa tu UsuarioService
+    if (!elegible) {
+      return {
+        esPrimerIntento: false,
+        descuentoAplicado: false,
+        descuentoValor: null,
+        // sin primerRegistro porque no escribimos ni consultamos la tabla
+      };
+    }
 
     // 1) Intentar “congelar” el primer intento global (si ya existe, no inserta nada)
     const { data: inserted, error: upsertErr } = await this.supa.supabase

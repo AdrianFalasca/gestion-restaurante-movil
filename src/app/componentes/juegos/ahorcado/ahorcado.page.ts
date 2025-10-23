@@ -66,6 +66,9 @@ export class AhorcadoPage implements OnInit {
   partidasJugadas = signal(0);
   descuentoAplicado = signal(false);
 
+  // NUEVO: elegibilidad local (registrado = true / anónimo = false)
+  puedePremio = signal(false);
+
   ngOnInit() {
     this.inicializarJuego();
 
@@ -74,8 +77,14 @@ export class AhorcadoPage implements OnInit {
       this.idUsuarioACtual.set(this.usuarioActual()[0]?.id ?? 0);
     });
 
+    // setear pedido actual si lo hay
     const id = this.pedidosSrv.pedidoActualId();
     if (id) this.pedidoId = id;
+
+    // NUEVO: determinar elegibilidad (sin romper nada si falla)
+    this.usuarios.esClienteRegistrado()
+      .then(es => this.puedePremio.set(es))
+      .catch(() => this.puedePremio.set(false));
   }
 
   inicializarJuego() {
@@ -133,16 +142,25 @@ export class AhorcadoPage implements OnInit {
     }
   }
 
-  // ⚠️ Cambio principal: registrar SIEMPRE el resultado del PRIMER intento de este pedido (gane o pierda)
+  // Registrar primer intento del pedido solo si el usuario es elegible.
   async finalizarJuego(mensaje: string, puntos: number, estado: EstadoJuego) {
     this.mensaje = mensaje;
     this.puntuacion.set(this.puntuacion() + puntos);
     this.estadoJuego = estado;
 
-    // si hay pedido y es la PRIMER partida de este pedido en Ahorcado (la DB congela globalmente)
-    if (this.pedidoId && this.partidasJugadas() === 0) {
-      const ganoPrimera = (estado === EstadoJuego.Ganado);
+    const ganoPrimera = (estado === EstadoJuego.Ganado);
 
+    // ⛔ Si NO puede premio (anónimo), no escribimos en DB ni consultamos intentos
+    if (!this.puedePremio()) {
+      if (ganoPrimera && this.partidasJugadas() === 0) {
+        this.mensaje = '¡Genial! Podés jugar todas las veces que quieras. Los descuentos se habilitan solo para clientes registrados.';
+      }
+      this.partidasJugadas.update(v => v + 1);
+      return;
+    }
+
+    // Si es elegible, respetar el flujo de primer intento por pedido
+    if (this.pedidoId && this.partidasJugadas() === 0) {
       try {
         const r = await this.juegosSrv.registrarIntentoYAplicarDescuento(
           this.pedidoId,
@@ -180,12 +198,12 @@ export class AhorcadoPage implements OnInit {
           this.mensaje = 'Ganaste en tu primer intento, pero no se detectó un pedido activo.';
         }
       }
-    } else if (!this.pedidoId && estado === EstadoJuego.Ganado && this.partidasJugadas() === 0) {
-      // no hay pedido activo: aclaración amable
+    } else if (!this.pedidoId && ganoPrimera && this.partidasJugadas() === 0) {
+      // no hay pedido activo: aclaración amable (solo elegibles)
       this.mensaje = 'Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.';
     }
 
-    // ahora sí avanzamos el contador local de partidas
+    // avanzar el contador local de partidas
     this.partidasJugadas.update(v => v + 1);
   }
 

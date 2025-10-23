@@ -6,6 +6,7 @@ import { NavbarComponent } from '../../../comp-reutilizables/navbar/navbar.compo
 
 import { PedidosService } from 'src/app/servicios/pedidos.service';
 import { JuegosService } from 'src/app/servicios/juegos.service';
+import { UsuarioService } from 'src/app/servicios/usuario-service';
 
 type Mark = 'X' | 'O' | null;
 
@@ -20,6 +21,7 @@ export class TatetiPage implements OnInit {
 
   private pedidosSrv = inject(PedidosService);
   private juegosSrv = inject(JuegosService);
+  private usuarioSrv = inject(UsuarioService);
 
   // id del pedido actual
   pedidoId!: number;
@@ -34,6 +36,9 @@ export class TatetiPage implements OnInit {
   intentos = signal(0);
   descuentoAplicado = signal(false);
 
+  // Elegibilidad (registrado = puede premio / anónimo = no)
+  puedePremio = signal(false);
+
   // Modal OK
   mostrarModalOk = signal(false);
   titulo = signal('¡Felicitaciones!');
@@ -46,9 +51,17 @@ export class TatetiPage implements OnInit {
     [0,4,8],[2,4,6]
   ];
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const id = this.pedidosSrv.pedidoActualId();
     if (id) this.pedidoId = id;
+
+    // determinar si el usuario puede obtener premio (cliente registrado)
+    try {
+      const esReg = await this.usuarioSrv.esClienteRegistrado();
+      this.puedePremio.set(esReg);
+    } catch {
+      this.puedePremio.set(false);
+    }
   }
 
   message = computed(() => {
@@ -131,6 +144,15 @@ export class TatetiPage implements OnInit {
   private async onWinFirstTry() {
     this.descuentoAplicado.set(true);
 
+    // si es anónimo: no llamamos al servicio, solo avisamos
+    if (!this.puedePremio()) {
+      this.titulo.set('¡Genial!');
+      this.mensaje.set('Podés jugar todas las veces que quieras. Los descuentos se habilitan solo para clientes registrados.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
     if (!this.pedidoId) {
       this.titulo.set('Ups…');
       this.mensaje.set('Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.');
@@ -176,6 +198,15 @@ export class TatetiPage implements OnInit {
 
   // primer intento y NO ganó → registrar intento (gano=false) sin premio + avisar la regla
   private async onLoseFirstTry() {
+    // si es anónimo: no registramos, solo avisamos
+    if (!this.puedePremio()) {
+      this.titulo.set('¡Casi!');
+      this.mensaje.set('Los descuentos aplican solo para clientes registrados.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
     if (!this.pedidoId) {
       // sin pedido activo: no registramos para no ensuciar datos
       this.titulo.set('¡Casi!');
@@ -205,6 +236,18 @@ export class TatetiPage implements OnInit {
 
   // === NO es primer intento → mostrar explicación según cómo fue el 1er intento real ===
   private async onEndAfterFirst(w: Mark) {
+    // si es anónimo: solo feedback local
+    if (!this.puedePremio()) {
+      if (w === 'X') this.titulo.set('¡Ganaste!');
+      else if (w === 'O') this.titulo.set('Perdiste 😅');
+      else this.titulo.set('Empate 🤝');
+
+      this.mensaje.set('Los descuentos aplican solo para clientes registrados.');
+      this.botonAceptar.set('Ok');
+      this.mostrarModalOk.set(true);
+      return;
+    }
+
     if (!this.pedidoId) {
       // Igual damos feedback de resultado
       if (w === 'X') this.titulo.set('¡Ganaste!');
