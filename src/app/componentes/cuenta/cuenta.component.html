@@ -22,13 +22,19 @@
       <div class="scroll-area">
         <ion-list class="pedido-list" *ngIf="items().length; else vacio">
           <ion-item *ngFor="let it of items()">
-            <ion-label>
+                            <ion-label>
+                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.producto }}  </h2>
+                  <h2 style="margin-left: 18px; font-size: large;"><em> ${{ it.unitario }} c/u</em></h2>
+                  <!-- <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p> -->
+                </ion-label>
+                <div slot="end" class="monto font-size: large;">${{ it.importe }}</div>
+            <!-- <ion-label>
               <h3>{{ it.producto }}</h3>
               <p>{{ it.cantidad }} × ${{ it.unitario | number:'1.2-2' }}</p>
             </ion-label>
             <div slot="end" class="monto">
               ${{ it.importe | number:'1.2-2' }}
-            </div>
+            </div> -->
           </ion-item>
         </ion-list>
 
@@ -97,8 +103,6 @@
           (click)="pagarSimulado()">
           Pagar cuenta
         </ion-button>
-
-      
       </div>
     </div>
   </div>

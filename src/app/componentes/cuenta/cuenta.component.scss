@@ -36,9 +36,10 @@ ion-content.bg-saosa {
   --inner-padding-start: 0px;
   --padding-top: 3px;
   --padding-bottom: 3px;
+  font-size: large;
 }
 
-.descuento-item .total-monto { font-weight: 600; }
+.descuento-item .total-monto { font-weight: 300; }
 .text-muted { color: var(--ion-color-medium); }
 
 .saosa-hr {
@@ -57,6 +58,7 @@ ion-content.bg-saosa {
   align-items: center;
   gap: 8px; 
   font-variant-numeric: tabular-nums;
+  font-size: large !important;
 }
 
 ion-button.qr-inline {
