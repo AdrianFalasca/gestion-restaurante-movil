@@ -105,12 +105,6 @@ code.wrap {
 /* Título secundario */
 h2 { color: #aaa; font-weight: 600; margin-bottom: 0.5rem; }
 
-/* (opcional) En pantallas muy chicas, ocultar columna Cap. para ganar ancho */
-@media (max-width: 380px) {
-  .tabla thead th:nth-child(2),
-  .tabla tbody td:nth-child(2) { display: none; }
-}
-
 .mesa-disponible {
   color: rgb(25, 251, 5);
 }
