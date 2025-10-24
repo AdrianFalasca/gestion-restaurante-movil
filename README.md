@@ -17,13 +17,27 @@ Integrantes:
 - Fernando Malinowski
 
 
-#### Correccion de puntos antes de grabar:
+## Capturas de puntos antes de grabar:
 ### Punto 12: Cliente realiza pedido: Menú / Tu pedido con descuento
 
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/12/menu%20con%20descuento.jpg" width="300" />
 
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/12/pedido%20con%20descuento.jpg" alt="inono" width="300" />
+</p>
+
+### Punto 20: Cliente realiza encuesta: Encuesta
+
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/encuesta%201.jpg" width="300" />
+
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/encuesta%202.jpg" alt="inono" width="300" />
+</p>
+
+### Punto 21: Cuenta con descuento y propina:
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/entrega_puntos/cuenta%20con%20descuento.jpg" width="300" />
+
 </p>
 
 
