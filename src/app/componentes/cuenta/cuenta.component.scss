@@ -66,6 +66,9 @@ ion-button.qr-inline {
   --padding-end: 12px;
   --border-radius: 10px;
   height: 28px;
+  color: black !important;
+  background-color: var(primary);
+  font-size: larger;
 }
 
 
