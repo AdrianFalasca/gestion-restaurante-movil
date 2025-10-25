@@ -2,7 +2,7 @@
 
 <ion-content [fullscreen]="true" class="bg-saosa">
 
-  @if(encuestaHabilitadaEstadia()){
+  @if(encuestaHabilitadaEstadia() && !isProcesando()){
 
   <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap">
     <!-- banners -->
@@ -80,6 +80,7 @@
     </p>
   </form>
   } @else {
+  @if(!isProcesando()){
   <div class="card-centro ion-text-center">
     <ion-card class="card-completado container-saosa">
       <ion-card-header>
@@ -91,6 +92,7 @@
       </ion-card-content>
     </ion-card>
   </div>
+  }
   }
 
   <!-- spinner -->

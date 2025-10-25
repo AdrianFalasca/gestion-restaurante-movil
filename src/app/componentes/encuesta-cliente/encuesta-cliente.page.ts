@@ -168,7 +168,7 @@ export class EncuestaClientePage implements OnInit {
       this.isEnviando.set(false);
       setTimeout(() => {
         this.consultarDisponibilidadEncuesta();
-      }, 3000);
+      }, 500);
   }
 }
 
