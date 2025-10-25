@@ -12,13 +12,14 @@
     </ion-button>
   </div>
 
-
   <div class="mesas-grid" *ngIf="mesas().length > 0; else sinMesas">
     <div class="cards-scroll">
       <ion-card class="container-saosa" *ngFor="let m of mesas()">
         <div class="foto-wrap">
-          <img [src]="m.foto_url" alt="Mesa {{ m.numero_de_mesa }}" loading="lazy" (error)="onImgError(m)"
+          <div class="img-container">
+            <img [src]="m.foto_url" alt="Mesa {{ m.numero_de_mesa }}" loading="lazy" (error)="onImgError(m)"
             (load)="onImgDidLoad(m.numero_de_mesa)" />
+          </div>
           <saosa-spinner *ngIf="imgLoading()[m.numero_de_mesa]" [show]="true" backdrop="none" [size]="40"
             [speedSec]="1.2" logoSrc="assets/imgs/logo_transparente.png" class="foto-spinner"></saosa-spinner>
         </div>
@@ -71,7 +72,16 @@
   </div>
 
   <ng-template #sinMesas>
-    <p class="empty" *ngIf="!cargandoLista()">No hay mesas cargadas.</p>
+    <!-- <p class="empty" *ngIf="!cargandoLista()">No hay mesas cargadas.</p> -->
+    <div class="lista-vacia-container" *ngIf="!cargandoLista()">
+      <ion-card class="container-saosa card-lista-vacía">
+        <ion-card-content>
+          <img src="assets/imgs/peraqueespera.png" alt="Sin pedidos" />
+          <h2>No hay datos en esta sección</h2>
+          <h4>Los elementos aparecerán aquí cuando se generen.</h4>
+        </ion-card-content>
+      </ion-card>
+    </div>
   </ng-template>
 
   <!-- Modal QR -->
