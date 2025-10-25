@@ -71,10 +71,10 @@ ion-card-header{
 /* Lista de productos con scroll propio */
 .cart-modal .pedido-list {
   width: 100%;
+  max-height: 250px;
   border-radius: 12px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  min-height: 250px;
   border: 1px solid #F48C2A;
 }
 
