@@ -88,7 +88,8 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/chat-mesa/chat-mesa.page').then(m => m.ChatMesaPage)
   },
   {
-    path: 'consultas', loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage)
+    path: 'consultas', 
+    loadComponent: () => import('./componentes/chat-salas/chat-salas.page').then(m => m.ChatSalasPage)
   },
   {
     path: 'juegos/sala-de-juegos',
@@ -102,12 +103,13 @@ export const routes: Routes = [
     path: 'recepcion-pedidos',
     loadComponent: () => import('./componentes/recepcion-pedidos/recepcion-pedidos.page').then(m => m.RecepcionPedidosPage)
   },
-  
- { path: 'cuenta', loadComponent: () => import('src/app/componentes/cuenta/cuenta.component').then(m => m.CuentaComponent) }
- ,
- {
-  path: 'mi-mesa', loadComponent: () => import('src/app/componentes/mi-mesa/mi-mesa.page').then(m => m.MiMesaPage)
- },
+  { path: 'cuenta',
+     loadComponent: () => import('src/app/componentes/cuenta/cuenta.component').then(m => m.CuentaComponent) }
+  ,
+  {
+    path: 'mi-mesa', 
+    loadComponent: () => import('src/app/componentes/mi-mesa/mi-mesa.page').then(m => m.MiMesaPage)
+  },
   {
     path: 'mesas-cargadas',
     loadComponent: () => import('./componentes/mesas-cargadas/mesas-cargadas.page').then( m => m.MesasCargadasPage)
