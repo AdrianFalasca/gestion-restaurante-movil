@@ -15,6 +15,8 @@ import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component
 import { Pedido } from 'src/app/interfaces/interfaces';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 
+import { FacturasService } from 'src/app/servicios/facturas.service';
+
 type EstadoFiltro = PedidoEstado | 'todos';
 
 @Component({
@@ -35,6 +37,9 @@ type EstadoFiltro = PedidoEstado | 'todos';
 export class PedidosPage implements OnInit, OnDestroy {
   private pedidosSrv = inject(PedidosService);
   private push = inject(PushService);
+
+  private facturas = inject(FacturasService);
+
 
   PedidoEstado = PedidoEstado;
 
@@ -246,32 +251,74 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.confirmando.add(pedidoId);
     try {
       const pedido = this.pedidos().find(p => p.id === pedidoId);
-      const mesaId = (pedido as any)?.mesa_id ?? null;
+      if (!pedido) {
+        this.showToast('No se encontró el pedido en memoria.', 'danger');
+        return;
+      }
+
+      const mesaId  = (pedido as any)?.mesa_id ?? null;
       const mesaNum = pedido?.mesa_numero ?? null;
-      const mensaje = `El mozo confirmó el pago del cliente y liberó la mesa ${mesaNum}.`;
 
       if (!mesaId) {
         this.showToast('No se encontró la mesa del pedido.', 'danger');
         return;
       }
 
+      // 1) Generar y subir FACTURA (PDF)
+      let numeroFactura: number | null = null;
+      let urlFactura: string | null = null;
+
+      try {
+        const { numero, url } = await this.facturas.generarFactura(pedidoId);
+        numeroFactura = numero;
+        urlFactura = url;
+      } catch (e: any) {
+        console.error('[FACTURA] Error al generar/subir:', e);
+        // ➜ Si querés bloquear el cierre cuando falla la factura, descomentá:
+        // throw new Error('No se pudo generar la factura. Intente nuevamente.');
+        // ➜ Si preferís continuar igual (cierra y libera), dejamos solo el aviso:
+        this.showToast('No se pudo generar la factura (se continuará con el cierre).', 'danger');
+      }
+
+      // 2) Finalizar pedido + liberar mesa
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
 
-      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Notificación a dueño y supervisor', mensaje)
+      // 3) Notificaciones y UI
+      const nroStr = numeroFactura != null ? String(numeroFactura).padStart(8, '0') : '—';
+      const msg = numeroFactura != null
+        ? `El mozo confirmó el pago y liberó la mesa ${mesaNum}. Factura #${nroStr}.`
+        : `El mozo confirmó el pago y liberó la mesa ${mesaNum}. (Factura no generada)`;
+
+      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Pago confirmado', msg)
         .subscribe({
-          next: () => this.showToast('Pago confirmado. Mesa liberada.', 'success'),
-          error: () => this.showToast('Error en la confirmación', 'danger'),
+          next: () => {
+            if (numeroFactura != null) {
+              this.showToast(`Pago confirmado. Mesa liberada. Factura: ${nroStr}`, 'success');
+            } else {
+              this.showToast('Pago confirmado. Mesa liberada. (Factura no generada)', 'success');
+            }
+          },
+          error: () => this.showToast('Pago OK, pero falló la notificación.', 'danger'),
         });
+
+      // (Opcional) Abrir o loguear link de factura
+      if (urlFactura) {
+        console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
+        // window.open(urlFactura, '_blank'); // si querés abrirla
+      }
 
       // Realtime actualizará la lista; si no, forzá:
       // await this.cargar();
+
     } catch (e: any) {
-      console.error(e);
+      console.error('[ConfirmarPagoYLiberarMesa] error:', e);
       this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
     } finally {
       this.confirmando.delete(pedidoId);
     }
   }
+
+
 
   // ====== Detalle ======
   async toggleDetalle(id: number) {
