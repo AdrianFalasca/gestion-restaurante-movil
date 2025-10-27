@@ -39,5 +39,3 @@ export const ROLES_ALL: Rol[] = [
   Rol.ClienteRegistrado,
   Rol.ClienteAnonimo,
 ];
-
-

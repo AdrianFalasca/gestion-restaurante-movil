@@ -122,6 +122,47 @@ export class UsuarioService {
       return rol === (Rol.ClienteAnonimo as Rol) || rol === ('cliente_anonimo' as any);
     }
 
+    /** Obtiene un usuario puntual por su ID (nombre, apellido y mail) */
+  async obtenerUsuarioPorId(id: string) {
+    try {
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("id, nombre, apellido, mail")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data
+        ? {
+            id: data.id,
+            nombre: data.nombre ?? null,
+            apellido: data.apellido ?? null,
+            mail: data.mail ?? null,
+          }
+        : null;
+    } catch (err) {
+      console.error("[UsuarioService] Error al obtener usuario por ID:", err);
+      return null;
+    }
+  }
+
+ async obtenerTipoPorId(id: string) {
+    try {
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("rol")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data ? data.rol : null;
+    } catch (err) {
+      console.error("[UsuarioService] Error al obtener tipo por ID:", err);
+      return null;
+    }
+  }
+
+
 }
 
 
