@@ -162,6 +162,22 @@ export class UsuarioService {
     }
   }
 
+  async obtenerMailPorId(id: string) {
+    try {
+      const { data, error } = await this.db.supabase
+        .from("usuarios")
+        .select("mail")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data ? data.mail : null;
+    } catch (err) {
+      console.error("[UsuarioService] Error al obtener mail por ID:", err);
+      return null;
+    }
+  }
+
 
 }
 

@@ -22,5 +22,23 @@ export class EmailService {
 
     return this.http.post(this.apiUrl, { to, subject, text }, { headers });
   }
+
+  enviarEmailConAdjunto(to: string, subject: string, text: string, attachmentUrl: string) {
+    const headers = new HttpHeaders({
+      'Authorization': `Bearer ${this.token}`,
+      'Content-Type': 'application/json'
+    });
+
+    const body = { to, subject, text, attachmentUrl };
+
+    return this.http.post(
+      environment.sendMailWithAttachment_url, // 👈 usamos la del environment
+      body,
+      { headers }
+    );
+  }
+
+
+
 }
 
