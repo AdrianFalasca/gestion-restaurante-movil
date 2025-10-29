@@ -130,6 +130,13 @@
             </ion-button>
           }
 
+          @if(ultimoPedidoEstado === PedidoEstado.Pendiente || ultimoPedidoEstado === null && auth.usuarioActual.rol === Rol.ClienteRegistrado){
+            <ion-button class="ion-margin-top" color="success" expand="block" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
+              🛵 Comida a Domicilio
+            </ion-button>
+          }
+
+
       @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
       <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()"
         [disabled]="isVerificandoMesa()">
@@ -149,6 +156,9 @@
           @if (pedidoActual()?.estado === PedidoEstado.Finalizado) {
             <ion-card class="ion-margin-top">
               <ion-card-header>
+                @if(auth.usuarioActual.rol === Rol.ClienteRegistrado){
+                  <ion-card-title>🧾 En breve recibirás tu Factura por correo.</ion-card-title>
+                }
                 <ion-card-title>¡Muchas gracias por comer con nosotros! 🙌</ion-card-title>
               </ion-card-header>
               <ion-card-content>

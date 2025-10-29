@@ -9,8 +9,3 @@ npx cap open android
 ionic build
 npx cap sync android
 ionic capacitor run android --no-open --device
-
-
-
-
-
