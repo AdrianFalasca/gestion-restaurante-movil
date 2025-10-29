@@ -194,30 +194,42 @@ private async generarPdfBlob(params: {
     return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(n ?? 0);
   }
 
-  // === 3) Subir a Storage y devolver URL pública ===
-  private async subirPdfAStorage(blob: Blob, numero: number, pedidoId: number): Promise<{ path: string; url: string }> {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-
+  // === 3) Subir a Storage y devolver URL de DESCARGA directa ===
+  private async subirPdfAStorage(
+    blob: Blob,
+    numero: number,
+    pedidoId: number
+  ): Promise<{ path: string; url: string }> {
     const nroStr = String(numero).padStart(8, '0');
-    const path = `factura-${nroStr}-pedido-${pedidoId}.pdf`;
+
+    // Podés meter carpetas si querés, p.ej. `2025/10/...`
+    const fileName = `factura-${nroStr}-pedido-${pedidoId}.pdf`;
+    const path = fileName; // si querés carpetas: `facturas/${fileName}`
 
     const { error } = await this.sb.supabase
       .storage
       .from('facturas_pdfs')
-      .upload(path, blob, { contentType: 'application/pdf', upsert: false });
+      .upload(path, blob, {
+        contentType: 'application/pdf',
+        upsert: false,
+      });
 
     if (error) throw error;
 
+    // URL pública de vista
     const { data: pub } = this.sb.supabase
       .storage
       .from('facturas_pdfs')
       .getPublicUrl(path);
 
-    return { path, url: pub.publicUrl };
+    const viewUrl = pub.publicUrl;
+
+    // ✅ URL de descarga directa (cumple “Tocá para descargar ahora”)
+    const downloadUrl = `${viewUrl}?download=${encodeURIComponent(fileName)}`;
+
+    return { path, url: downloadUrl };
   }
+
 
   /**
    * API principal: genera y sube el PDF. Devuelve {numero, url, path}.

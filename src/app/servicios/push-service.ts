@@ -10,11 +10,16 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { ToastController } from '@ionic/angular';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
+import { Browser } from '@capacitor/browser';
 
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private _token: string | null = null;
   get token() { return this._token; }
+
+  // === Keys de almacenamiento ===
+  private static readonly EARLY_FG_QUEUE = 'early_fg_queue';
+  private static readonly LAST_FACTURA_URL = 'last_factura_url';
 
   // helpers
   private toast  = inject(ToastController);
@@ -27,32 +32,43 @@ export class PushService {
   private functionUrlPorUsuario = this.functionUrlPorRol;
   private anonKey = environment.supabaseKey;
 
-  // Cold start / navegación diferida
-  private appReady = false;
-  private static readonly PENDING_ROUTE_KEY = 'pending_push_route';
-
-  // Foreground early buffer
-  private static readonly EARLY_FG_QUEUE = 'early_fg_queue';
+  // Estado canal / listeners
   private channelReady = false;
-
-  // Bandera para no duplicar listeners
   private listenersAttached = false;
 
+  // Compatibilidad con AppComponent
+  private appReady = false;
+  public markAppReady() {
+    this.appReady = true;
+    // Antes encolábamos rutas; ya no navegamos por route sino que abrimos Browser por URL directa.
+  }
+
   constructor() {
-    // Adjuntamos listeners lo MÁS temprano posible (únicos)
+    // Adjuntamos listeners lo más temprano posible (idempotente)
     this.attachListenersEarly();
   }
 
-  /** 🔑 Permite re-asegurar listeners tras login/logout, resume, etc. (idempotente) */
+  /** Permite re-asegurar listeners tras login/logout, resume, etc. (idempotente) */
   public ensureListeners() {
     try {
       (this as any).attachListenersEarly();
-      // opcional: no-op para evitar "No listeners found for event localNotificationReceived"
+      // no-op para evitar warning en algunos dispositivos
       LocalNotifications.addListener?.('localNotificationReceived', () => {});
       console.log('[Push] ensureListeners(): OK');
     } catch (e) {
       console.warn('[Push] ensureListeners() error:', e);
     }
+  }
+
+  // ======= Storage helpers para la factura =======
+  private setLastFacturaUrl(url: string) {
+    try { localStorage.setItem(PushService.LAST_FACTURA_URL, url); } catch {}
+  }
+  public peekLastFacturaUrl(): string | null {
+    try { return localStorage.getItem(PushService.LAST_FACTURA_URL); } catch { return null; }
+  }
+  public clearLastFacturaUrl() {
+    try { localStorage.removeItem(PushService.LAST_FACTURA_URL); } catch {}
   }
 
   /** Adjunta listeners UNA sola vez, independiente de permisos/register */
@@ -69,19 +85,23 @@ export class PushService {
 
       const title = notif.title ?? (notif as any)?.data?.title ?? 'Notificación';
       const body  = notif.body  ?? (notif as any)?.data?.body  ?? '';
-      const route = (notif as any)?.data?.route || (notif as any)?.data?.url || '';
+      const url   = (notif as any)?.data?.url || '';
 
-      console.log('[Push][FG] parsed:', { title, body, route });
+      console.log('[Push][FG] parsed:', { title, body, url });
 
-      // Si el canal aún no está listo, encolo y salgo (lo drenamos en init)
+      // Si aún no hay canal, encolamos para drenar luego
       if (!this.channelReady) {
         this.enqueueEarly(notif);
         console.log('[Push][FG] canal no listo: encolada para drenar luego');
         return;
       }
 
-      await this.presentToast(title, body, 4000, route, 'Abrir');
+      if (url) this.setLastFacturaUrl(url);
 
+      // Toast con botón "Descargar" que abre el PDF (sin navegar dentro de la app)
+      await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
+
+      // Dejar además una notificación local con el mismo URL para que quede en el panel
       try {
         await LocalNotifications.schedule({
           notifications: [{
@@ -89,7 +109,7 @@ export class PushService {
             title,
             body,
             channelId: 'saosa_default',
-            extra: { route },
+            extra: { url },
           }]
         });
         console.log('[Push][FG] LocalNotifications.schedule OK');
@@ -99,34 +119,25 @@ export class PushService {
     });
 
     // === TAP PUSH (BG / cold start) ===
-    PushNotifications.addListener('pushNotificationActionPerformed', (action: ActionPerformed) => {
+    PushNotifications.addListener('pushNotificationActionPerformed', async (action: ActionPerformed) => {
       console.log('[Push][BG] actionPerformed:', action);
       const data: any = action?.notification?.data ?? {};
-      const route = (data.route || data.url || '').toString();
-      if (!route) return;
+      const url = (data.url || '').toString();  // 👈 usamos el enlace directo
+      if (!url) return;
 
-      if (this.appReady) {
-        this.zone.run(() =>
-          this.router.navigateByUrl(route).catch(err => console.warn('[Push] nav error:', err))
-        );
-      } else {
-        localStorage.setItem(PushService.PENDING_ROUTE_KEY, route);
-      }
+      this.setLastFacturaUrl(url);
+      // Abrir navegador del sistema → dispara descarga inmediata (porque viene con ?download=)
+      try { await Browser.open({ url }); } catch (e) { console.warn('[Push] Browser.open error:', e); }
     });
 
-    // === TAP LOCAL (creada en FG) ===
-    LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    // === TAP en notificación local ===
+    LocalNotifications.addListener('localNotificationActionPerformed', async (event) => {
       console.log('[Push][LocalTap]', event);
-      const route = (event?.notification?.extra as any)?.route || '';
-      if (!route) return;
+      const url = (event?.notification?.extra as any)?.url || '';
+      if (!url) return;
 
-      if (this.appReady) {
-        this.zone.run(() =>
-          this.router.navigateByUrl(route).catch(err => console.warn('[Push] nav error:', err))
-        );
-      } else {
-        localStorage.setItem(PushService.PENDING_ROUTE_KEY, route);
-      }
+      this.setLastFacturaUrl(url);
+      try { await Browser.open({ url }); } catch (e) { console.warn('[Push] Browser.open error:', e); }
     });
   }
 
@@ -156,9 +167,11 @@ export class PushService {
       for (const { notif } of q) {
         const title = notif?.title ?? notif?.data?.title ?? 'Notificación';
         const body  = notif?.body  ?? notif?.data?.body  ?? '';
-        const route = notif?.data?.route || notif?.data?.url || '';
+        const url   = notif?.data?.url || '';
 
-        await this.presentToast(title, body, 4000, route, 'Abrir');
+        if (url) this.setLastFacturaUrl(url);
+
+        await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
 
         try {
           await LocalNotifications.schedule({
@@ -166,7 +179,7 @@ export class PushService {
               id: Date.now() % 2147483647,
               title, body,
               channelId: 'saosa_default',
-              extra: { route },
+              extra: { url },
             }]
           });
           console.log('[Push] Drained -> LocalNotifications.schedule OK');
@@ -181,37 +194,22 @@ export class PushService {
     }
   }
 
-  /** Llamar desde AppComponent cuando la app ya está lista para navegar */
-  markAppReady() {
-    this.appReady = true;
-
-    const pending = localStorage.getItem(PushService.PENDING_ROUTE_KEY);
-    if (pending) {
-      localStorage.removeItem(PushService.PENDING_ROUTE_KEY);
-      this.zone.run(() =>
-        this.router.navigateByUrl(pending).catch(() => {})
-      );
-    }
-  }
-
-  // Toast con botón opcional de navegación
+  // Toast con botón opcional que abre URL en navegador
   private async presentToast(
     title: string,
     body: string,
     duration = 6000,
-    route?: string,
+    url?: string,
     buttonText: string = 'Abrir'
   ) {
     const t = await this.toast.create({
       message: `${title}${body ? ' — ' + body : ''}`,
       duration,
       position: 'top',
-      buttons: route ? [{
+      buttons: url ? [{
         text: buttonText,
-        handler: () => {
-          this.zone.run(() => {
-            this.router.navigateByUrl(route!).catch(err => console.warn('[Push][toast] nav error:', err));
-          });
+        handler: async () => {
+          try { await Browser.open({ url: url! }); } catch (e) { console.warn('[Push][toast] Browser.open error:', e); }
         }
       }] : []
     });
@@ -279,7 +277,7 @@ export class PushService {
 
   enviarPushPorRolConLink(roles: string[], title: string, body: string, link: string) {
     return this.http.post(this.functionUrlPorRol, {
-      roles, title, body, data: { route: link }
+      roles, title, body, data: { url: link } // 👈 si querés mandar un link genérico
     }, { headers: this.buildHeaders() });
   }
 
@@ -293,5 +291,15 @@ export class PushService {
     return this.http.post(this.functionUrlPorUsuario, {
       userIds, title, body, data: data ?? {}
     }, { headers: this.buildHeaders() });
+  }
+
+  // Envío para factura: manda enlace DIRECTO de descarga (con ?download=)
+  enviarPushDescargaFactura(userId: number, urlFactura: string) {
+    return this.enviarPushAUsuario(
+      userId,
+      'Factura disponible',
+      'Tocá para descargar ahora.',
+      { url: urlFactura }
+    );
   }
 }

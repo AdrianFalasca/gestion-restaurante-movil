@@ -17,7 +17,20 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
 
 import { FacturasService } from 'src/app/servicios/facturas.service';
 
+import { UsuarioService } from 'src/app/servicios/usuario-service';
+
+import { EmailService } from 'src/app/servicios/email-service';
+
+
 type EstadoFiltro = PedidoEstado | 'todos';
+
+// Para el toast que mostramos en cola
+type ToastData = {
+  id: number;
+  mensaje: string;
+  tipo: 'success' | 'danger' | 'info';
+  duracion: number;
+};
 
 @Component({
   selector: 'app-pedidos',
@@ -37,8 +50,9 @@ type EstadoFiltro = PedidoEstado | 'todos';
 export class PedidosPage implements OnInit, OnDestroy {
   private pedidosSrv = inject(PedidosService);
   private push = inject(PushService);
-
+  private usuariosSrv = inject(UsuarioService);
   private facturas = inject(FacturasService);
+  private emailService = inject(EmailService);
 
 
   PedidoEstado = PedidoEstado;
@@ -60,11 +74,36 @@ export class PedidosPage implements OnInit, OnDestroy {
   private detallesLoading = signal<Set<number>>(new Set());
 
   // toasts “inline”
-  toast = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number } | null>(null);
-  private showToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info', duracion = 2500) {
-    this.toast.set({ mensaje, tipo, duracion });
-    setTimeout(() => this.toast.set(null), duracion + 200);
+  // ====== Toasts en COLA (no se pisan) ======
+  private TOAST = { short: 2500, normal: 4500, long: 6500, xl: 9000 };
+
+  toast = signal<ToastData | null>(null);
+  private _toastId = 0;
+  private _toastQueue: ToastData[] = [];
+
+  private _displayToast(t: ToastData) {
+    console.log('[TOAST] display', t);
+    this.toast.set(t);
+    setTimeout(() => {
+      this.toast.set(null);
+      const next = this._toastQueue.shift();
+      console.log('[TOAST] hide', t, 'siguiente en cola:', next);
+      if (next) this._displayToast(next);
+    }, t.duracion + 200);
   }
+
+  /** Usá igual que siempre: this.showToast(msg, tipo?, duracion?) */
+  private showToast(
+    mensaje: string,
+    tipo: 'success' | 'danger' | 'info' = 'info',
+    duracion = this.TOAST.normal
+  ) {
+    const t: ToastData = { id: ++this._toastId, mensaje, tipo, duracion };
+    console.log('[TOAST] enqueue', t, 'visible?', !!this.toast(), 'cola:', this._toastQueue.length);
+    if (this.toast()) this._toastQueue.push(t);
+    else this._displayToast(t);
+  }
+
 
   // realtime
   private unsubLista?: () => void;                  // pedidos list
@@ -251,64 +290,96 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.confirmando.add(pedidoId);
     try {
       const pedido = this.pedidos().find(p => p.id === pedidoId);
-      if (!pedido) {
-        this.showToast('No se encontró el pedido en memoria.', 'danger');
-        return;
-      }
+      if (!pedido) { this.showToast('No se encontró el pedido en memoria.', 'danger'); return; }
 
       const mesaId  = (pedido as any)?.mesa_id ?? null;
       const mesaNum = pedido?.mesa_numero ?? null;
+      const usuarioId = (pedido as any)?.usuario_id ?? null;
+      if (!mesaId || !usuarioId) { this.showToast('No se encontró la mesa o el usuario del pedido.', 'danger'); return; }
 
-      if (!mesaId) {
-        this.showToast('No se encontró la mesa del pedido.', 'danger');
-        return;
-      }
-
-      // 1) Generar y subir FACTURA (PDF)
+      // 1) FACTURA
       let numeroFactura: number | null = null;
       let urlFactura: string | null = null;
-
       try {
         const { numero, url } = await this.facturas.generarFactura(pedidoId);
-        numeroFactura = numero;
-        urlFactura = url;
-      } catch (e: any) {
+        numeroFactura = numero; urlFactura = url;
+      } catch (e) {
         console.error('[FACTURA] Error al generar/subir:', e);
-        // ➜ Si querés bloquear el cierre cuando falla la factura, descomentá:
-        // throw new Error('No se pudo generar la factura. Intente nuevamente.');
-        // ➜ Si preferís continuar igual (cierra y libera), dejamos solo el aviso:
         this.showToast('No se pudo generar la factura (se continuará con el cierre).', 'danger');
       }
 
-      // 2) Finalizar pedido + liberar mesa
+      // 2) Finalizar + liberar
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
 
-      // 3) Notificaciones y UI
+      // 🔹 Toast principal inmediato
       const nroStr = numeroFactura != null ? String(numeroFactura).padStart(8, '0') : '—';
+      this.showToast(
+        numeroFactura
+          ? `Pago confirmado.\nMesa liberada.\nFactura #${nroStr}.\nEnviado al cliente.`
+          : 'Pago confirmado.\nMesa liberada.\n(Factura no generada)',
+        'success'
+      );
+
+      // 3) Push due/sup (background)
       const msg = numeroFactura != null
         ? `El mozo confirmó el pago y liberó la mesa ${mesaNum}. Factura #${nroStr}.`
         : `El mozo confirmó el pago y liberó la mesa ${mesaNum}. (Factura no generada)`;
-
       this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Pago confirmado', msg)
-        .subscribe({
-          next: () => {
-            if (numeroFactura != null) {
-              this.showToast(`Pago confirmado. Mesa liberada. Factura: ${nroStr}`, 'success');
-            } else {
-              this.showToast('Pago confirmado. Mesa liberada. (Factura no generada)', 'success');
-            }
-          },
-          error: () => this.showToast('Pago OK, pero falló la notificación.', 'danger'),
+        .subscribe({ next: () => console.log('Push enviada a due/sup.'), error: () => this.showToast('Pago OK, pero falló la notificación.', 'danger') });
+
+      // 4) Datos usuario
+      const rolUsuario = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
+      const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
+
+      // 5) Mail/push al cliente (background) + toasts informativos
+      if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
+        // Toast informando que se está enviando
+        this.showToast(`Enviando factura a ${emailUsuario}…`, 'info', 2000);
+
+        const asunto = 'Factura de tu pedido - Saosa App';
+        const mensajeHTML = `
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
+            <p>Hola <b>${pedido.usuario_nombre ?? ''}</b> 👋</p>
+            <p>Adjuntamos la factura correspondiente a tu pedido.</p>
+            <p>Gracias por elegir <b style="color:#f48c2b;">Saosa App</b>.</p>
+            <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png"
+                alt="Saosa App" width="120" style="display:block;margin:16px 0;" />
+            <p>Saludos,<br/><b style="color:#f48c2b;">Equipo Saosa</b></p>
+          </div>
+        `;
+
+        // Envío en segundo plano
+        lastValueFrom(
+          this.emailService.enviarEmailConAdjunto(emailUsuario, asunto, mensajeHTML, urlFactura)
+        ).then(() => {
+          this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
+        }).catch((e) => {
+          console.error('Error enviando mail con adjunto:', e);
+          // Podés mostrar el link de descarga en el toast
+          this.showToast(`No se pudo enviar el correo.\nDescargá la factura:\n${urlFactura}`, 'danger', 6000);
         });
 
-      // (Opcional) Abrir o loguear link de factura
-      if (urlFactura) {
-        console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
-        // window.open(urlFactura, '_blank'); // si querés abrirla
+      } else if (rolUsuario === 'cliente_anonimo') {
+        //  helper nuevo para ocultar link feo
+        this.showToast('Enviamos una notificación al cliente con acceso a la factura.', 'info', 2500);
+
+        if (urlFactura) {
+          this.push.enviarPushDescargaFactura(usuarioId, urlFactura)
+            .subscribe({
+              next: () => console.log('Push enviada a cliente anónimo.'),
+              error: (err) => console.error('Error enviando push:', err)
+            });
+        } else {
+          // Sin factura: avisá sin link
+          this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
+            .subscribe({
+              next: () => console.log('Push enviada (sin factura).'),
+              error: (err) => console.error('Error enviando push:', err)
+            });
+        }
       }
 
-      // Realtime actualizará la lista; si no, forzá:
-      // await this.cargar();
+      if (urlFactura) console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
 
     } catch (e: any) {
       console.error('[ConfirmarPagoYLiberarMesa] error:', e);
@@ -317,6 +388,7 @@ export class PedidosPage implements OnInit, OnDestroy {
       this.confirmando.delete(pedidoId);
     }
   }
+
 
 
 

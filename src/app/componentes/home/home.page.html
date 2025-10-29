@@ -159,6 +159,16 @@
                           (click)="salirDeLaMesa()" [disabled]="isVerificandoMesa()">
                 🚪 Salir de la mesa
               </ion-button>
+              @if (auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+              <ion-button
+                expand="block"
+                color="secondary"
+                class="ion-margin-top"
+                (click)="descargarFacturaAnon()">
+                ⬇️ Descargar factura
+              </ion-button>
+            }
+
 
               </ion-card-content>
             </ion-card>
