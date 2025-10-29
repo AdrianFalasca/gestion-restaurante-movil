@@ -45,6 +45,10 @@
         Iniciar Sesión
       </ion-button>
 
+      <ion-button expand="block" (click)="handleGoogleLogin()" color="success" class="btn-submit" [disabled]="isLoading()">
+        Ingresar con Google
+      </ion-button>
+
       <h5 style="color: rgb(226, 192, 141);">¿No tenés una cuenta?</h5>
       <ion-button size="small" expand="block" [routerLink]="['/registro']">Regístrate</ion-button>
 

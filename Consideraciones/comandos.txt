@@ -9,3 +9,18 @@ npx cap open android
 ionic build
 npx cap sync android
 ionic capacitor run android --no-open --device
+
+
+imports:
+npm install @supabase/supabase-js @capacitor/browser
+npm install @capgo/capacitor-social-login
+
+@capacitor/browser": "^7.0.2",
+@supabase/supabase-js": "^2.76.1",
+
+
+google id
+409460312772-qjo16h3gg6nqo0kmqfjb85ke7ditd6pp.apps.googleusercontent.com
+
+secreto
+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

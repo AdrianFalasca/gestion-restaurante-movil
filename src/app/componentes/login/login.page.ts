@@ -24,6 +24,7 @@ import { Capacitor } from '@capacitor/core';
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { rolKey } from 'src/app/utils/roles';
 import { PushService } from 'src/app/servicios/push-service';
+import { SocialLoginService } from 'src/app/servicios/social-login-service';
 
 
 @Component({
@@ -43,6 +44,7 @@ export class LoginPage implements OnInit {
   isLoading = signal(false);
   errorSignal = signal<string | null>(null);
 
+
   // Servicios
   auth = inject(AuthService);
   usuario = inject(UsuarioService);
@@ -56,9 +58,12 @@ export class LoginPage implements OnInit {
   accesosRapidos = signal<AccesoRapido[]>([]);
   modalAccesos = signal(false);
 
-  
+  private socialLoginService = inject(SocialLoginService);
 
-  constructor(private fb: FormBuilder, private router: Router) {}
+
+
+
+  constructor(private fb: FormBuilder, private router: Router) { }
 
   ngOnInit() {
     this.miFormulario = this.fb.group({
@@ -94,9 +99,9 @@ export class LoginPage implements OnInit {
         const usuarioEntrante = retorno.data[0] as Usuario;
         console.log('----usuario: ', retorno);
 
-        if (usuarioEntrante.rol == Rol.ClienteRegistrado){
-          if (usuarioEntrante.activo){
-            if (usuarioEntrante.aprobado){
+        if (usuarioEntrante.rol == Rol.ClienteRegistrado) {
+          if (usuarioEntrante.activo) {
+            if (usuarioEntrante.aprobado) {
               await this.comenzarLogueoYPushToken(usuarioEntrante);
             } else {
               this.errorSignal.set("El usuario se encuentra rechazado.");
@@ -105,7 +110,7 @@ export class LoginPage implements OnInit {
             this.errorSignal.set("El usuario esta en estado pendiente de aprobacion.");
           }
         } else {
-              await this.comenzarLogueoYPushToken(usuarioEntrante);
+          await this.comenzarLogueoYPushToken(usuarioEntrante);
         }
       } else {
         this.errorSignal.set('No se encontró el usuario');
@@ -121,32 +126,32 @@ export class LoginPage implements OnInit {
    * - Si ya hay token => upsert con rol + usuario_id actuales (y actualizo push_rol).
    * - Si no hay => pide permiso + register y guarda (rol, token, usuario_id).
    */
-// En LoginPage
+  // En LoginPage
 
-// En LoginPage:
+  // En LoginPage:
 
-// ...
+  // ...
 
-  async comenzarLogueoYPushToken(usuarioEntrante: Usuario){
-        const { data, error } = await this.auth.iniciarSesion(usuarioEntrante.mail!, usuarioEntrante.contrasenia!);
+  async comenzarLogueoYPushToken(usuarioEntrante: Usuario) {
+    const { data, error } = await this.auth.iniciarSesion(usuarioEntrante.mail!, usuarioEntrante.contrasenia!);
 
-        if (data) {
-          this.errorSignal.set(null);
+    if (data) {
+      this.errorSignal.set(null);
 
-          console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
-          await this.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
-            console.error('[DEBUG] ERROR guardarPushToken:', e);
-          });
+      console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
+      await this.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
+        console.error('[DEBUG] ERROR guardarPushToken:', e);
+      });
 
-          await this.router.navigate(['home']);
+      await this.router.navigate(['home']);
 
-          this.push.ensureListeners();
+      this.push.ensureListeners();
 
 
-        } else {
-          this.errorSignal.set(error ?? 'Error desconocido de autenticación');
-          console.error('[DEBUG] Error auth:', error ?? 'desconocido');
-        }
+    } else {
+      this.errorSignal.set(error ?? 'Error desconocido de autenticación');
+      console.error('[DEBUG] Error auth:', error ?? 'desconocido');
+    }
   }
 
   private async guardarPushToken(rol?: Rol, usuarioId?: number) {
@@ -213,9 +218,32 @@ export class LoginPage implements OnInit {
     this.push.ensureListeners();
   }
 
+  async handleGoogleLogin() {
+    try {
+      const user = await this.socialLoginService.signInWithGoogle();
+      console.log('Signed in with Google:', user);
+    } catch (error) {
+      console.error('Login failed:', error);
+    }
+  }
 
+  async handleFacebookLogin() {
+    try {
+      const user = await this.socialLoginService.signInWithFacebook();
+      console.log('Signed in with Facebook:', user);
+    } catch (error) {
+      console.error('Login failed:', error);
+    }
+  }
 
-
+  async handleLogout() {
+    try {
+      await this.socialLoginService.signOut();
+      console.log('Signed out successfully');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  }
 
   ///////////// Acceso rápido ////////////////////
   ingresarRapido(a: AccesoRapido) {
@@ -226,6 +254,7 @@ export class LoginPage implements OnInit {
     });
     this.errorSignal.set(null);
   }
+
 
   abrirAccesosRapidos() {
     this.modalAccesos.set(true);
