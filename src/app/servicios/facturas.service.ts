@@ -2,9 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { jsPDF } from 'jspdf';
 import { SupabaseService } from './supabase-service';
 import { PedidosService } from './pedidos.service';
-
 import { UsuarioService } from './usuario-service';
-
 
 // Si querés guardar un registro, podés luego crear una tabla "facturas" y hacer insert.
 // Por ahora devolvemos { numero, url, path }.
@@ -13,9 +11,7 @@ import { UsuarioService } from './usuario-service';
 export class FacturasService {
   private sb = inject(SupabaseService);
   private pedidos = inject(PedidosService);
-
   private usuarioService = inject(UsuarioService);
-
 
   // === 1) Reservar número via RPC ===
   private async reservarNumero(): Promise<number> {
@@ -26,111 +22,109 @@ export class FacturasService {
     return nro;
   }
 
+  private async generarPdfBlob(params: {
+    numero: number;
+    pedidoId: number;
+    restaurante: { nombre: string; direccion?: string; cuit?: string; condicionIva?: string };
+  }): Promise<Blob> {
+    const { numero, pedidoId, restaurante } = params;
 
-private async generarPdfBlob(params: {
-  numero: number;
-  pedidoId: number;
-  restaurante: { nombre: string; direccion?: string; cuit?: string; condicionIva?: string };
-}): Promise<Blob> {
-  const { numero, pedidoId, restaurante } = params;
+    // ===== Cuenta (detalle, totales, mesa, % desc, propina)
+    const cuenta = await this.pedidos.obtenerCuenta(pedidoId);
 
-  // ===== Cuenta (detalle, totales, mesa, % desc, propina)
-  const cuenta = await this.pedidos.obtenerCuenta(pedidoId);
+    // ===== Cliente (leer usuario_id y buscar en usuarios)
+    let clienteNombre = 'Cliente anónimo';
+    try {
+      const { data: ped, error: e1 } = await this.sb.supabase
+        .from('pedidos')
+        .select('usuario_id')
+        .eq('id', pedidoId)
+        .maybeSingle();
 
-  // ===== Cliente (leer usuario_id y buscar en usuarios)
-  let clienteNombre = 'Cliente anónimo';
-  try {
-    const { data: ped, error: e1 } = await this.sb.supabase
-      .from('pedidos')
-      .select('usuario_id')
-      .eq('id', pedidoId)
-      .maybeSingle();
-
-    if (!e1 && ped?.usuario_id) {
-      const usuario = await this.usuarioService.obtenerUsuarioPorId(ped.usuario_id);
-      if (usuario) {
-        clienteNombre = [usuario.nombre, usuario.apellido]
-          .filter(Boolean)
-          .join(' ')
-          .trim() || 'Cliente anónimo';
+      if (!e1 && ped?.usuario_id) {
+        const usuario = await this.usuarioService.obtenerUsuarioPorId(ped.usuario_id);
+        if (usuario) {
+          clienteNombre = [usuario.nombre, usuario.apellido].filter(Boolean).join(' ').trim() || 'Cliente anónimo';
+        }
       }
+    } catch (err) {
+      console.error('[Factura] Error al obtener cliente:', err);
     }
-  } catch (err) {
-    console.error('[Factura] Error al obtener cliente:', err);
-  }
 
-  // ===== Fechas/Número
-  const fecha = new Date();
-  const fechaStr = fecha.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
-  const nroStr = String(numero).padStart(8, '0');
+    // ===== Fechas/Número
+    const fecha = new Date();
+    const fechaStr = fecha.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+    const nroStr = String(numero).padStart(8, '0');
 
-  // ===== PDF
-  const doc = new jsPDF();
+    // ===== PDF
+    const doc = new jsPDF();
 
-  // ===== Logo (izquierda)
-  const logoPath = 'assets/imgs/logo_negro.png';
-  const marginL = 14;
-  const marginR = 196;
-  let leftX = marginL;
-  const topY = 10;
+    // ===== Logo (izquierda)
+    const logoPath = 'assets/imgs/logo_negro.png';
+    const marginL = 14;
+    const marginR = 196;
+    let leftX = marginL;
+    const topY = 10;
 
-  try {
-    const resp = await fetch(logoPath);
-    if (resp.ok) {
-      const blob = await resp.blob();
-      const dataUrl = await new Promise<string>((res) => {
-        const fr = new FileReader();
-        fr.onload = () => res(fr.result as string);
-        fr.readAsDataURL(blob);
-      });
-      doc.addImage(dataUrl, 'PNG', marginL, topY, 20, 20);
-      leftX = marginL + 24;
+    try {
+      const resp = await fetch(logoPath);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const dataUrl = await new Promise<string>((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result as string);
+          fr.readAsDataURL(blob);
+        });
+        doc.addImage(dataUrl, 'PNG', marginL, topY, 20, 20);
+        leftX = marginL + 24;
+      }
+    } catch {
+      /* sin logo, seguimos */
     }
-  } catch { /* sin logo, seguimos */ }
 
-  // ===== Encabezado izquierdo: Restaurante
-  const baseY = 16;
-  doc.setTextColor(0, 0, 0);
-  doc.setFontSize(16);
-  doc.text((restaurante.nombre ?? 'Restaurante').trim(), leftX, baseY);
+    // ===== Encabezado izquierdo: Restaurante
+    const baseY = 16;
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(16);
+    doc.text((restaurante.nombre ?? 'Restaurante').trim(), leftX, baseY);
 
-  doc.setFontSize(10);
-  let yLeft = baseY + 6;
+    doc.setFontSize(10);
+    let yLeft = baseY + 6;
 
-  if (restaurante.direccion) {
-    const dirLines = doc.splitTextToSize((restaurante.direccion ?? '').trim(), 100);
-    dirLines.forEach((line: string) => { doc.text(line, leftX, yLeft); yLeft += 5; });
-  }
+    if (restaurante.direccion) {
+      const dirLines = doc.splitTextToSize((restaurante.direccion ?? '').trim(), 100);
+      dirLines.forEach((line: string) => { doc.text(line, leftX, yLeft); yLeft += 5; });
+    }
 
-  if (restaurante.cuit) {
-    doc.text(`CUIT: ${(restaurante.cuit ?? '').trim()}`, leftX, yLeft);
-    yLeft += 5;
-  }
+    if (restaurante.cuit) {
+      doc.text(`CUIT: ${(restaurante.cuit ?? '').trim()}`, leftX, yLeft);
+      yLeft += 5;
+    }
 
-  if (restaurante.condicionIva) {
-    doc.text(`Condición IVA: ${restaurante.condicionIva}`, leftX, yLeft);
-    yLeft += 5;
-  }
+    if (restaurante.condicionIva) {
+      doc.text(`Condición IVA: ${restaurante.condicionIva}`, leftX, yLeft);
+      yLeft += 5;
+    }
 
-  // ===== Encabezado derecho: Factura/Pedido/Mesa (alineado a margen derecho)
-  doc.setFontSize(14);
-  doc.text(`FACTURA C N° ${nroStr}`, marginR, baseY, { align: 'right' });
+    // ===== Encabezado derecho: Factura/Pedido/Mesa (alineado a margen derecho)
+    doc.setFontSize(14);
+    doc.text(`FACTURA C N° ${nroStr}`, marginR, baseY, { align: 'right' });
 
-  doc.setFontSize(10);
-  let yRight = baseY + 6;
-  doc.text(`Fecha: ${fechaStr}`, marginR, yRight, { align: 'right' });
-  yRight += 5;
-  doc.text(`Pedido: #${pedidoId}`, marginR, yRight, { align: 'right' });
-  yRight += 5;
-  if (cuenta.mesa_numero != null) {
-    doc.text(`Mesa: ${cuenta.mesa_numero}`, marginR, yRight, { align: 'right' });
-  }
+    doc.setFontSize(10);
+    let yRight = baseY + 6;
+    doc.text(`Fecha: ${fechaStr}`, marginR, yRight, { align: 'right' });
+    yRight += 5;
+    doc.text(`Pedido: #${pedidoId}`, marginR, yRight, { align: 'right' });
+    yRight += 5;
+    if (cuenta.mesa_numero != null) {
+      doc.text(`Mesa: ${cuenta.mesa_numero}`, marginR, yRight, { align: 'right' });
+    }
 
-  // ===== Datos del cliente
-  const afterHeaderY = Math.max(yLeft, yRight + 2, 34);
-  doc.setFontSize(10);
-  doc.text(`Cliente: ${clienteNombre}`, marginL, afterHeaderY);
-  doc.text(`Condición IVA: Consumidor Final`, marginL, afterHeaderY + 5);
+    // ===== Datos del cliente
+    const afterHeaderY = Math.max(yLeft, yRight + 2, 34);
+    doc.setFontSize(10);
+    doc.text(`Cliente: ${clienteNombre}`, marginL, afterHeaderY);
+    doc.text(`Condición IVA: Consumidor Final`, marginL, afterHeaderY + 5);
 
     // ===== Detalle
     let y = afterHeaderY + 14;
@@ -149,46 +143,52 @@ private async generarPdfBlob(params: {
     y += 6;
 
     // filas del detalle (ajustadas a la nueva alineación)
-    cuenta.items.forEach((it: any) => {
-    const nombre = (it.producto ?? '').slice(0, 48);
-    doc.text(nombre, marginL, y);
-    doc.text(String(it.cantidad), 120, y);
-    doc.text(this.mon(it.unitario), 145, y);
-    doc.text(this.mon(it.importe), 190, y, { align: 'right' });
-    y += 6;
-    if (y > 260) { doc.addPage(); y = 20; }
+    (cuenta.items ?? []).forEach((it: any) => {
+      const nombre = (it.producto ?? '').slice(0, 48);
+      doc.text(nombre, marginL, y);
+      doc.text(String(it.cantidad ?? 0), 120, y);
+      doc.text(this.mon(it.unitario ?? 0), 145, y);
+      doc.text(this.mon(it.importe ?? 0), 190, y, { align: 'right' });
+      y += 6;
+      if (y > 260) { doc.addPage(); y = 20; }
     });
 
-  y += 2; doc.line(marginL, y, 196, y); y += 8;
+    y += 2; 
+    doc.line(marginL, y, 196, y); 
+    y += 8;
 
-  // ===== Totales
-  doc.text(`Subtotal: ${this.mon(cuenta.total_sin_descuento)}`, 196, y, { align: 'right' }); y += 6;
-  if (cuenta.descuento_pct > 0) {
-    const descMonto = Math.round(cuenta.total_sin_descuento * (cuenta.descuento_pct / 100) * 100) / 100;
-    doc.text(`Descuento (${cuenta.descuento_pct}%): -${this.mon(descMonto)}`, 196, y, { align: 'right' });
+    // === NORMALIZAR Y CALCULAR (NUEVO) ===
+    const subtotal     = Number(cuenta?.total_sin_descuento ?? 0);
+    const descuentoPct = Number(cuenta?.descuento_pct ?? 0);
+    const propinaMonto = Number(cuenta?.propina ?? 0);
+    // si luego incorporás descuento_monto en la cuenta, podés priorizarlo aquí:
+    const descuentoMonto = Math.round(subtotal * (descuentoPct / 100) * 100) / 100;
+    const totalCalc = Math.max(0, subtotal - descuentoMonto + propinaMonto);
+
+    // ===== Totales (SIEMPRE mostrar líneas de Descuento y Propina)
+    doc.text(`Subtotal: ${this.mon(subtotal)}`, 196, y, { align: 'right' }); 
     y += 6;
+
+    doc.text(`Descuento (${descuentoPct}%): -${this.mon(descuentoMonto)}`, 196, y, { align: 'right' });
+    y += 6;
+
+    doc.text(`Propina: ${this.mon(propinaMonto)}`, 196, y, { align: 'right' });
+    y += 6;
+
+    doc.setFontSize(12);
+    doc.text(`TOTAL: ${this.mon(totalCalc)}`, 196, y, { align: 'right' });
+
+    y += 6;
+    doc.setFontSize(9);
+    doc.text('IVA incluido', 196, y, { align: 'right' });
+
+    // ===== Pie
+    y += 12;
+    doc.setFontSize(9);
+    doc.text('', marginL, y);
+
+    return doc.output('blob');
   }
-  if (cuenta.propina > 0) {
-    doc.text(`Propina: ${this.mon(cuenta.propina)}`, 196, y, { align: 'right' }); y += 6;
-  }
-
-  doc.setFontSize(12);
-  doc.text(`TOTAL: ${this.mon(cuenta.total)}`, 196, y, { align: 'right' });
-
-  y += 6;
-  doc.setFontSize(9);
-  doc.text('IVA incluido', 196, y, { align: 'right' });
-
-  // ===== Pie
-  y += 12;
-  doc.setFontSize(9);
-  doc.text('', marginL, y);
-
-  return doc.output('blob');
-}
-
-
-
 
   private mon(n: number) {
     return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(n ?? 0);
@@ -230,7 +230,6 @@ private async generarPdfBlob(params: {
     return { path, url: downloadUrl };
   }
 
-
   /**
    * API principal: genera y sube el PDF. Devuelve {numero, url, path}.
    * - numera con RPC
@@ -251,5 +250,4 @@ private async generarPdfBlob(params: {
     const { path, url } = await this.subirPdfAStorage(blob, numero, pedidoId);
     return { numero, url, path };
   }
-  
 }
