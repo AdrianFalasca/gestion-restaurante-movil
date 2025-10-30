@@ -131,7 +131,7 @@
           }
 
           @if(ultimoPedidoEstado === PedidoEstado.Pendiente || ultimoPedidoEstado === null && auth.usuarioActual.rol === Rol.ClienteRegistrado){
-            <ion-button class="ion-margin-top" color="success" expand="block" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
+            <ion-button class="ion-margin-top" color="success" expand="block" (click)="verEncuestas()">
               🛵 Comida a Domicilio
             </ion-button>
           }
