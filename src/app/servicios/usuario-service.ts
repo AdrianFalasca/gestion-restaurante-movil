@@ -13,6 +13,7 @@ export class UsuarioService {
 
   async cargarUsuarioMail(mail: string) {
     const { data, error } = await this.traerUsuarioMail(mail);
+    
     if (error) {
       console.log(error)
     }

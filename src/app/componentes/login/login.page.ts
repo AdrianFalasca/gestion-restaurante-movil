@@ -25,6 +25,7 @@ import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.servic
 import { rolKey } from 'src/app/utils/roles';
 import { PushService } from 'src/app/servicios/push-service';
 import { SocialLoginService } from 'src/app/servicios/social-login-service';
+import { ToastService } from 'src/app/servicios/toast-service';
 
 
 @Component({
@@ -58,7 +59,8 @@ export class LoginPage implements OnInit {
   accesosRapidos = signal<AccesoRapido[]>([]);
   modalAccesos = signal(false);
 
-  private socialLoginService = inject(SocialLoginService);
+  socialLoginService = inject(SocialLoginService);
+  toastService = inject(ToastService);
 
 
 
@@ -212,36 +214,35 @@ export class LoginPage implements OnInit {
       return;
     }
 
+
     await PushNotifications.register();
 
     // segunda garantía por si el WebView cambió de estado durante register()
     this.push.ensureListeners();
   }
 
+  // Login Google
   async handleGoogleLogin() {
     try {
       const user = await this.socialLoginService.signInWithGoogle();
       console.log('Signed in with Google:', user);
+      // this.toastService.runToast('Signed in with Google: ' + JSON.stringify(user), "success", 40000);
     } catch (error) {
       console.error('Login failed:', error);
+      // this.toastService.runToast('Login failed: ' + JSON.stringify(error), "danger", 40000);
     }
   }
 
-  async handleFacebookLogin() {
-    try {
-      const user = await this.socialLoginService.signInWithFacebook();
-      console.log('Signed in with Facebook:', user);
-    } catch (error) {
-      console.error('Login failed:', error);
-    }
-  }
-
+  // Logout Google
   async handleLogout() {
     try {
       await this.socialLoginService.signOut();
       console.log('Signed out successfully');
+      this.toastService.runToast('Signed out successfully', "success", 40000);
+
     } catch (error) {
       console.error('Logout failed:', error);
+      this.toastService.runToast('Logout failed: ' + error, "danger", 40000);
     }
   }
 

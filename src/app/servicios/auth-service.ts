@@ -9,6 +9,7 @@ import { Usuario } from '../interfaces/interfaces';
 //Acceso rápido
 import { ACCESOS_RAPIDOS, AccesoRapido } from '../config/accesos-rapidos';
 import { Rol } from '../enums/enums';
+import { ToastService } from './toast-service';
 
 
 @Injectable({
@@ -18,6 +19,7 @@ export class AuthService {
 
   supabaseService = inject(SupabaseService);
   usuarioService = inject(UsuarioService);
+  toastService = inject(ToastService);
 
   router = inject(Router);
   usuarioActual: Usuario | null = null;
@@ -27,6 +29,16 @@ export class AuthService {
     //saber si el usuario esta logueado o no
     this.supabaseService.supabase.auth.onAuthStateChange((event, session) => {
       console.log(event, session);
+      if (event === 'SIGNED_IN') {
+        console.log('User signed in:', session!.user);
+        this.toastService.runToast('User signed:  ' + session?.user.email + " (|) " + session?.user.user_metadata['full_name']);
+        // Redirect to authenticated area
+      } else if (event === 'SIGNED_OUT') {
+        console.log('User signed out');
+        this.toastService.runToast('User signed out');
+        // Redirect to login
+      }
+
       if (session === null) { //si cierra sesion o no la hay
         this.usuarioActual = null;
         // this.router.navigateByUrl("/login");
@@ -129,29 +141,29 @@ export class AuthService {
   //         (error?.message || 'No se pudo crear el usuario anónimo.')
   //       );
   //     }
-      
+
 
 
   //cerrar cesión
   async cerrarSesion() {
-        const { error } = await this.supabaseService.supabase.auth.signOut()
-        console.log("aunth, cerrar sesion:", error);
-        this.router.navigate(["home"]);
-      }
+    const { error } = await this.supabaseService.supabase.auth.signOut()
+    console.log("aunth, cerrar sesion:", error);
+    this.router.navigate(["home"]);
+  }
 
   async traerUsuarioActual() {
-        let mailUsuariOActual = this.usuarioActual?.mail;
-        return (await this.usuarioService.traerUsuarioMail(mailUsuariOActual!)).data![0];
-      }
+    let mailUsuariOActual = this.usuarioActual?.mail;
+    return (await this.usuarioService.traerUsuarioMail(mailUsuariOActual!)).data![0];
+  }
 
-      //Acceso rápido
-      getAccesosRapidos(): AccesoRapido[] {
-        return ACCESOS_RAPIDOS.filter(a => !a.hidden);
-      }
+  //Acceso rápido
+  getAccesosRapidos(): AccesoRapido[] {
+    return ACCESOS_RAPIDOS.filter(a => !a.hidden);
+  }
 
-    async loginRapido(a: AccesoRapido): Promise < { user: Usuario | null; error?: string } > {
-        try {
-          if(a.email && a.password) {
+  async loginRapido(a: AccesoRapido): Promise<{ user: Usuario | null; error?: string }> {
+    try {
+      if (a.email && a.password) {
         const res: any = await this.iniciarSesion(a.email, a.password);
         if (res?.error) {
 

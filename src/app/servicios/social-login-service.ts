@@ -1,43 +1,44 @@
 import { inject, Injectable } from '@angular/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
-import { SupabaseService } from './supabase-service';
 import { environment } from 'src/environments/environment';
+import { AuthService } from './auth-service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SocialLoginService {
-  supabaseService = inject(SupabaseService);
-  accessToken: any = "";
+  authService = inject(AuthService);
+  supabaseService = this.authService.supabaseService;
 
-    async initializeSocialLogin() {
+  accessToken: any = null;
+  refresh_Access_token: any = null;
+  loginResponse: any = null;
+  supUser: any = null;
+  supSession: any = null;
+  supResponse: any = null;
+
+
+  async initializeSocialLogin() {
     await SocialLogin.initialize({
       google: {
-        webClientId: environment.googleWebClientId,
+        webClientId: '409460312772-qjo16h3gg6nqo0kmqfjb85ke7ditd6pp.apps.googleusercontent.com',
       },
-      facebook: {
-        appId: 'TU_FACEBOOK_APP_ID',
-        clientToken: 'TU_FACEBOOK_CLIENT_TOKEN',
-      },
-      apple: {},
     });
   }
 
   /** 🔹 GOOGLE */
   async signInWithGoogle() {
     try {
-      const result = await SocialLogin.login({
+      const respuesta = await SocialLogin.login({
         provider: 'google',
-        options: { scopes: ['email', 'profile'] },
+        options: {
+          scopes: ['email', 'profile'],
+        }
       });
 
-      console.log('Google login result:', result);
-
-      // 🔹 Adaptación: el token puede estar en distintos lugares según la versión
-      const accessToken =
-        (result as any)?.response?.accessToken ||
-        (result as any)?.result?.accessToken ||
-        (result as any)?.accessToken;
+      const accessToken = (respuesta as any);
+      this.loginResponse = JSON.stringify(accessToken.result, null, 2);
+      this.refresh_Access_token = accessToken.result.idToken;
 
       if (!accessToken) {
         throw new Error('No se pudo obtener el accessToken de Google');
@@ -46,8 +47,15 @@ export class SocialLoginService {
       // 🔹 Iniciar sesión en Supabase con el token
       const { data, error } = await this.supabaseService.supabase.auth.signInWithIdToken({
         provider: 'google',
-        token: accessToken,
+        token: accessToken.result.idToken,
+        // nonce: undefined, // 👈 evita conflicto de nonces
       });
+
+      this.supUser = data.user;
+      this.supSession = data.session;
+      this.supResponse = JSON.stringify(data, null, 2);
+
+      console.log('SIGN google: accessToken.result.idToken: ', accessToken.result.idToken);
 
       if (error) throw error;
       return data;
@@ -57,72 +65,18 @@ export class SocialLoginService {
     }
   }
 
-  /** 🔹 APPLE */
-  async signInWithApple() {
-    try {
-      const result = await SocialLogin.login({
-        provider: 'apple',
-        options: { scopes: ['email', 'name'] },
-      });
-
-      console.log('Apple login result:', result);
-
-      const idToken =
-        (result as any)?.response?.identityToken ||
-        (result as any)?.result?.identityToken ||
-        (result as any)?.identityToken;
-
-      if (!idToken) throw new Error('No se pudo obtener el identityToken de Apple');
-
-      const { data, error } = await this.supabaseService.supabase.auth.signInWithIdToken({
-        provider: 'apple',
-        token: idToken,
-      });
-
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      console.error('Apple sign-in error:', error);
-      throw error;
-    }
-  }
-
-  /** 🔹 FACEBOOK */
-  async signInWithFacebook() {
-    try {
-      const result = await SocialLogin.login({
-        provider: 'facebook',
-        options: { permissions: ['email', 'public_profile'] },
-      });
-
-      console.log('Facebook login result:', result);
-
-      const accessToken =
-        (result as any)?.response?.accessToken ||
-        (result as any)?.result?.accessToken ||
-        (result as any)?.accessToken;
-
-      if (!accessToken) {
-        throw new Error('No se pudo obtener el accessToken de Facebook');
-      }
-
-      const { data, error } = await this.supabaseService.supabase.auth.signInWithIdToken({
-        provider: 'facebook',
-        token: accessToken,
-      });
-
-      if (error) throw error;
-      return data;
-    } catch (error) {
-      console.error('Facebook sign-in error:', error);
-      throw error;
-    }
-  }
 
   /** 🔹 CERRAR SESIÓN */
   async signOut() {
     await this.supabaseService.supabase.auth.signOut();
-    await SocialLogin.logout({ provider: 'google' }); // o 'apple', 'facebook'
+    this.refresh_Access_token = undefined;
+    this.loginResponse = undefined;
+    this.supUser = undefined;
+    this.supSession = undefined;
+    this.supResponse = undefined;
+    await SocialLogin.logout({ provider: 'google' }).
+      then(() => console.log('Signed Out')).
+      catch((e: any) => { console.log('Signed Out'); });
   }
 
   /** 🔹 OBTENER USUARIO ACTUAL */
@@ -131,8 +85,8 @@ export class SocialLoginService {
   }
 
   /** 🔹 ESCUCHAR CAMBIOS DE SESIÓN */
-  onAuthStateChange(callback: (event: string, session: any) => void) {
-    return this.supabaseService.supabase.auth.onAuthStateChange(callback);
-  }
+  // onAuthStateChange(callback: (event: string, session: any) => void) {
+  //   return this.supabaseService.supabase.auth.onAuthStateChange(callback);
+  // }
 }
 

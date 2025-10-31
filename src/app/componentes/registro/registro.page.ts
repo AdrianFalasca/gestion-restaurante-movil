@@ -30,6 +30,7 @@ import { Capacitor } from '@capacitor/core';
 
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { rolKey } from 'src/app/utils/roles';
+import { ToastService } from 'src/app/servicios/toast-service';
 
 addIcons({
   'person-outline': personOutline,
@@ -72,6 +73,7 @@ export class RegistroPage implements OnInit {
   fotoService = inject(FotoService);
   dniScanner = inject(DniScannerService);
   push = inject(PushService);
+  toastService = inject(ToastService);
 
   // Push tokens
   private pushSvc = inject(UserPushTokensService);
@@ -90,6 +92,7 @@ export class RegistroPage implements OnInit {
   emailAsunto: string = "Bienvenido a Saosa App";
   emailMensajeviejo: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
   emailMensaje: string = "";
+  googleLoginEnabled = signal<boolean>(true);
 
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -460,5 +463,14 @@ export class RegistroPage implements OnInit {
         next: (res) => { console.log('Correo enviado:', res); },
         error: (err) => { console.error('Error al enviar correo:', err); },
       });
+  }
+
+  async registerWithGoogle(){
+    this.toastService.runToast("google");
+  }
+
+  onToggleGoogleLogin(){
+    this.googleLoginEnabled.set(!this.googleLoginEnabled());
+    this.toastService.runToast("change: " + this.googleLoginEnabled);
   }
 }

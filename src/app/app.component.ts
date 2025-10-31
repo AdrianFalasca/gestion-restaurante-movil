@@ -22,10 +22,7 @@ export class AppComponent implements OnInit {
     CapacitorApp.addListener('appStateChange', ({ isActive }) => {
       if (isActive) this.push.ensureListeners();
     });
-
-    
   }
-
 
   async ngOnInit() {
     await this.initializeSocialLogin();
@@ -45,6 +42,8 @@ export class AppComponent implements OnInit {
 
     // 5) Por si hubo un reload/login y la push llegó en el medio
     this.push.ensureListeners();
+
+    console.log("AppComponents inicializado");
   }
 
   private async configureStatusBar() {
@@ -60,14 +59,14 @@ export class AppComponent implements OnInit {
   private async initializeSocialLogin() {
     await this.socialLoginService.initializeSocialLogin();
     // Listen to auth state changes
-    this.socialLoginService.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') {
-        console.log('User signed in:', session.user);
-        // Redirect to authenticated area
-      } else if (event === 'SIGNED_OUT') {
-        console.log('User signed out');
-        // Redirect to login
-      }
-    });
+    // this.socialLoginService.onAuthStateChange((event, session) => {
+    //   if (event === 'SIGNED_IN') {
+    //     console.log('User signed in:', session.user);
+    //     // Redirect to authenticated area
+    //   } else if (event === 'SIGNED_OUT') {
+    //     console.log('User signed out');
+    //     // Redirect to login
+    //   }
+    // });
 }
 }

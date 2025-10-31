@@ -26,10 +26,10 @@ export class SupabaseService {
 
     this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey, {
       auth: {
-        flowType: 'pkce', // 👈 string literal, no enum
-        detectSessionInUrl: true,
-        persistSession: true,
         autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+        // flowType: 'pkce', // 👈 string literal, no enum
       },
     });
 
