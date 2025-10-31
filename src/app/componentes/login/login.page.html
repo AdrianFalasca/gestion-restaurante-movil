@@ -47,17 +47,14 @@
         <div>
     <ion-row>
       <ion-col>
-        <ion-button expand="block" fill="google">
-          <img src="assets/imgs/google-icon.png" (click)="handleGoogleLogin()" class="img-google" alt="Google" width="40" height="40"
+        <ion-button expand="block" fill="google" (click)="handleGoogleLogin()">
+          <img src="assets/imgs/google-icon.png" class="img-google" alt="Google" width="40" height="40"
           style="margin-right:8px;" />
-          Registrarse con Google
+          Ingresar con Google
         </ion-button>
       </ion-col>
     </ion-row>
   </div>
-      <!-- <ion-button expand="block" (click)="handleGoogleLogin()" color="success" class="btn-submit" [disabled]="isLoading()">
-        Ingresar con Google
-      </ion-button> -->
 
       <h5 style="color: rgb(226, 192, 141);">¿No tenés una cuenta?</h5>
       <ion-button size="small" expand="block" [routerLink]="['/registro']">Regístrate</ion-button>

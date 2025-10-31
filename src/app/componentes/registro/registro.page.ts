@@ -93,7 +93,7 @@ export class RegistroPage implements OnInit {
   emailAsunto: string = "Bienvenido a Saosa App";
   emailMensajeviejo: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
   emailMensaje: string = "";
-  googleLoginEnabled = signal<boolean>(true);
+  googleLoginEnabled = signal<boolean>(false);
 
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];

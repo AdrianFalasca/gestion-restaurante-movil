@@ -156,7 +156,16 @@ export class LoginPage implements OnInit {
       // this.toastService.runToast('Signed in with Google: ' + JSON.stringify(user), "success", 40000);
     } catch (error) {
       console.error('Login failed:', error);
-      this.errorSignal.set("" + error);
+      if(error instanceof Error){
+        if (error.message.includes('Popup closed')){
+        this.toastService.runToast('se canceló el inicio de sesion con google', "danger");
+      } else {
+        this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 6000);
+      }
+    } else {
+      this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 6000);
+    }
+    // this.errorSignal.set("" + error);
       // this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 20000);
     }
   }

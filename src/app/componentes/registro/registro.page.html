@@ -9,13 +9,13 @@
     <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="registro-form">
       <h3 style="margin: 0px 0px;">Registro</h3>
 
-      @if(miFormulario.get('rol')?.value != 'cliente_anonimo'){
+      <!-- @if(miFormulario.get('rol')?.value != 'cliente_anonimo'){
         <ion-button expand="block" fill="google" (click)="onToggleGoogleLogin()">
           <img src="assets/imgs/google-icon.png" class="img-google" alt="Google" width="40" height="40"
           style="margin-right:8px;" />
           Registrarse con Google
         </ion-button>
-      }
+      } -->
 
       <!-- <ion-button expand="block" color="primary" (click)="registerWithGoogle()" [disabled]="!googleLoginEnabled">
         <ion-icon slot="start" name="logo-google"></ion-icon>
