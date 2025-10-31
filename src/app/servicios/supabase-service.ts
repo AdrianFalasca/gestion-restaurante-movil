@@ -24,7 +24,7 @@ export class SupabaseService {
     //   environment.supabaseKey
     // );
 
-    this.supabase = createClient(environment.supabaseUrl, environment.supabaseKey, {
+    this.supabase = createClient(environment.supabaseUrl, environment.supabaseSecretRoleKey, {
       auth: {
         autoRefreshToken: true,
         persistSession: true,

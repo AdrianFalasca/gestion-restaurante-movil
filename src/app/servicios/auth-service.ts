@@ -5,11 +5,20 @@ import { AuthError, User } from '@supabase/supabase-js';
 import Swal from 'sweetalert2';
 import { UsuarioService } from './usuario-service';
 import { Usuario } from '../interfaces/interfaces';
+import { SocialLogin } from '@capgo/capacitor-social-login';
+
 
 //Acceso rápido
 import { ACCESOS_RAPIDOS, AccesoRapido } from '../config/accesos-rapidos';
 import { Rol } from '../enums/enums';
 import { ToastService } from './toast-service';
+
+
+
+
+// Tokens service + helper
+import { PushService } from 'src/app/servicios/push-service';
+// import { SocialLoginService } from './social-login-service';
 
 
 @Injectable({
@@ -21,9 +30,19 @@ export class AuthService {
   usuarioService = inject(UsuarioService);
   toastService = inject(ToastService);
 
+  private push = inject(PushService);   //  agregado
+
   router = inject(Router);
+  // socialLoginService = inject(SocialLoginService);
   usuarioActual: Usuario | null = null;
   nombre: string = "";
+
+  accessToken: any = null;
+  refresh_Access_token: any = null;
+  loginResponse: any = null;
+  supUser: any = null;
+  supSession: any = null;
+  supResponse: any = null;
 
   constructor() {
     //saber si el usuario esta logueado o no
@@ -31,11 +50,11 @@ export class AuthService {
       console.log(event, session);
       if (event === 'SIGNED_IN') {
         console.log('User signed in:', session!.user);
-        this.toastService.runToast('User signed:  ' + session?.user.email + " (|) " + session?.user.user_metadata['full_name']);
+        // this.toastService.runToast('User signed:  ' + session?.user.email + " | " + session?.user.user_metadata['full_name']);
         // Redirect to authenticated area
       } else if (event === 'SIGNED_OUT') {
         console.log('User signed out');
-        this.toastService.runToast('User signed out');
+        this.toastService.runToast('sesion cerrada');
         // Redirect to login
       }
 
@@ -142,11 +161,10 @@ export class AuthService {
   //       );
   //     }
 
-
-
   //cerrar cesión
   async cerrarSesion() {
     const { error } = await this.supabaseService.supabase.auth.signOut()
+    await this.SocialSignOut();
     console.log("aunth, cerrar sesion:", error);
     this.router.navigate(["home"]);
   }
@@ -188,4 +206,148 @@ export class AuthService {
   }
 
 
+  async comenzarLogueoYPushToken(usuarioEntrante: Usuario, provider: string = "", idToken: string = "") {
+    let dataSupa = null;
+    let errorSupa = null;
+    if (provider == "" && idToken == "") {
+      const { data, error } = await this.iniciarSesion(usuarioEntrante.mail!, usuarioEntrante.contrasenia!);
+      dataSupa = data;
+      errorSupa = error;
+    } else {
+      const { data, error } = await this.supabaseService.supabase.auth.signInWithIdToken({
+        provider: provider,
+        token: idToken,
+      });
+      dataSupa = data;
+      errorSupa = error;
+    }
+
+    if (dataSupa) {
+      // this.errorSignal.set(null);
+
+      console.log('[DEBUG] Llamando guardarPushToken con rol=', usuarioEntrante.rol);
+      await this.push.guardarPushToken(usuarioEntrante.rol, usuarioEntrante.id).catch(e => {
+        console.error('[DEBUG] ERROR guardarPushToken:', e);
+      });
+      this.push.ensureListeners();
+      await this.router.navigate(['home']);
+    } else {
+      if (errorSupa instanceof AuthError) {
+        console.error(`Error de autenticación: ${errorSupa.message} (código: ${errorSupa.code})`);
+        throw new Error(errorSupa.message);
+      } else
+        if (errorSupa) {
+          console.error('[DEBUG] Error auth:', errorSupa ?? 'desconocido');
+          throw new Error(errorSupa);
+        } else {
+          console.error('[DEBUG] Error auth:', errorSupa ?? 'desconocido');
+        }
+    }
+    return { dataSupa, errorSupa }
+  }
+
+  async initializeSocialLogin() {
+    await SocialLogin.initialize({
+      google: {
+        webClientId: '409460312772-qjo16h3gg6nqo0kmqfjb85ke7ditd6pp.apps.googleusercontent.com',
+      },
+    });
+  }
+
+  /** 🔹 GOOGLE */
+  async signInWithGoogle() {
+    try {
+      const respuesta = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          scopes: ['email', 'profile'],
+        }
+      });
+
+      this.accessToken = (respuesta as any);
+      this.loginResponse = JSON.stringify(this.accessToken, null, 2);
+      this.refresh_Access_token = this.accessToken.result.idToken;
+
+      if (!this.accessToken) {
+        throw new Error('No se pudo obtener el accessToken de Google');
+      }
+      console.log("this.accessToken ", this.accessToken);
+      // this.toastService.runToast("email: " + this.accessToken.result.profile.email);
+      const retorno = await this.usuarioService.traerUsuarioMail(this.accessToken.result.profile.email);
+
+      if (retorno.error == null && retorno.data.length > 0) {
+        const usuarioEntrante = retorno.data[0] as Usuario;
+        if (usuarioEntrante.nombre == "" || usuarioEntrante.apellido == "") {
+          usuarioEntrante.nombre = this.accessToken.result.profile.givenName;
+          usuarioEntrante.apellido = this.accessToken.result.profile.familyName;
+          usuarioEntrante.foto_url = this.accessToken.result.profile.imageUrl
+          this.usuarioService.modificarUsuario(usuarioEntrante);
+        }
+        console.log('----usuario: ', retorno);
+        if (usuarioEntrante.rol == Rol.ClienteRegistrado) {
+          if (usuarioEntrante.activo) {
+            if (usuarioEntrante.aprobado) {
+              const { dataSupa, errorSupa } = await this.comenzarLogueoYPushToken(usuarioEntrante, "google", this.accessToken.result.idToken);
+              this.supUser = dataSupa!.user;
+              this.supSession = dataSupa!.session;
+              this.supResponse = JSON.stringify(dataSupa, null, 2);
+              console.log('SIGN google: accessToken.result.idToken: ', this.accessToken.result.idToken);
+              if (errorSupa) throw errorSupa;
+              return dataSupa;
+
+            } else {
+              throw new Error("El usuario se encuentra rechazado.");
+            }
+          } else {
+            throw new Error("El usuario esta en estado pendiente de aprobacion.");
+          }
+        } else { //si no es usuario registrado
+          const { dataSupa, errorSupa } = await this.comenzarLogueoYPushToken(usuarioEntrante, "google", this.accessToken.result.idToken);
+          this.supUser = dataSupa!.user;
+          this.supSession = dataSupa!.session;
+          this.supResponse = JSON.stringify(dataSupa, null, 2);
+          console.log('SIGN google: accessToken.result.idToken: ', this.accessToken.result.idToken);
+          if (errorSupa) throw errorSupa;
+          return dataSupa;
+        }
+      } else {
+        console.warn('[DEBUG] No se encontró el usuario');
+        throw new Error("El usuario no se encuestra registrado.");
+      }
+
+      // // 🔹 Iniciar sesión en Supabase con el token (crea la cuenta en supabase con el mail)
+      // const { data, error } = await this.supabaseService.supabase.auth.signInWithIdToken({
+      //   provider: 'google',
+      //   token: accessToken.result.idToken,
+      //   // nonce: undefined, // 👈 evita conflicto de nonces
+      // });
+
+    } catch (error) {
+      console.error('Google sign-in error:', error);
+      throw error;
+    }
+  }
+
+
+  /** 🔹 CERRAR SESIÓN SOCIAL*/
+  async SocialSignOut() {
+    this.refresh_Access_token = undefined;
+    this.loginResponse = undefined;
+    this.supUser = undefined;
+    this.supSession = undefined;
+    this.supResponse = undefined;
+    await SocialLogin.logout({ provider: 'google' }).
+      then(() => console.log('Signed Out')).
+      catch((e: any) => { console.log('Signed Out'); });
+  }
+
+  /** 🔹 OBTENER USUARIO ACTUAL */
+  getCurrentUser() {
+    return this.supabaseService.supabase.auth.getUser();
+  }
+
+  /** 🔹 ESCUCHAR CAMBIOS DE SESIÓN */
+  // onAuthStateChange(callback: (event: string, session: any) => void) {
+  //   return this.supabaseService.supabase.auth.onAuthStateChange(callback);
+  // }
 }

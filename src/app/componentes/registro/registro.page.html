@@ -9,22 +9,18 @@
     <form [formGroup]="miFormulario" (ngSubmit)="enviarFormulario()" class="registro-form">
       <h3 style="margin: 0px 0px;">Registro</h3>
 
-      <ion-button *ngIf="googleLoginEnabled()" expand="block" fill="google" (click)="registerWithGoogle()" class="">
-        <img src="assets/imgs/google-icon.png" class="img-google" alt="Google" width="40" height="40"
+      @if(miFormulario.get('rol')?.value != 'cliente_anonimo'){
+        <ion-button expand="block" fill="google" (click)="onToggleGoogleLogin()">
+          <img src="assets/imgs/google-icon.png" class="img-google" alt="Google" width="40" height="40"
           style="margin-right:8px;" />
-        Ingresar con Google
-      </ion-button>
-
-      <ion-item>
-        <ion-label color="dark">Ingresar con Google</ion-label>
-        <ion-toggle color="primary" [(ngModel)]="googleLoginEnabled"></ion-toggle>
-      </ion-item>
+          Registrarse con Google
+        </ion-button>
+      }
 
       <!-- <ion-button expand="block" color="primary" (click)="registerWithGoogle()" [disabled]="!googleLoginEnabled">
         <ion-icon slot="start" name="logo-google"></ion-icon>
         Iniciar sesión con Google
       </ion-button> -->
-
 
       <ion-select label="ROL" formControlName="rol" interface="popover" [interfaceOptions]="customSelectOptions"
         placeholder="Seleccionar rol" class="field">
@@ -72,9 +68,11 @@
       <ion-img class="field foto" [src]="fotoUrl" (click)="tomarFoto()"></ion-img>
       }
 
-      <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
-      @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
-      <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
+      @if(!this.googleLoginEnabled() || miFormulario.get('rol')?.value == 'cliente_anonimo'){
+        <ion-input class="field" formControlName="nombre" label="Nombre" fill="outline"></ion-input>
+        @if(miFormulario.get('nombre')?.invalid && miFormulario.get('nombre')?.touched){
+        <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
+        }
       }
 
       @if (miFormulario.get('rol')?.value == 'cliente_anonimo'){
@@ -82,37 +80,41 @@
         tendrá que volver a registrarse.</h5>
       }
 
+      @if (miFormulario.get('rol')?.value != 'cliente_anonimo' && !this.googleLoginEnabled()){
+        <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
+          <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
+        }
+      }
+
       @if (miFormulario.get('rol')?.value != 'cliente_anonimo'){
-      <ion-input class="field" formControlName="apellido" label="Apellido" fill="outline" errorText=""></ion-input>
-      @if(miFormulario.get('apellido')?.invalid && miFormulario.get('apellido')?.touched){
-      <p class="error-msg">Solo puede contener letras (mínimo 3 carácteres)</p>
+        <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline"
+          errorText=""></ion-input>
+        @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
+          <p class="error-msg">Correo inválido (ejemplo: minombre@gmail.com)</p>
+        }
       }
 
-      <ion-input class="field" type="email" formControlName="email" label="Correo" fill="outline"
-        errorText=""></ion-input>
-      @if(miFormulario.get('email')?.invalid && miFormulario.get('email')?.touched){
-      <p class="error-msg">Correo inválido (ejemplo: minombre@gmail.com)</p>
-      }
+        @if (miFormulario.get('rol')?.value != 'cliente_anonimo' && !this.googleLoginEnabled()){
+        <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline"
+          errorText=""></ion-input>
+        @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
+          <p class="error-msg">La contraseña es obligatoria (mínimo 6 carácteres)</p>
+        }
 
-      <ion-input class="field" type="password" formControlName="contrasenia" label="Contraseña" fill="outline"
-        errorText=""></ion-input>
-      @if(miFormulario.get('contrasenia')?.invalid && miFormulario.get('contrasenia')?.touched){
-      <p class="error-msg">La contraseña es obligatoria (mínimo 6 carácteres)</p>
-      }
-
-      <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña"
-        fill="outline" errorText=""></ion-input>
-      @if(miFormulario.get('contraseniaDos')?.invalid && miFormulario.get('contraseniaDos')?.touched){
-      <p class="error-msg">Las contraseñas no coinciden.</p>
-      }
+        <ion-input class="field" type="password" formControlName="contraseniaDos" label="Repetir contraseña"
+          fill="outline" errorText=""></ion-input>
+        @if(miFormulario.get('contraseniaDos')?.invalid && miFormulario.get('contraseniaDos')?.touched){
+          <p class="error-msg">Las contraseñas no coinciden.</p>
+        }
       }
 
       @if (error()){
-      <ion-note color="danger">Error: {{error()}}</ion-note>
+      <ion-note class="mensaje-error" color="danger">Error: {{error()}}</ion-note>
       }
 
       <!-- Botón de enviar / tomar foto -->
-      @if(!foto){
+      @if(!foto && !this.googleLoginEnabled()){
       <ion-button size="small" (click)="tomarFoto()" [disabled]="isProcesando()">
         📸 Tomar Foto
       </ion-button>

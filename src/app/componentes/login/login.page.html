@@ -13,7 +13,6 @@
 
     <!-- Hero -->
     <section class="hero">
-      <img src="assets/imgs/logo_transparente.png" alt="SaosaApp" class="logo-hero" />
       <h1 class="hero-title">Iniciar Sesión</h1>
       <!-- <p class="hero-subtitle">Entrá a tu cuenta para gestionar tu experiencia en SaosaApp</p> -->
     </section>
@@ -48,11 +47,11 @@
         <div>
     <ion-row>
       <ion-col>
-        <ion-button *ngIf="socialLoginService.refresh_Access_token" (click)="handleLogout()"
-          expand="block">Logout</ion-button>
-        <ion-button *ngIf="!socialLoginService.refresh_Access_token" (click)="handleGoogleLogin()"
-          expand="block">Login via
-          Google</ion-button>
+        <ion-button expand="block" fill="google">
+          <img src="assets/imgs/google-icon.png" (click)="handleGoogleLogin()" class="img-google" alt="Google" width="40" height="40"
+          style="margin-right:8px;" />
+          Registrarse con Google
+        </ion-button>
       </ion-col>
     </ion-row>
   </div>

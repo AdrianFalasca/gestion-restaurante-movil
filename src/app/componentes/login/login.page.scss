@@ -80,7 +80,13 @@
   font-weight: 800; height: 48px; border-radius: 14px;
   box-shadow: 0 8px 22px rgba(0,0,0,.25);
 }
-.form-error { margin-top: 6px; font-weight: 600; }
+
+.form-error { 
+    margin-top: 6px;
+   font-weight: 600; 
+   color: red;
+   font-size: larger;
+  }
 
 /* ===== Accesos rápidos ===== */
 .quick-access { display: grid; place-items: center; margin-top: 6px; }

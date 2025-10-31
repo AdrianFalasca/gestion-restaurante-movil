@@ -4,7 +4,8 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { App as CapacitorApp } from '@capacitor/app';
 import { SAOSA_COLORS } from './constantes/colores';
 import { PushService } from './servicios/push-service';
-import { SocialLoginService } from './servicios/social-login-service';
+import { AuthService } from './servicios/auth-service';
+// import { SocialLoginService } from './servicios/social-login-service';
 
 @Component({
   selector: 'app-root',
@@ -15,7 +16,8 @@ import { SocialLoginService } from './servicios/social-login-service';
 export class AppComponent implements OnInit {
   private push = inject(PushService);
   private platform = inject(Platform);
-  private socialLoginService = inject(SocialLoginService);
+  private authService = inject(AuthService);
+  // private socialLoginService = inject(SocialLoginService);
 
   constructor() {
     this.push.ensureListeners();
@@ -57,7 +59,7 @@ export class AppComponent implements OnInit {
   }
 
   private async initializeSocialLogin() {
-    await this.socialLoginService.initializeSocialLogin();
+    await this.authService.initializeSocialLogin();
     // Listen to auth state changes
     // this.socialLoginService.onAuthStateChange((event, session) => {
     //   if (event === 'SIGNED_IN') {
