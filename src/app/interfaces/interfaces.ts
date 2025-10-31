@@ -39,18 +39,24 @@ export interface ProductoFoto {
   orden: number;
 }
 
+
 export interface Pedido {
   id: number;
   mesa_id: number | null;
   usuario_id: number | null;
-  estado: PedidoEstado;             // ← enum unificado
+  estado: PedidoEstado;
   total_sin_descuento: number;
   propina: number | null;
   descuento: number | null;
   total: number;
-  fecha_hora: string; // timestamptz  
-  
+  fecha_hora: string;
+  tipo_pedido?: 'salon' | 'delivery';
+  direccion_texto?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  notas_cliente?: string | null;
 }
+
 
 export interface PedidoDetalle {
   id: number;

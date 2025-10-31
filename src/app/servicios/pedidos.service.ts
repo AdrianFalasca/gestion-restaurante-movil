@@ -117,6 +117,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     estado?: PedidoEstado | 'todos';
     limit?: number;
     from?: number; // índice base 0 para .range()
+    soloConMesa?: boolean;              //  NUEVO
   }): Promise<Array<Pedido & { mesa_numero?: number | null; usuario_nombre?: string | null }>> {
     const estado = opts?.estado ?? 'todos';
     const limit  = Math.max(1, opts?.limit ?? 50);
@@ -137,6 +138,10 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       query = query.eq('estado', estado as unknown as string); // enum → string para el filtro
     }
 
+      // 👇 Filtra “salón = tiene mesa”
+    if (opts?.soloConMesa) query = query.not('mesa_id', 'is', null);
+
+
     const { data, error } = await query;
     if (error) throw error;
 
@@ -148,19 +153,26 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
   }
 
   /** Cuenta pedidos por estado para paginar */
-  async contarPedidos(estado?: PedidoEstado | 'todos'): Promise<number> {
+  async contarPedidos(
+    estado?: PedidoEstado | 'todos',
+    opts?: { soloConMesa?: boolean }    
+  ): Promise<number> {
     let q = this.sb.supabase
       .from('pedidos')
       .select('id', { count: 'exact', head: true });
 
     if (estado && estado !== 'todos') {
-      q = q.eq('estado', estado as unknown as string); // enum → string
+      q = q.eq('estado', estado as unknown as string);
+    }
+    if (opts?.soloConMesa) {
+      q = q.not('mesa_id', 'is', null);  // 👈 “salón = tiene mesa”
     }
 
     const { count, error } = await q;
     if (error) throw error;
     return count ?? 0;
   }
+
 
   // ---------- DETALLE ----------
   async listarDetalle(pedidoId: number): Promise<PedidoDetalle[]> {
@@ -689,9 +701,7 @@ async marcarPagoPendienteDeConfirmacion(pedidoId: number) {
     .from('pedidos')
     .update({ estado: PedidoEstado.PagoPendiente })
     .eq('id', pedidoId);
-  if (error) throw error;
-
-  
+  if (error) throw error; 
 }
 
 
@@ -749,10 +759,11 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
    */
   subscribePedidosLista(
     estado: PedidoEstado | 'todos',
-    onChange: (ev: { type: 'INSERT' | 'UPDATE' | 'DELETE'; row: Pedido; old?: Pedido }) => void
+    onChange: (ev: { type: 'INSERT' | 'UPDATE' | 'DELETE'; row: Pedido; old?: Pedido }) => void,
+    opts?: { soloConMesa?: boolean }   
   ): () => void {
     const channel: RealtimeChannel = this.sb.supabase
-      .channel('rt-pedidos')
+      .channel(`rt-pedidos-${opts?.soloConMesa ? 'conMesa' : 'todos'}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'pedidos' },
@@ -761,8 +772,15 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
           const row: Pedido = type === 'DELETE' ? payload.old : payload.new;
           const oldRow: Pedido | undefined = type === 'UPDATE' ? payload.old : undefined;
 
-          // Dejamos que el caller decida si el pedido entra/sale del filtro;
-          // de todos modos le pasamos el evento.
+          // 👇 Si pedimos “soloConMesa”, ignorar filas sin mesa
+          if (opts?.soloConMesa && (row?.mesa_id == null)) return;
+
+          // Respeta filtro por estado si se usa
+          if (estado !== 'todos') {
+            const e = (row?.estado ?? oldRow?.estado);
+            if (e !== estado) return;
+          }
+
           try { onChange({ type, row, old: oldRow }); } catch (e) { console.error(e); }
         }
       )
@@ -808,6 +826,66 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
 
     return () => this.sb.supabase.removeChannel(channel);
   }
+
+  // ===== Delivery: obtener pedido editable del usuario =====
+  async obtenerPedidoVisibleDelivery(usuarioId: number): Promise<Pedido | null> {
+    const supa = this.sb.supabase;
+    const { data, error } = await supa
+      .from('pedidos')
+      .select('*')
+      .eq('usuario_id', usuarioId)
+      .is('mesa_id', null)                 // sin mesa
+      .eq('tipo_pedido', 'delivery')      
+      .in('estado', ['pendiente', 'rechazado'])
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
+  // ===== Delivery: crear (o reutilizar) pedido pendiente =====
+  async getOrCreatePedidoDeliveryPendiente(params: {
+    usuarioId: number;
+    direccion_texto?: string | null;
+    lat?: number | null;
+    lng?: number | null;
+    notas_cliente?: string | null;
+  }): Promise<Pedido> {
+    const { usuarioId, direccion_texto = null, lat = null, lng = null, notas_cliente = null } = params;
+
+    // 1) Reutilizar si ya hay uno editable
+    const existente = await this.obtenerPedidoVisibleDelivery(usuarioId);
+    if (existente) return existente;
+
+    // 2) Crear nuevo pedido delivery
+    const supa = this.sb.supabase;
+    const { data, error } = await supa
+      .from('pedidos')
+      .insert([{
+        usuario_id: usuarioId,
+        mesa_id: null,                    // sin mesa
+        tipo_pedido: 'delivery',          
+        estado: 'pendiente',
+        total_sin_descuento: 0,
+        total: 0,
+        propina: null,
+        descuento: null,
+        direccion_texto,
+        lat,
+        lng,
+        notas_cliente,
+      }])
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data as Pedido;
+  }
+
+
+
 
 
 }
