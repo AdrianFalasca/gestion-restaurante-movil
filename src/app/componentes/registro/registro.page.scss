@@ -119,6 +119,24 @@
   margin: 0px;
 }
 
+ion-button[color="danger"] {
+  --background: #fff;
+  --color: #444;
+  border: 1px solid #ddd;
+  font-weight: 500;
+
+  ion-icon {
+    color: #db4437;
+  }
+}
+
+.mensaje-error{
+  font-size: larger !important;
+  color: #db4437 !important;
+}
+
+
+
 // .btn-escanear{
 //   margin: 0px;
 // }

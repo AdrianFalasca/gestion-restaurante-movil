@@ -445,6 +445,10 @@ export class HomePage implements OnInit, OnDestroy {
     this.router.navigate(['/mesa', numero]);
   }
 
+  irADeliveryCliente(){
+    this.router.navigate(['/delivery']);
+  }
+
   irAlChatMesa() {
     const numero = this.verMenu()?.numero_de_mesa ?? this.getMesaNumeroCache();
     if (!numero) return;

@@ -145,6 +145,7 @@ export class TestComponent {
         }
       });
   }
+  
 
   enviarNotiSupervisor() {
     this.pushService.enviarPushPorRol(['supervisor'], 'Noti de prueba', 'Hola supervisor!')

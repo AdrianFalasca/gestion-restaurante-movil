@@ -30,6 +30,7 @@ import { Capacitor } from '@capacitor/core';
 
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 import { rolKey } from 'src/app/utils/roles';
+import { ToastService } from 'src/app/servicios/toast-service';
 
 addIcons({
   'person-outline': personOutline,
@@ -47,7 +48,6 @@ addIcons({
   templateUrl: './registro.page.html',
   styleUrls: ['./registro.page.scss'],
   imports: [
-    IonNote,
     CommonModule, FormsModule, ReactiveFormsModule,
     NavbarComponent,
     ToastComponent,
@@ -57,6 +57,8 @@ addIcons({
 })
 export class RegistroPage implements OnInit {
   customSelectOptions = { cssClass: 'my-custom-select-class' };
+
+  activarGoogle = false;
 
   // Modal confirmación
   titulo = '';
@@ -72,6 +74,7 @@ export class RegistroPage implements OnInit {
   fotoService = inject(FotoService);
   dniScanner = inject(DniScannerService);
   push = inject(PushService);
+  toastService = inject(ToastService);
 
   // Push tokens
   private pushSvc = inject(UserPushTokensService);
@@ -90,6 +93,7 @@ export class RegistroPage implements OnInit {
   emailAsunto: string = "Bienvenido a Saosa App";
   emailMensajeviejo: string = "Usted ha sido creado como usuario del sistema saosaApp. \nActualmente se encuentra en estado de pendiente de aprobación. \nAnte cualquier cambio del estadod e su cuenta se le notificará por este medio. \nGracias. \nEquipo de Saosa App";
   emailMensaje: string = "";
+  googleLoginEnabled = signal<boolean>(false);
 
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -123,16 +127,25 @@ export class RegistroPage implements OnInit {
         this.miFormulario.get('documento')?.clearValidators();
       } else {
         this.miFormulario.get('email')?.setValidators([Validators.required, Validators.email]);
-        this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
-        this.miFormulario.get('contraseniaDos')?.setValidators([Validators.required, this.contraseñasCoinciden]);
-        this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]);
         this.miFormulario.get('documento')?.setValidators([Validators.required, Validators.pattern(/^[0-9]{8}$/)]);
+        if (this.googleLoginEnabled()) {
+          this.miFormulario.get('nombre')?.clearValidators();
+          this.miFormulario.get('apellido')?.clearValidators();
+          this.miFormulario.get('contrasenia')?.clearValidators();
+          this.miFormulario.get('contraseniaDos')?.clearValidators();
+        } else {
+          this.miFormulario.get('nombre')?.setValidators([Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]);
+          this.miFormulario.get('apellido')?.setValidators([Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/), Validators.minLength(3)]);
+          this.miFormulario.get('contrasenia')?.setValidators([Validators.required, Validators.minLength(6)]);
+          this.miFormulario.get('contraseniaDos')?.setValidators([Validators.required, this.contraseñasCoinciden]);
+        }
       }
+      this.miFormulario.get('documento')?.updateValueAndValidity();
       this.miFormulario.get('email')?.updateValueAndValidity();
       this.miFormulario.get('contrasenia')?.updateValueAndValidity();
       this.miFormulario.get('contraseniaDos')?.updateValueAndValidity();
+      this.miFormulario.get('nombre')?.updateValueAndValidity();
       this.miFormulario.get('apellido')?.updateValueAndValidity();
-      this.miFormulario.get('documento')?.updateValueAndValidity();
     });
   }
 
@@ -169,6 +182,7 @@ export class RegistroPage implements OnInit {
       if (this.f['rol']?.value != Rol.ClienteAnonimo) {
         if ((existe.data?.length ?? 0) > 0) {
           this.error.set('Mail ingresado no disponible');
+          this.isProcesando.set(false);
           return;
         }
       }
@@ -185,18 +199,20 @@ export class RegistroPage implements OnInit {
         }
         fotoPublica = res!.linkPublico!.data!.publicUrl;
       } else {
-        this.mostrarToast("No se pudo tomar una foto", "danger");
-        return;
+        if (!this.googleLoginEnabled()) {
+          this.mostrarToast("No se pudo tomar una foto", "danger");
+          return;
+        }
       }
 
       this.nuevoUsuario = {
         mail: email || undefined,
-        contrasenia: this.f['contrasenia']?.value || undefined,
-        nombre: (this.f['nombre']?.value || '').toLowerCase(),
-        apellido: (this.f['apellido']?.value || '').toLowerCase(),
+        contrasenia: this.googleLoginEnabled() ? undefined : (this.f['contrasenia']?.value || undefined),
+        nombre: this.googleLoginEnabled() ? undefined : (this.f['nombre']?.value || '').toLowerCase(),
+        apellido: this.googleLoginEnabled() ? undefined : (this.f['apellido']?.value || '').toLowerCase(),
         documento: this.f['documento']?.value || undefined,
         rol: this.f['rol']?.value,
-        foto_url: fotoPublica,
+        foto_url: this.googleLoginEnabled() ? undefined : fotoPublica,
         activo: (this.miFormulario.get('rol')?.value === Rol.ClienteRegistrado) ? false : true,
         aprobado: (this.f['rol']?.value === Rol.ClienteRegistrado) ? false : true,
       };
@@ -206,9 +222,14 @@ export class RegistroPage implements OnInit {
     } catch (e: any) {
       this.error.set(e?.message ?? 'Error inesperado');
     } finally {
-      // OJO: el cierre del spinner se maneja dentro de registrarUsuario según el flujo
-      // para no cortar el overlay durante el login de anónimo.
+      this.isProcesando.set(false);
     }
+  }
+
+  resetErrores() {
+    // this.miFormulario.reset(); // limpia valores y errores
+    // this.miFormulario.markAsPristine(); // deja el form como nuevo
+    this.miFormulario.markAsUntouched();
   }
 
   // ------------------- MODAL CONFIRMACION ----------------------
@@ -295,7 +316,7 @@ export class RegistroPage implements OnInit {
       // ✅ Reset visual parcial (pero mantenemos spinner si es anónimo para cubrir el login)
       this.miFormulario.reset();
       this.fotoUrl = null;
-      
+
 
       // ✅ Si es ANÓNIMO: INICIAR SESIÓN + GUARDAR TOKEN manteniendo el spinner prendido
       if (nuevoUsuario.rol == Rol.ClienteAnonimo) {
@@ -313,7 +334,7 @@ export class RegistroPage implements OnInit {
 
       this.isProcesando.set(false);
       this.mostrarToast("¡Éxito, nuevo usuario creado!", "success");
-      
+
       setTimeout(() => {
         if (this.auth.usuarioActual) {
           this.router.navigate(['/home']);
@@ -325,10 +346,7 @@ export class RegistroPage implements OnInit {
     } catch (err: any) {
       this.error.set(err?.message ?? 'Error inesperado');
     } finally {
-      // Si algo falló antes de navegar, aseguramos que no quede el overlay colgado
-      if (this.error()) {
-        this.isProcesando.set(false);
-      }
+      this.isProcesando.set(false);
     }
   }
 
@@ -398,7 +416,9 @@ export class RegistroPage implements OnInit {
         this.foto = data;
         this.fotoUrl = URL.createObjectURL(data);
       } else {
-        this.error.set('No se pudo tomar la foto');
+        if (!this.googleLoginEnabled()) {
+          this.error.set('No se pudo tomar la foto');
+        }
       }
     } catch {
       this.error.set('Error al acceder a la cámara');
@@ -461,4 +481,13 @@ export class RegistroPage implements OnInit {
         error: (err) => { console.error('Error al enviar correo:', err); },
       });
   }
+
+  onToggleGoogleLogin() {
+    this.googleLoginEnabled.set(!this.googleLoginEnabled());
+    this.resetErrores();
+    this.toastService.runToast("googleLoginEnabled: " + this.googleLoginEnabled);
+  }
+
+
+
 }

@@ -1,13 +1,25 @@
+
 package io.ionic.starter;
 
+//notificaciones
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.os.Build;
 import android.os.Bundle;
 
+//ingreso redes sociales
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+import com.getcapacitor.PluginHandle;
+import com.getcapacitor.Plugin;
+import android.content.Intent;
+import android.util.Log;
 import com.getcapacitor.BridgeActivity;
 
-public class MainActivity extends BridgeActivity {
+// ModifiedMainActivityForSocialLoginPlugin is VERY VERY important !!!!!!
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -27,4 +39,56 @@ public class MainActivity extends BridgeActivity {
       }
     }
   }
+
+  @Override
+  public void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+      PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
+      if (pluginHandle == null) {
+        Log.i("Google Activity Result", "SocialLogin login handle is null");
+        return;
+      }
+      Plugin plugin = pluginHandle.getInstance();
+      if (!(plugin instanceof SocialLoginPlugin)) {
+        Log.i("Google Activity Result", "SocialLogin plugin instance is not SocialLoginPlugin");
+        return;
+      }
+      ((SocialLoginPlugin) plugin).handleGoogleLoginIntent(requestCode, data);
+    }
+  }
+
+  // This function will never be called, leave it empty
+  @Override
+  public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
 }
+
+// import android.app.NotificationChannel;
+// import android.app.NotificationManager;
+// import android.os.Build;
+// import android.os.Bundle;
+
+// import com.getcapacitor.BridgeActivity;
+
+// public class MainActivity extends BridgeActivity {
+//   @Override
+//   public void onCreate(Bundle savedInstanceState) {
+//     super.onCreate(savedInstanceState);
+
+//     // Crear el canal solo si es Android 8 (API 26) o superior
+//     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//       NotificationChannel channel = new NotificationChannel(
+//           "saosa_default_channel",                // 👈 ID debe coincidir con el manifest
+//           "SaosaApp Notificaciones",              // Nombre que aparece en ajustes
+//           NotificationManager.IMPORTANCE_DEFAULT  // Nivel de importancia
+//       );
+//       channel.setDescription("Canal por defecto para notificaciones de SaosaApp");
+
+//       NotificationManager manager = getSystemService(NotificationManager.class);
+//       if (manager != null) {
+//         manager.createNotificationChannel(channel);
+//       }
+//     }
+//   }
+// }

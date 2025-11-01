@@ -6,7 +6,6 @@
   <!-- <ion-button expand="block" class="ion-margin-top" [routerLink]="['/test']" [disabled]="isVerificandoMesa()">
     TEST
   </ion-button> -->
- 
 
   <div id="container">
     @if (auth.usuarioActual) {
@@ -27,6 +26,11 @@
 }
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+        @if(auth.usuarioActual.rol === Rol.ClienteRegistrado){
+          <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+            🛵 Comida a Domicilio
+          </ion-button>
+        } 
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
             <ion-button
@@ -109,6 +113,7 @@
             </ion-button>
           }
 
+
           @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente && ultimoPedidoEstado !== PedidoEstado.Finalizado) {
             <ion-button expand="block" class="ion-margin-top"
                         (click)="irAVerMiPedido()"
@@ -135,19 +140,13 @@
             </ion-button>
           }
 
-          @if(ultimoPedidoEstado === PedidoEstado.Pendiente || ultimoPedidoEstado === null && auth.usuarioActual.rol === Rol.ClienteRegistrado){
-            <ion-button class="ion-margin-top" color="success" expand="block" (click)="verEncuestas()" [disabled]="isVerificandoMesa()">
-              🛵 Comida a Domicilio
-            </ion-button>
+
+          @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
+          <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()"
+            [disabled]="isVerificandoMesa()">
+            🎮 Ir a la sala de juegos
+          </ion-button>
           }
-
-
-      @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
-      <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()"
-        [disabled]="isVerificandoMesa()">
-        🎮 Ir a la sala de juegos
-      </ion-button>
-      }
 
           @if (pedidoActual()?.estado === PedidoEstado.Recibido) {
             <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']" [disabled]="isVerificandoMesa()">

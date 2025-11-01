@@ -592,3 +592,31 @@ ion-badge {
   justify-content: center;
   min-height: calc(75vh);
 }
+
+// .google-btn{
+//   color: #222;
+//   background-color: #f50707 !important;
+// }
+
+// ion-button[color="google"] {
+//   --background: #ffffff !important;
+//   color: #222;
+//   border: 1px solid #ddd;
+//   font-weight: 750;
+// }
+
+ion-button[fill="google"] {
+  --background: #ffffff !important;
+  /* color del borde */
+  color: #222 !important;
+  /* color del texto/ícono */
+  --border-width: 2px;
+  /* grosor del borde */
+  --border-radius: 30px;
+  /* esquinas redondeadas */
+  --padding-start: 16px;
+  /* padding izq */
+  --padding-end: 16px;
+  /* padding der */
+}
+

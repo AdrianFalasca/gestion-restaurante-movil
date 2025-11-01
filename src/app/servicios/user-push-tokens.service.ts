@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth-service';
+import { SupabaseService } from './supabase-service';
 
 @Injectable({ providedIn: 'root' })
 export class UserPushTokensService {
-  private auth = inject(AuthService);
-  private db = this.auth.supabaseService.supabase;
+  private supabaseService = inject(SupabaseService);
+  private db = this.supabaseService.supabase;
 
   /**
    * Reemplaza la fila asociada al TOKEN.

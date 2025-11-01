@@ -11,6 +11,15 @@ import { ToastController } from '@ionic/angular';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { Browser } from '@capacitor/browser';
+import { rolKey } from 'src/app/utils/roles';
+import { Rol } from '../enums/enums';
+
+// Push + Preferences
+import { Preferences } from '@capacitor/preferences';
+import { Capacitor } from '@capacitor/core';
+import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
+
+
 
 @Injectable({ providedIn: 'root' })
 export class PushService {
@@ -26,6 +35,8 @@ export class PushService {
   private http   = inject(HttpClient);
   private router = inject(Router);
   private zone   = inject(NgZone);
+  private pushSvc = inject(UserPushTokensService);
+
 
   // Edge Function URLs
   private functionUrlPorRol     = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
@@ -42,6 +53,9 @@ export class PushService {
     this.appReady = true;
     // Antes encolábamos rutas; ya no navegamos por route sino que abrimos Browser por URL directa.
   }
+
+  private registrationHooked = false;
+
 
   constructor() {
     // Adjuntamos listeners lo más temprano posible (idempotente)
@@ -291,6 +305,71 @@ export class PushService {
     return this.http.post(this.functionUrlPorUsuario, {
       userIds, title, body, data: data ?? {}
     }, { headers: this.buildHeaders() });
+  }
+
+    async guardarPushToken(rol?: Rol, usuarioId?: number) {
+    const rk = rolKey(rol);
+    if (!rk || !usuarioId) return;
+
+    // Solo nativo (Android/iOS)
+    const isNative =
+      typeof (Capacitor as any).isNativePlatform === 'function'
+        ? (Capacitor as any).isNativePlatform()
+        : Capacitor.getPlatform() !== 'web';
+    if (!isNative) return;
+
+    // 0) Guardar SIEMPRE el estado actual para que el listener lo lea “fresco”
+    await Preferences.set({ key: 'push_rol', value: rk });
+    await Preferences.set({ key: 'push_uid', value: String(usuarioId) });
+
+    // 1) Si ya hay token en el device → reemplazar fila por token (delete+insert)
+    const storedToken = (await Preferences.get({ key: 'push_token' })).value;
+    if (storedToken) {
+      await this.pushSvc.replaceByToken(rk, storedToken, usuarioId);
+      console.log('[Push] replaceByToken con token existente OK');
+      return;
+    }
+
+    // 2) No hay token → registrarse y, cuando llegue, reemplazar por token
+    this.ensureListeners(); // garantía de listeners de FG/BG
+
+    if (!this.registrationHooked) {
+      PushNotifications.addListener('registration', async ({ value }) => {
+        try {
+          // 🔑 LEER SIEMPRE LOS VALORES ACTUALES (evita rol/uid viejos por closure)
+          const rkNow = (await Preferences.get({ key: 'push_rol' })).value ?? '';
+          const uidRaw = (await Preferences.get({ key: 'push_uid' })).value ?? '';
+          const uidNow = Number(uidRaw);
+
+          // Guardar token para próximos logins
+          await Preferences.set({ key: 'push_token', value });
+
+          // Reemplazar fila con el estado actual
+          await this.pushSvc.replaceByToken(rkNow, value, uidNow);
+          console.log('[Push] registration + replaceByToken OK (fresh prefs)', { rkNow, uidNow });
+        } catch (e) {
+          console.error('[Push] registration handler error:', e);
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        console.error('[Push] registrationError:', err);
+      });
+
+      this.registrationHooked = true;
+    }
+
+    const perm = await PushNotifications.requestPermissions();
+    if (perm.receive !== 'granted') {
+      console.warn('[Push] Permiso NO concedido');
+      return;
+    }
+
+
+    await PushNotifications.register();
+
+    // segunda garantía por si el WebView cambió de estado durante register()
+    this.ensureListeners();
   }
 
   // Envío para factura: manda enlace DIRECTO de descarga (con ?download=)

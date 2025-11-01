@@ -115,6 +115,7 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/mesas-cargadas/mesas-cargadas.page').then( m => m.MesasCargadasPage)
   },
 
+
   {
   path: 'reservas',
   loadComponent: () => import('./componentes/reservas-cliente/reservas-cliente.page').then(m => m.ReservasClientePage)
@@ -123,5 +124,15 @@ export const routes: Routes = [
   path: 'reservas-admin',
   loadComponent: () => import('./componentes/reservas-admin/reservas-admin.page').then(m => m.ReservasAdminPage)
 },
+
+  {
+    path: 'delivery',
+    loadComponent: () => import('./componentes/delivery-cliente/delivery-cliente.page').then( m => m.DeliveryClientePage)
+  },
+  {
+    path: 'social-login-test',
+    loadComponent: () => import('./componentes/social-login-test/social-login-test.page').then( m => m.SocialLoginTestPage)
+  }
+
 
 ];
