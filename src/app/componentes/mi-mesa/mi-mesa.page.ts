@@ -342,20 +342,88 @@ export class MiMesaPage implements OnInit, OnDestroy {
       const numeroQR = this.mesas.parseMesaIdFromQr(String(txt));
       if (!numeroQR || Number.isNaN(numeroQR)) throw new Error('QR inválido: no se detectó número de mesa.');
 
-      const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
+      let asignadoId: number | null = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
       const miUsuarioId = this.auth.usuarioActual?.id ?? null;
 
-      if (miUsuarioId == null || asignadoId !== miUsuarioId || asignadoId == null) {
-        (await this.toast.create({
-          message: `El QR ${numeroQR} no corresponde a tu mesa asignada.`,
-          duration: 2200,
-          color: 'danger',
-        })).present();
-        this.mesaVerificada.set(false);
-        this.clearMesaVerificadaNumeroCache();
-        return;
-      }
+      ////////////////////////////////////////////////////////
+     if (miUsuarioId == null) {
+  (await this.toast.create({
+    message: 'Usuario no identificado.',
+    duration: 2200,
+    color: 'danger',
+  })).present();
+  this.mesaVerificada.set(false);
+  this.clearMesaVerificadaNumeroCache();
+  return;
+}
 
+let bypassReserva = false;
+
+if (asignadoId == null || asignadoId !== miUsuarioId) {
+  try {
+    // 1) Buscar la mesa por número para obtener su ID
+    const { data: mesaRow, error: eMesa } = await this.supa
+      .from('mesas')
+      .select('id, numero_de_mesa')
+      .eq('numero_de_mesa', numeroQR)
+      .maybeSingle();
+    if (eMesa) throw eMesa;
+
+    // 2) Traer reservas CONFIRMADAS del usuario para esa mesa
+    if (mesaRow?.id) {
+      const { data: reservas, error: eRes } = await this.supa
+        .from('reservas')
+        .select('id, fecha_hora, checked_in, estado, mesa_id')
+        .eq('cliente_id', miUsuarioId)
+        .eq('estado', 'confirmada')
+        .eq('mesa_id', mesaRow.id);
+      if (eRes) throw eRes;
+
+      // 3) Validar ventana de tiempo: [fecha -15min, fecha +45min] y no checked_in
+      const ahora = new Date();
+      const vigente = (reservas ?? []).find(r => {
+        const fh = new Date(r.fecha_hora);
+        const desde = new Date(fh.getTime() - 15 * 60000);
+        const hasta = new Date(fh.getTime() + 45 * 60000);
+        return !r.checked_in && ahora >= desde && ahora <= hasta;
+      });
+
+      if (vigente) {
+        // 4) Asignar mesa al usuario y marcar check-in de la reserva
+        await this.mesas.asignarMesa(mesaRow.id as number, miUsuarioId);
+        await this.supa.from('reservas').update({ checked_in: true, estado: 'checkin' }).eq('id', vigente.id);
+
+        // refrescar estado local de mesa asignada
+        await this.refrescarMesaAsignada(miUsuarioId);
+
+        asignadoId = miUsuarioId; // para que pase el chequeo de más abajo
+        bypassReserva = true;
+
+        (await this.toast.create({
+          message: `¡Bienvenido! Detectamos tu reserva confirmada para la mesa ${numeroQR}.`,
+          duration: 2200,
+          color: 'success',
+        })).present();
+      }
+    }
+  } catch (err) {
+    console.warn('Bypass por reserva confirmada falló:', err);
+  }
+}
+
+// Si sigue sin coincidir, rechazamos como antes
+if (asignadoId !== miUsuarioId) {
+  (await this.toast.create({
+    message: `El QR ${numeroQR} no corresponde a tu mesa asignada.`,
+    duration: 2200,
+    color: 'danger',
+  })).present();
+  this.mesaVerificada.set(false);
+  this.clearMesaVerificadaNumeroCache();
+  return;
+}
+
+/////////////////////////////////////////////////////////////////
       const numeroAsignadoActual = this.verMenu()?.numero_de_mesa ?? null;
       if (numeroAsignadoActual == null || numeroAsignadoActual !== numeroQR) {
         (await this.toast.create({

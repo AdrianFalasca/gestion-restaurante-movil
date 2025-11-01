@@ -20,6 +20,11 @@
     <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }} {{ auth.usuarioActual.apellido | uppercase }} a
       saosaApp!.</h1>
 
+      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
+      <ion-button expand="block" class="ion-margin-top" color="warning" [routerLink]="['/reservas']">
+        🗓️ Reservar
+      </ion-button>
+}
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
         @if (!scanned() && !enFila() && !verMenu()) {
@@ -190,6 +195,11 @@
       <!-- Acciones por rol -->
       <div>
         @if (auth.usuarioActual!.rol == 'duenio' || auth.usuarioActual!.rol == 'supervisor') {
+
+          <ion-button expand="block" class="ion-margin-top" color="tertiary" [routerLink]="['/reservas-admin']">
+            🗂️ Reservas
+          </ion-button>
+
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/registro']">➕ Agregar usuario</ion-button>
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/mesas']">
             <ion-icon name="restaurant-outline" slot="start"></ion-icon> 🪑 Cargar Nueva Mesa

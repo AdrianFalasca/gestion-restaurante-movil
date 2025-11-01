@@ -113,5 +113,15 @@ export const routes: Routes = [
   {
     path: 'mesas-cargadas',
     loadComponent: () => import('./componentes/mesas-cargadas/mesas-cargadas.page').then( m => m.MesasCargadasPage)
-  }
+  },
+
+  {
+  path: 'reservas',
+  loadComponent: () => import('./componentes/reservas-cliente/reservas-cliente.page').then(m => m.ReservasClientePage)
+},
+{
+  path: 'reservas-admin',
+  loadComponent: () => import('./componentes/reservas-admin/reservas-admin.page').then(m => m.ReservasAdminPage)
+},
+
 ];

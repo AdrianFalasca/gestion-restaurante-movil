@@ -67,7 +67,11 @@ export class AsignarMesasPage implements OnInit {
     this.cargando.set(true);
     try {
       const mesas = await this.mesasSvc.listarMesas();
-      const sorted = (mesas ?? [])
+
+         // ⬇️ NUEVO: excluir mesas reservadas del listado donde se asigna
+    const sinReservadas = (mesas ?? []).filter(m => (m.estado ?? 'disponible') !== 'reservada');
+
+      const sorted = sinReservadas
         .slice()
         .sort((a, b) => {
           const aDisp = (a.estado ?? 'disponible') === 'disponible' ? 0 : 1;
@@ -106,6 +110,10 @@ export class AsignarMesasPage implements OnInit {
     this.seleccion.set(row);
   }
 
+  isReservada(mesa: MesaRow): boolean {
+  return (mesa.estado ?? 'disponible') === 'reservada';
+}
+
   isOcupada(mesa: MesaRow): boolean {
     return (mesa.estado ?? 'disponible') === 'ocupada';
   }
@@ -114,6 +122,7 @@ export class AsignarMesasPage implements OnInit {
     const st = (mesa.estado ?? 'disponible');
     if (st === 'ocupada') return 'danger';
     if (st === 'disponible') return 'success';
+    if (st === 'reservada') return 'danger';
     return 'medium';
   }
 
@@ -121,12 +130,19 @@ export class AsignarMesasPage implements OnInit {
     const st = (mesa.estado ?? 'disponible');
     if (st === 'ocupada') return 'Ocupada';
     if (st === 'disponible') return 'Disponible';
+    if (st === 'reservada') return 'Reservada';
     return st;
   }
 
   // ⬇️ Abrir modal de confirmación
   abrirConfirmacion(mesa: MesaRow) {
     if (!this.seleccion()) return;
+
+     // ⬇️ NUEVO
+    if (this.isReservada(mesa)) {
+      this.mostrarToast(`La mesa #${mesa.numero_de_mesa} está reservada y no puede asignarse.`, 'danger');
+    return;
+  }
     this.mesaSeleccionada.set(mesa);
     this.mostrarConfirmacion.set(true);
   }
@@ -146,6 +162,16 @@ export class AsignarMesasPage implements OnInit {
     const cliente = this.seleccion();
     if (!cliente) return;
     if (this.isOcupada(mesa)) return;
+
+    // ⬇️ NUEVO: doble check por si cambió el estado
+  if (this.isOcupada(mesa) || this.isReservada(mesa)) {
+    this.mostrarToast(
+      `La mesa #${mesa.numero_de_mesa} ya no está disponible (${this.estadoLabel(mesa)}).`,
+      'danger'
+    );
+    await this.refrescar();
+    return;
+  }
 
     this.cargando.set(true);
     try {

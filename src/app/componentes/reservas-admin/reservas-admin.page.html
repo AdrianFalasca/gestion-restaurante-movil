@@ -1,0 +1,30 @@
+<ion-content class="p-4">
+  <ion-list class="rounded-2xl shadow-xl" lines="full">
+    <ion-item *ngFor="let r of lista()">
+      <ion-label>
+        <div class="text-lg font-bold">Reserva #{{r.id}} — {{ r.fecha_hora | date:'dd/MM/yyyy HH:mm' }}</div>
+        <div class="opacity-75">Cliente ID: {{r.cliente_id}}</div>
+      </ion-label>
+
+      <ion-select interface="popover" placeholder="Mesa" [disabled]="false" #sel>
+        <ion-select-option *ngFor="let m of mesasDisponibles()" [value]="m.id">
+          Mesa {{m.numero_de_mesa}} ({{m.tipo}} / {{m.capacidad}})
+        </ion-select-option>
+      </ion-select>
+
+      <ion-button size="small" (click)="confirmar(r, sel.value)">Confirmar</ion-button>
+    </ion-item>
+
+    <ion-item *ngFor="let r of lista()">
+      <ion-input placeholder="Motivo de rechazo" ></ion-input>
+      <ion-button color="medium" size="small" (click)="rechazar(r)">Rechazar</ion-button>
+    </ion-item>
+  </ion-list>
+</ion-content>
+
+<style>
+ion-content { --background: radial-gradient(1200px 600px at 30% -10%, #1b1d3a, #0f1023); color:#eaf0ff; }
+ion-list { background:#141633; }
+ion-item { --background:#141633; --color:#eaf0ff; }
+ion-button { --background:#00d1ff; --color:#0b0c1a; border-radius:12px; font-weight:700; }
+</style>
