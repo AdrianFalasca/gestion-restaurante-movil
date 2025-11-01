@@ -123,8 +123,17 @@ export const routes: Routes = [
     loadComponent: () => import('./componentes/social-login-test/social-login-test.page').then( m => m.SocialLoginTestPage)
   },
   {
+    path: 'sensores-movimiento',
+    loadComponent: () => import('./componentes/sensores-movimiento/sensores-movimiento.page').then( m => m.SensoresMovimientoPage)
+  },
+  {
+    path: 'direccion-test',
+    loadComponent: () => import('./componentes/direccion-test/direccion-test.page').then( m => m.DireccionTestPage)
+  },
+  {
     path: 'mapa-elegir',
     loadComponent: () => import('./componentes/mapa-elegir/mapa-elegir.page').then( m => m.MapaElegirPage)
   }
+
 
 ];
