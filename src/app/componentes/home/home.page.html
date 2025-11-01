@@ -3,7 +3,7 @@
 <ion-content [fullscreen]="true" class="ion-padding bg-saosa">
   <ion-icon src="assets/icons/person-outline.svg"></ion-icon>
 
-  <ion-button expand="block" class="ion-margin-top" [routerLink]="['/test']" [disabled]="isVerificandoMesa()">
+  <!-- <ion-button expand="block" class="ion-margin-top" [routerLink]="['/test']" [disabled]="isVerificandoMesa()">
     TEST
   </ion-button>
 
@@ -13,7 +13,7 @@
 
    <ion-button [routerLink]="['/direccion-test']">
     direcciones
-  </ion-button>
+  </ion-button> -->
 
   <div id="container">
     @if (auth.usuarioActual) {
@@ -29,11 +29,14 @@
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-        @if(auth.usuarioActual.rol === Rol.ClienteRegistrado){
-          <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
-            🛵 Comida a Domicilio
-          </ion-button>
-        } 
+        @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
+          @if (!tieneMesaActiva()) {
+            <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+              🛵 Comida a Domicilio
+            </ion-button>
+          }
+        }
+
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
             <ion-button

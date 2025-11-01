@@ -626,6 +626,12 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
 
+  tieneMesaActiva(): boolean {
+    const mesa = this.verMenu();
+    const est  = this.ultimoPedidoEstado;
+    // Hay mesa asignada y el pedido aún no terminó
+    return !!mesa && est !== null && est !== this.PedidoEstado.Finalizado;
+  }
 
 
 
