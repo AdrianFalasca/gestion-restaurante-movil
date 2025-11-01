@@ -51,10 +51,16 @@ ion-content, main, app-root {
 }
 
 
+
 //////////////////////// MAPA ////////////////////////
 //////////////////////// MAPA ////////////////////////
 //////////////////////// MAPA ////////////////////////
 
+
+///IMPORTANTE COLOR GLOBAL PARA TODOS LOS TEXTOS DE LA APP
+* {
+  color: var(--ion-color-saosa-contrast);
+}
 
 // |---------------------------------  FOTO DE FONDO  --------------------------------|
 .bg-saosa {
