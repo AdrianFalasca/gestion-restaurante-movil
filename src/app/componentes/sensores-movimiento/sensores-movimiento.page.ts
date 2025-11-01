@@ -18,7 +18,7 @@ Chart.register(...registerables);
   standalone: true,
   imports: [IonCardHeader, IonCard, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonicModule]
 })
-export class SensoresMovimientoPage implements OnInit, OnDestroy {
+export class SensoresMovimientoPage implements OnInit {
 
 
   accelChart: any;
@@ -40,10 +40,10 @@ export class SensoresMovimientoPage implements OnInit, OnDestroy {
     this.iniciarSensores();
   }
 
-  ngOnDestroy() {
-    this.accelHandler?.remove();
-    this.orientHandler?.remove();
-  }
+  // ngOnDestroy() {
+  //   this.accelHandler?.remove();
+  //   this.orientHandler?.remove();
+  // }
 
   initCharts() {
     const ctx1 = document.getElementById('accelChart') as HTMLCanvasElement;

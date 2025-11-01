@@ -11,34 +11,40 @@ import { Motion } from '@capacitor/motion';
   standalone: true,
   imports: [IonButton, IonIcon, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule]
 })
-export class DireccionTestPage implements OnInit, OnDestroy {
-direction: string = ''; // 'left' | 'right' | 'up' | 'down' | ''
-
-  private motionListener: any;
+export class DireccionTestPage implements OnInit {
+  direction: string | null = null;
+  private lastDirection: string | null = null;
+  private lastChangeTime = 0;
+  private delay = 1000; // 1 segundo
 
   ngOnInit() {
-    this.motionListener = Motion.addListener('accel', event => {
-      const { x, y } = event.accelerationIncludingGravity;
+    Motion.addListener('accel', event => {
+      const { x, y } = event.accelerationIncludingGravity || { x: 0, y: 0 };
+
+      const now = Date.now();
+
+      // Si pasó menos de 1 segundo desde el último cambio, no actualiza
+      if (now - this.lastChangeTime < this.delay) return;
+
+      let newDirection: string | null = null;
 
       // Sensibilidad del movimiento
       const threshold = 3;
 
-      if (x > threshold) {
-        this.direction = 'left';
-      } else if (x < -threshold) {
-        this.direction = 'right';
-      } else if (y > threshold) {
-        this.direction = 'up';
-      } else if (y < -threshold) {
-        this.direction = 'down';
-      } else {
-        this.direction = '';
+      if (x > threshold) newDirection = '➡️';
+      else if (x < -threshold) newDirection = '⬅️';
+      else if (y > threshold) newDirection = '⬇️';
+      else if (y < -threshold) newDirection = '⬆️';
+
+      if (newDirection && newDirection !== this.lastDirection) {
+        this.direction = newDirection;
+        this.lastDirection = newDirection;
+        this.lastChangeTime = now;
       }
-      
     });
   }
 
-  ngOnDestroy() {
-    this.motionListener?.remove();
-  }
+  // ngOnDestroy() {
+  //   Motion.removeAllListeners();
+  // }
 }
