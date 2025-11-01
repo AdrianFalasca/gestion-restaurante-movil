@@ -8,18 +8,19 @@
   </app-saosa-hero>
 
 
+  <ion-button expand="block" class="ion-margin" [routerLink]="['/social-login-test']">
+    social login test page
+  </ion-button>
 
-  
-  
-  <ion-item>
+  <ion-item class="ion-padding">
     <ion-input label="numeroMesa" placeholder="0" [(ngModel)]="numeroMesa"></ion-input>
-    <ion-button class="ion-padding" [routerLink]="['/mesa/:{{numeroMesa}}']"> mesa/:{{numeroMesa}}</ion-button>
+    <ion-button [routerLink]="['/mesa/:{{numeroMesa}}']"> mesa/:{{numeroMesa}}</ion-button>
   </ion-item>
-  
+
   <ion-button class="ion-padding" expand="block" [routerLink]="['/recepcion-pedidos']"> recepcion pedidos</ion-button>
-  
+
   <ion-button class="ion-padding" expand="block" (click)="hoy()"> Hoy</ion-button>
-  
+
   <ion-button class="ion-padding" expand="block" [routerLink]="['/encuestas']"> encuestas</ion-button>
 
   <app-saosa-card title="Título de la tarjeta" subtitle="Subtítulo opcional"
@@ -55,7 +56,7 @@
     <ion-button (click)="mostrarToast('Guardado con éxito', 'success')" expand="block">Toast éxito</ion-button>
     <ion-button (click)="mostrarToast('Hubo un error', 'danger')" expand="block">Toast error</ion-button>
     <ion-button (click)="mostrarToast('Info', 'info')" expand="block">Toast info</ion-button>
-    
+
     <!-- Muestra toasts -->
     @for (t of toasts; track t.id) {
     <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>

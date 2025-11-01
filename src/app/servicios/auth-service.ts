@@ -163,10 +163,16 @@ export class AuthService {
 
   //cerrar cesión
   async cerrarSesion() {
-    const { error } = await this.supabaseService.supabase.auth.signOut()
-    await this.SocialSignOut();
-    console.log("aunth, cerrar sesion:", error);
-    this.router.navigate(["home"]);
+    try {
+      const { error } = await this.supabaseService.supabase.auth.signOut()
+      await this.SocialSignOut();
+      // console.log("aunth, cerrar sesion:", error);
+      this.router.navigate(["login"]);
+    } catch (error) {
+      console.error('no se pudo cerrar sesion, ', error);
+      this.toastService.runToast('No se pudo cerrar sesion, ' + error, "danger", 6000);
+    }
+
   }
 
   async traerUsuarioActual() {
@@ -324,7 +330,19 @@ export class AuthService {
 
     } catch (error) {
       console.error('Google sign-in error:', error);
-      throw error;
+      let mensaje = 'Error desconocido';
+
+      if (error instanceof Error) {
+        mensaje = error.message;
+      } else if (typeof error === 'string') {
+        mensaje = error;
+      }
+
+      if (mensaje.includes('Passed nonce')) {
+        mensaje = 'El inicio de sesion con google solamente funciona en android, no en aplicacion de navegador.';
+      }
+
+      throw new Error(mensaje);;
     }
   }
 

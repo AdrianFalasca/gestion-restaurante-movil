@@ -158,30 +158,30 @@ export class LoginPage implements OnInit {
       console.error('Login failed:', error);
       if(error instanceof Error){
         if (error.message.includes('Popup closed')){
-        this.toastService.runToast('se canceló el inicio de sesion con google', "danger");
+        this.toastService.runToast('Se canceló el inicio de sesion con google', "danger");
       } else {
-        this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 6000);
+        this.toastService.runToast('No se pudo al Ingresar con google, ' + error, "danger", 7000);
       }
     } else {
-      this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 6000);
+      this.toastService.runToast('No se pudo al Ingresar con google, ' + error, "danger", 7000);
     }
     // this.errorSignal.set("" + error);
       // this.toastService.runToast('Error al Ingresar con google : ' + error, "danger", 20000);
     }
   }
 
-  // Logout Google
-  async handleLogout() {
-    try {
-      await this.auth.SocialSignOut();
-      console.log('Signed out successfully');
-      this.toastService.runToast('Signed out successfully', "success", 40000);
+  // // Logout Google
+  // async handleLogout() {
+  //   try {
+  //     await this.auth.SocialSignOut();
+  //     console.log('Signed out successfully');
+  //     this.toastService.runToast('Sesion cerrada', "success", 40000);
 
-    } catch (error) {
-      console.error('Logout failed:', error);
-      // this.toastService.runToast('Logout failed: ' + error, "danger", 40000);
-    }
-  }
+  //   } catch (error) {
+  //     console.error('no se pudo cerrar sesion, ', error);
+  //     // this.toastService.runToast('Logout failed: ' + error, "danger", 40000);
+  //   }
+  // }
 
   ///////////// Acceso rápido ////////////////////
   ingresarRapido(a: AccesoRapido) {
