@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* Contenido / mapa */
+ion-content.mapa-layout {
+  position: relative;
+  --background: transparent;
+}
+
+#map.map-container {
+  position: absolute;
+  inset: 56px 0 0 0; /* pequeño offset para no tapar con el navbar */
+  width: 100%;
+  height: calc(100% - 56px);
+  z-index: 1;
+}
+
+/* Panel inferior flotante */
+.panel-ubicacion {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 80px);
+  z-index: 1000;
+
+  background: rgba(20, 20, 20, 0.88);
+  border: 2px solid var(--saosa-brown);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.panel-contenido {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.titulo-campo {
+  color: #fff;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.input-direccion {
+  --background: rgba(255, 255, 255, 0.08);
+  --placeholder-color: #ccc;
+  color: #fff;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.hint {
+  color: #ddd;
+  opacity: .9;
+  font-size: .8rem;
+  margin-bottom: 10px;
+}
+
+/* Botón redondo mini dentro del panel */
+.fab-mini {
+  position: absolute;
+  top: -18px;
+  right: 18px;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--saosa-orange);
+  color: #fff;
+  border: none;
+  font-size: 22px;
+  line-height: 48px;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  cursor: pointer;
+}
+
+.boton {
+  font-weight: bold;
+  margin-top: 6px;
+  --border-radius: 8px;
+  --padding-top: 10px;
+  --padding-bottom: 10px;
+}
+
+/* Overlay/modal tuyo (si tu componente lo necesita, acá hay estilos base) */
+.saosa-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+}
+
+.saosa-modal {
+  width: min(540px, calc(100% - 40px));
+  background: #1f1f1f;
+  color: #fff;
+  border: 2px solid var(--saosa-brown);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.5);
+}
+
+.saosa-modal h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.dir-principal {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.coords {
+  margin: 0 0 14px;
+  opacity: .8;
+  font-size: .9rem;
+}
+
+.saosa-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.btn-cancel { --border-color: var(--saosa-orange); }
+.btn-confirm { --background: var(--saosa-orange); }

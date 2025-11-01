@@ -121,6 +121,10 @@ export const routes: Routes = [
   {
     path: 'social-login-test',
     loadComponent: () => import('./componentes/social-login-test/social-login-test.page').then( m => m.SocialLoginTestPage)
+  },
+  {
+    path: 'mapa-elegir',
+    loadComponent: () => import('./componentes/mapa-elegir/mapa-elegir.page').then( m => m.MapaElegirPage)
   }
 
 ];

@@ -37,13 +37,24 @@
 @import '@ionic/angular/css/palettes/dark.system.css';
 
 
+//////////////////////// MAPA ////////////////////////
+//////////////////////// MAPA ////////////////////////
+//////////////////////// MAPA ////////////////////////
+
+
+/* === Leaflet === */
+@import "leaflet/dist/leaflet.css";
+
 // Para que no solape con el navbar del telefono
 ion-content, main, app-root {
   padding-top: env(safe-area-inset-top);
 }
-* {
-  color: var(--ion-color-saosa-contrast);
-}
+
+
+//////////////////////// MAPA ////////////////////////
+//////////////////////// MAPA ////////////////////////
+//////////////////////// MAPA ////////////////////////
+
 
 // |---------------------------------  FOTO DE FONDO  --------------------------------|
 .bg-saosa {
