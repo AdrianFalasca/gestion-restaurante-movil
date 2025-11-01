@@ -4,12 +4,12 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { App as CapacitorApp } from '@capacitor/app';
 import { SAOSA_COLORS } from './constantes/colores';
 import { PushService } from './servicios/push-service';
-<<<<<<< HEAD
+
 import { ReservasService } from './servicios/reservas-service';
-=======
+
 import { AuthService } from './servicios/auth-service';
 // import { SocialLoginService } from './servicios/social-login-service';
->>>>>>> 3f957dcd6962f0dfdd48e007b684b2c2bca9ad6e
+
 
 @Component({
   selector: 'app-root',
@@ -20,12 +20,12 @@ import { AuthService } from './servicios/auth-service';
 export class AppComponent implements OnInit {
   private push = inject(PushService);
   private platform = inject(Platform);
-<<<<<<< HEAD
+
   private reservas = inject(ReservasService);
-=======
+
   private authService = inject(AuthService);
   // private socialLoginService = inject(SocialLoginService);
->>>>>>> 3f957dcd6962f0dfdd48e007b684b2c2bca9ad6e
+
 
   constructor() {
     this.push.ensureListeners();
@@ -35,14 +35,14 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
-<<<<<<< HEAD
+
 
     setInterval(() => {
     this.reservas.expirarVencidas().catch(() => {});
   }, 120000); // cada 2 min checkea la reserva
-=======
+
     await this.initializeSocialLogin();
->>>>>>> 3f957dcd6962f0dfdd48e007b684b2c2bca9ad6e
+
 
     document.documentElement.setAttribute('data-theme', 'dark');
     // 1) Esperar a que la plataforma y los plugins estén listos

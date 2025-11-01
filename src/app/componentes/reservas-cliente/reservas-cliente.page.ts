@@ -24,31 +24,28 @@ export class ReservasClientePage {
   r = signal<string>('');   // ISO string
   creando = signal(false);
 
-  get esClienteRegistrado(): boolean {
-    return this.auth.usuarioActual?.rol === Rol.ClienteRegistrado;
-  }
+ 
 
   private async toastMsg(msg: string, color: 'success'|'danger'|'warning' = 'warning') {
     (await this.toast.create({ message: msg, duration: 2200, color })).present();
   }
 
   async crearUna() {
-    if (!this.esClienteRegistrado) {
+    /*if (!this.esClienteRegistrado) {
       return this.toastMsg('Sólo clientes registrados pueden reservar', 'danger');
-    }
+    }*/
     if (!this.r()) {
       return this.toastMsg('Elegí fecha y hora', 'warning');
     }
 
     const f = new Date(this.r()!);
-    const now = new Date();
-    if (!(f > now)) {
+    if (f <= new Date()) {
       return this.toastMsg('La reserva debe ser a futuro', 'danger');
     }
 
     try {
       this.creando.set(true);
-      await this.reservas.crear(f.toISOString());
+      await this.reservas.crear(this.r()!);
       await this.toastMsg('Reserva solicitada. Te avisamos cuando la confirmen.', 'success');
       // limpiar el selector
       this.r.set('');

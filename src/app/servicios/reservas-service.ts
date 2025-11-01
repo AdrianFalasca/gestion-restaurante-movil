@@ -7,7 +7,7 @@ export interface Reserva {
   id: number;
   cliente_id: number;
   mesa_id?: number | null;
-  fecha_hora: string; // ISO
+  fecha_hora: string; // ISO (con offset o UTC; la tabla debe ser timestamptz)
   estado: EstadoReserva;
   motivo_rechazo?: string | null;
   checked_in: boolean;
@@ -20,11 +20,22 @@ export class ReservasService {
   private auth = inject(AuthService);
   private db = this.auth.supabaseService.supabase;
 
+  /** Crea 1 reserva pendiente. Importante: pasá la fecha tal cual te da ion-datetime (con -03:00). */
   async crear(fechaISO: string): Promise<Reserva> {
-    const clienteId = this.auth.usuarioActual?.id!;
+    const user = this.auth.usuarioActual;
+    if (!user) throw new Error('Usuario no autenticado');
+    // defensa extra por rol (punto 24)
+    if (user.rol?.toLowerCase?.() !== 'clienteregistrado') {
+      throw new Error('Sólo clientes registrados pueden reservar');
+    }
+
+    // FUTURO: defensa en front + RLS en DB. Si querés, reforzá acá:
+    const f = new Date(fechaISO);
+    if (f <= new Date()) throw new Error('La reserva debe ser a futuro');
+
     const { data, error } = await this.db
       .from('reservas')
-      .insert({ cliente_id: clienteId, fecha_hora: fechaISO })
+      .insert({ cliente_id: user.id, fecha_hora: fechaISO }) // <- sin toISOString()
       .select('*')
       .single();
     if (error) throw error;
@@ -41,17 +52,69 @@ export class ReservasService {
     return data as Reserva[];
   }
 
-  async confirmar(reservaId: number, mesaId: number): Promise<void> {
-    const { error } = await this.db
+  /**
+   * Chequea si ya existe una reserva para esa mesa en el MISMO minuto.
+   * Sirve para avisar antes de que dispare el índice único.
+   */
+  async existeConflictoMismoMinuto(mesaId: number, fechaISO: string): Promise<boolean> {
+    // Busco candidatas de esa mesa y estados activos
+    const { data, error } = await this.db
       .from('reservas')
-      .update({ estado: 'confirmada', mesa_id: mesaId })
-      .eq('id', reservaId);
+      .select('id, fecha_hora')
+      .eq('mesa_id', mesaId)
+      .in('estado', ['pendiente','confirmada','checkin']);
     if (error) throw error;
-    // dejá la mesa en 'reservada' para bloquear asignaciones
-    const { error: e2 } = await this.db.from('mesas')
-      .update({ estado: 'reservada', usuario_asignado_id: null })
-      .eq('id', mesaId);
-    if (e2) throw e2;
+
+    const target = new Date(fechaISO);
+    target.setSeconds(0, 0);
+
+    return (data ?? []).some((r: any) => {
+      const d = new Date(r.fecha_hora);
+      d.setSeconds(0, 0);
+      return d.getTime() === target.getTime();
+    });
+  }
+
+  /**
+   * Confirma una reserva sobre una mesa (marca la reserva, y deja la mesa en 'reservada').
+   * Incluye chequeo previo + manejo de 23505 si el índice único rechaza.
+   */
+  async confirmar(reservaId: number, mesaId: number): Promise<void> {
+    // obtengo la fecha de la reserva para calcular el minuto
+    const { data: r, error: e0 } = await this.db
+      .from('reservas')
+      .select('fecha_hora')
+      .eq('id', reservaId)
+      .maybeSingle();
+    if (e0) throw e0;
+    if (!r?.fecha_hora) throw new Error('Reserva inexistente');
+
+    // aviso temprano si choca
+    if (await this.existeConflictoMismoMinuto(mesaId, r.fecha_hora)) {
+      throw new Error('Ya existe una reserva para esa mesa en ese minuto');
+    }
+
+    // intento confirmar + reservar mesa (si choca, capturo 23505 más abajo)
+    try {
+      const { error } = await this.db
+        .from('reservas')
+        .update({ estado: 'confirmada', mesa_id: mesaId })
+        .eq('id', reservaId);
+      if (error) throw error;
+
+      const { error: e2 } = await this.db
+        .from('mesas')
+        .update({ estado: 'reservada', usuario_asignado_id: null })
+        .eq('id', mesaId);
+      if (e2) throw e2;
+    } catch (err: any) {
+      // Si tenés índice único (mesa_id, date_trunc('minute', fecha_hora)) con estados activos,
+      // el choque va a venir como 23505.
+      if (String(err?.code) === '23505') {
+        throw new Error('Conflicto: esa mesa ya está reservada en ese minuto.');
+      }
+      throw err;
+    }
   }
 
   async rechazar(reservaId: number, motivo: string): Promise<void> {
@@ -62,10 +125,10 @@ export class ReservasService {
     if (error) throw error;
   }
 
+  // ------ Punto 26 (vigente / check-in) ------
   async getVigentePorMesaNumero(usuarioId: number, numeroMesa: number): Promise<Reserva|null> {
-    // trae reserva confirmada del usuario, en ventana válida: ahora ∈ [fecha_hora - 15m, fecha_hora + 45m]
     const { data, error } = await this.db
-      .rpc('reservas_vigentes_por_usuario_y_numero', { p_usuario_id: usuarioId, p_numero_mesa: numeroMesa }); // si preferís, hacelo con selects normales (ver nota abajo)
+      .rpc('reservas_vigentes_por_usuario_y_numero', { p_usuario_id: usuarioId, p_numero_mesa: numeroMesa });
     if (error) throw error;
     return (data?.[0] ?? null) as Reserva | null;
   }
@@ -78,7 +141,6 @@ export class ReservasService {
     if (error) throw error;
   }
 
-  // fallback sin RPC: buscar confirmadas y filtrar por ventana en front
   async getConfirmadasDelUsuario(usuarioId: number): Promise<Reserva[]> {
     const { data, error } = await this.db
       .from('reservas')
@@ -90,7 +152,6 @@ export class ReservasService {
   }
 
   async expirarVencidas(): Promise<void> {
-    // si creaste el RPC:
     const { error } = await this.db.rpc('reservas_expirar_vencidas');
     if (error) console.warn('RPC expirar_vencidas', error.message);
   }
