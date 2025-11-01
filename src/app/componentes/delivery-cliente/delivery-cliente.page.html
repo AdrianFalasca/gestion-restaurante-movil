@@ -133,15 +133,15 @@
               expand="block"
               fill="outline"
               color="primary"
-              [disabled]="isProcesando()">
+              [disabled]="isProcesando()"
+              (click)="abrirMapa()">
               📍 Elegir ubicación en mapa
             </ion-button>
-
-            <p class="hint" style="margin-top:6px; text-align:center;">
+            <!-- <p class="hint" style="margin-top:6px; text-align:center;">
               {{ lat() && lng()
                   ? ('Coordenadas: ' + (lat() | number:'1.5-5') + ', ' + (lng() | number:'1.5-5'))
                   : 'Sin coordenadas aún' }}
-            </p>
+            </p> -->
 
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
