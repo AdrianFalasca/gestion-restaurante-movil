@@ -26,6 +26,11 @@
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+        @if(auth.usuarioActual.rol === Rol.ClienteRegistrado){
+          <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+            🛵 Comida a Domicilio
+          </ion-button>
+        } 
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
             <ion-button
@@ -108,6 +113,7 @@
             </ion-button>
           }
 
+
           @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente && ultimoPedidoEstado !== PedidoEstado.Finalizado) {
             <ion-button expand="block" class="ion-margin-top"
                         (click)="irAVerMiPedido()"
@@ -134,12 +140,13 @@
             </ion-button>
           }
 
-      @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
-      <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()"
-        [disabled]="isVerificandoMesa()">
-        🎮 Ir a la sala de juegos
-      </ion-button>
-      }
+
+          @if (pedidoConfirmado() || pedidoActual()?.estado === PedidoEstado.Recibido) {
+          <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()"
+            [disabled]="isVerificandoMesa()">
+            🎮 Ir a la sala de juegos
+          </ion-button>
+          }
 
           @if (pedidoActual()?.estado === PedidoEstado.Recibido) {
             <ion-button expand="block" class="ion-margin-top" [routerLink]="['/encuesta-cliente']" [disabled]="isVerificandoMesa()">
@@ -153,6 +160,9 @@
           @if (pedidoActual()?.estado === PedidoEstado.Finalizado) {
             <ion-card class="ion-margin-top">
               <ion-card-header>
+                @if(auth.usuarioActual.rol === Rol.ClienteRegistrado){
+                  <ion-card-title>🧾 En breve recibirás tu Factura por correo.</ion-card-title>
+                }
                 <ion-card-title>¡Muchas gracias por comer con nosotros! 🙌</ion-card-title>
               </ion-card-header>
               <ion-card-content>
@@ -163,6 +173,16 @@
                           (click)="salirDeLaMesa()" [disabled]="isVerificandoMesa()">
                 🚪 Salir de la mesa
               </ion-button>
+              @if (auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+              <ion-button
+                expand="block"
+                color="secondary"
+                class="ion-margin-top"
+                (click)="descargarFacturaAnon()">
+                ⬇️ Descargar factura
+              </ion-button>
+            }
+
 
               </ion-card-content>
             </ion-card>

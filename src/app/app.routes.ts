@@ -113,7 +113,12 @@ export const routes: Routes = [
   {
     path: 'mesas-cargadas',
     loadComponent: () => import('./componentes/mesas-cargadas/mesas-cargadas.page').then( m => m.MesasCargadasPage)
-  },  {
+  },
+  {
+    path: 'delivery',
+    loadComponent: () => import('./componentes/delivery-cliente/delivery-cliente.page').then( m => m.DeliveryClientePage)
+  },
+  {
     path: 'social-login-test',
     loadComponent: () => import('./componentes/social-login-test/social-login-test.page').then( m => m.SocialLoginTestPage)
   }

@@ -14,6 +14,10 @@ import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
 import { UpperCasePipe, TitleCasePipe } from '@angular/common';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 
+import { Browser } from '@capacitor/browser';
+
+
+
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
@@ -441,6 +445,10 @@ export class HomePage implements OnInit, OnDestroy {
     this.router.navigate(['/mesa', numero]);
   }
 
+  irADeliveryCliente(){
+    this.router.navigate(['/delivery']);
+  }
+
   irAlChatMesa() {
     const numero = this.verMenu()?.numero_de_mesa ?? this.getMesaNumeroCache();
     if (!numero) return;
@@ -573,6 +581,51 @@ export class HomePage implements OnInit, OnDestroy {
       })).present();
     }
   }
+
+  get facturaUrlAnon(): string | null {
+    return this.push.peekLastFacturaUrl();
+  }
+
+  async descargarFacturaAnon() {
+    let url = this.facturaUrlAnon;
+
+    if (!url) {
+      console.log('[Factura] No encontrada en localStorage, buscando en Supabase...');
+      const pedidoId = this.pedidoActual()?.id; // o el último pedido finalizado
+
+      if (pedidoId) {
+        try {
+          // reconstruye el nombre del archivo según cómo se sube al bucket
+          const nroStr = String(pedidoId).padStart(8, '0');
+          const path = `factura-${nroStr}-pedido-${pedidoId}.pdf`;
+
+          const { data: pub } = this.supa
+            .storage
+            .from('facturas_pdfs')
+            .getPublicUrl(path);
+
+          url = `${pub.publicUrl}?download=${encodeURIComponent(path)}`;
+          this.push['setLastFacturaUrl'](url); // la guarda localmente para el futuro
+        } catch (e) {
+          console.error('[Factura] Error buscando en Supabase:', e);
+        }
+      }
+    }
+
+    if (url) {
+      await Browser.open({ url });
+    } else {
+      const t = await this.toast.create({
+        message: 'No se encontró la factura.',
+        color: 'danger',
+        duration: 3000,
+        position: 'top'
+      });
+      await t.present();
+    }
+  }
+
+
 
 
 

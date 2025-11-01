@@ -15,7 +15,18 @@ import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component
 import { Pedido } from 'src/app/interfaces/interfaces';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 
+import { FacturasService } from 'src/app/servicios/facturas.service';
+import { UsuarioService } from 'src/app/servicios/usuario-service';
+import { EmailService } from 'src/app/servicios/email-service';
+
 type EstadoFiltro = PedidoEstado | 'todos';
+
+type ToastData = {
+  id: number;
+  mensaje: string;
+  tipo: 'success' | 'danger' | 'info';
+  duracion: number;
+};
 
 @Component({
   selector: 'app-pedidos',
@@ -35,6 +46,12 @@ type EstadoFiltro = PedidoEstado | 'todos';
 export class PedidosPage implements OnInit, OnDestroy {
   private pedidosSrv = inject(PedidosService);
   private push = inject(PushService);
+  private usuariosSrv = inject(UsuarioService);
+  private facturas = inject(FacturasService);
+  private emailService = inject(EmailService);
+
+  // ====== SOLO SALÓN (con mesa) ======
+  private readonly SOLO_CON_MESA = true;
 
   PedidoEstado = PedidoEstado;
 
@@ -54,19 +71,36 @@ export class PedidosPage implements OnInit, OnDestroy {
   private detallesCache = signal<Map<number, DetalleItem[]>>(new Map());
   private detallesLoading = signal<Set<number>>(new Set());
 
-  // toasts “inline”
-  toast = signal<{ mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number } | null>(null);
-  private showToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info', duracion = 2500) {
-    this.toast.set({ mensaje, tipo, duracion });
-    setTimeout(() => this.toast.set(null), duracion + 200);
+  private TOAST = { short: 2500, normal: 4500, long: 6500, xl: 9000 };
+  toast = signal<ToastData | null>(null);
+  private _toastId = 0;
+  private _toastQueue: ToastData[] = [];
+
+  private _displayToast(t: ToastData) {
+    this.toast.set(t);
+    setTimeout(() => {
+      this.toast.set(null);
+      const next = this._toastQueue.shift();
+      if (next) this._displayToast(next);
+    }, t.duracion + 200);
+  }
+
+  private showToast(
+    mensaje: string,
+    tipo: 'success' | 'danger' | 'info' = 'info',
+    duracion = this.TOAST.normal
+  ) {
+    const t: ToastData = { id: ++this._toastId, mensaje, tipo, duracion };
+    if (this.toast()) this._toastQueue.push(t);
+    else this._displayToast(t);
   }
 
   // realtime
-  private unsubLista?: () => void;                  // pedidos list
-  private unsubDetalleMap = new Map<number, () => void>(); // detalle por pedido abierto
-  private reloading = false; // debounce para recargas con paginación
+  private unsubLista?: () => void;
+  private unsubDetalleMap = new Map<number, () => void>();
+  private reloading = false;
 
-  // ====== Getters auxiliares ======
+  // ====== Getters ======
   get paginaActual(): number {
     return (this.from() / this.pageSize) + 1;
   }
@@ -136,13 +170,14 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.errorMsg.set(null);
     try {
-      const total = await this.pedidosSrv.contarPedidos(this.estado());
+      const total = await this.pedidosSrv.contarPedidos(this.estado(), { soloConMesa: this.SOLO_CON_MESA });
       this.total.set(total);
 
       const filas = await this.pedidosSrv.listarPedidos({
         estado: this.estado(),
         limit: this.pageSize,
-        from: this.from()
+        from: this.from(),
+        soloConMesa: this.SOLO_CON_MESA,   // 👈 solo salón
       });
       this.pedidos.set(filas);
     } catch (e: any) {
@@ -189,7 +224,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     try {
       await this.pedidosSrv.cambiarEstadoPedido(pedidoId, nuevoEstado);
 
-      // Push al cliente si tiene usuario
       if (usuarioId) {
         const textoEstado =
           nuevoEstado === PedidoEstado.Rechazado ? 'rechazado' :
@@ -212,7 +246,6 @@ export class PedidosPage implements OnInit, OnDestroy {
         }
       }
 
-      // Notificar a sectores cuando se CONFIRMA
       if (nuevoEstado === PedidoEstado.Confirmado) {
         await this.notificarSectoresGenerico(pedidoId);
       }
@@ -226,10 +259,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       } else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
-
-      // NOTA: no llamamos cargar() acá; Realtime hará el merge local.
-      // Si por algún motivo no te llega el evento (p.ej. reglas), podés descomentar:
-      // await this.cargar();
 
     } catch (e: any) {
       console.error(e);
@@ -246,27 +275,90 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.confirmando.add(pedidoId);
     try {
       const pedido = this.pedidos().find(p => p.id === pedidoId);
-      const mesaId = (pedido as any)?.mesa_id ?? null;
-      const mesaNum = pedido?.mesa_numero ?? null;
-      const mensaje = `El mozo confirmó el pago del cliente y liberó la mesa ${mesaNum}.`;
+      if (!pedido) { this.showToast('No se encontró el pedido en memoria.', 'danger'); return; }
 
-      if (!mesaId) {
-        this.showToast('No se encontró la mesa del pedido.', 'danger');
-        return;
+      const mesaId  = (pedido as any)?.mesa_id ?? null;
+      const mesaNum = pedido?.mesa_numero ?? null;
+      const usuarioId = (pedido as any)?.usuario_id ?? null;
+      if (!mesaId || !usuarioId) { this.showToast('No se encontró la mesa o el usuario del pedido.', 'danger'); return; }
+
+      // 1) FACTURA
+      let numeroFactura: number | null = null;
+      let urlFactura: string | null = null;
+      try {
+        const { numero, url } = await this.facturas.generarFactura(pedidoId);
+        numeroFactura = numero; urlFactura = url;
+      } catch (e) {
+        console.error('[FACTURA] Error al generar/subir:', e);
+        this.showToast('No se pudo generar la factura (se continuará con el cierre).', 'danger');
       }
 
+      // 2) Finalizar + liberar
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
 
-      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Notificación a dueño y supervisor', mensaje)
-        .subscribe({
-          next: () => this.showToast('Pago confirmado. Mesa liberada.', 'success'),
-          error: () => this.showToast('Error en la confirmación', 'danger'),
+      const nroStr = numeroFactura != null ? String(numeroFactura).padStart(8, '0') : '—';
+      this.showToast(
+        numeroFactura
+          ? `Pago confirmado.\nMesa liberada.\nFactura #${nroStr}.\nEnviado al cliente.`
+          : 'Pago confirmado.\nMesa liberada.\n(Factura no generada)',
+        'success'
+      );
+
+      const msg = numeroFactura != null
+        ? `El mozo confirmó el pago y liberó la mesa ${mesaNum}. Factura #${nroStr}.`
+        : `El mozo confirmó el pago y liberó la mesa ${mesaNum}. (Factura no generada)`;
+      this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Pago confirmado', msg)
+        .subscribe({ next: () => console.log('Push enviada a due/sup.'), error: () => this.showToast('Pago OK, pero falló la notificación.', 'danger') });
+
+      const rolUsuario = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
+      const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
+
+      if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
+        this.showToast(`Enviando factura a ${emailUsuario}…`, 'info', 2000);
+
+        const asunto = 'Factura de tu pedido - Saosa App';
+        const mensajeHTML = `
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
+            <p>Hola <b>${pedido.usuario_nombre ?? ''}</b> 👋</p>
+            <p>Adjuntamos la factura correspondiente a tu pedido.</p>
+            <p>Gracias por elegir <b style="color:#f48c2b;">Saosa App</b>.</p>
+            <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png"
+                alt="Saosa App" width="120" style="display:block;margin:16px 0;" />
+            <p>Saludos,<br/><b style="color:#f48c2b;">Equipo Saosa</b></p>
+          </div>
+        `;
+
+        lastValueFrom(
+          this.emailService.enviarEmailConAdjunto(emailUsuario, asunto, mensajeHTML, urlFactura)
+        ).then(() => {
+          this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
+        }).catch((e) => {
+          console.error('Error enviando mail con adjunto:', e);
+          this.showToast(`No se pudo enviar el correo.\nDescargá la factura:\n${urlFactura}`, 'danger', 6000);
         });
 
-      // Realtime actualizará la lista; si no, forzá:
-      // await this.cargar();
+      } else if (rolUsuario === 'cliente_anonimo') {
+        this.showToast('Enviamos una notificación al cliente con acceso a la factura.', 'info', 2500);
+
+        if (urlFactura) {
+          this.push.enviarPushDescargaFactura(usuarioId, urlFactura)
+            .subscribe({
+              next: () => console.log('Push enviada a cliente anónimo.'),
+              error: (err) => console.error('Error enviando push:', err)
+            });
+        } else {
+          this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
+            .subscribe({
+              next: () => console.log('Push enviada (sin factura).'),
+              error: (err) => console.error('Error enviando push:', err)
+            });
+        }
+      }
+
+      if (urlFactura) console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
+
     } catch (e: any) {
-      console.error(e);
+      console.error('[ConfirmarPagoYLiberarMesa] error:', e);
       this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
     } finally {
       this.confirmando.delete(pedidoId);
@@ -283,7 +375,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     if (abrir) {
       await this.cargarDetalle(id);
 
-      // Suscribir realtime del detalle mientras el panel esté abierto
       if (!this.unsubDetalleMap.has(id)) {
         const unsub = this.pedidosSrv.subscribeDetallePedido(id, async () => {
           await this.cargarDetalle(id);
@@ -312,7 +403,11 @@ export class PedidosPage implements OnInit, OnDestroy {
   // ====== Realtime: alta/baja de canales ======
   private iniciarRealtime() {
     this.detenerRealtime();
-    this.unsubLista = this.pedidosSrv.subscribePedidosLista(this.estado(), (ev) => this.onPedidosRealtime(ev));
+    this.unsubLista = this.pedidosSrv.subscribePedidosLista(
+      this.estado(),
+      (ev) => this.onPedidosRealtime(ev),
+      { soloConMesa: this.SOLO_CON_MESA }   // 👈 solo salón
+    );
   }
 
   private reiniciarRealtime() {
@@ -356,7 +451,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       return;
     }
 
-    // UPDATE
     const oldEstado = ev.old?.estado ?? ev.row.estado;
     const newEstado = ev.row.estado;
 
@@ -364,7 +458,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     const newEntra = entraFiltro(newEstado);
 
     if (!oldEntra && newEntra) {
-      // Entró al filtro
       if (estaba) {
         lista[idx] = { ...lista[idx], ...ev.row };
         this.pedidos.set(lista);
@@ -376,7 +469,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
 
     if (oldEntra && !newEntra) {
-      // Salió del filtro
       if (estaba) {
         lista.splice(idx, 1);
         this.pedidos.set(lista);
@@ -385,7 +477,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       return;
     }
 
-    // Sigue dentro del filtro
     if (estaba) {
       lista[idx] = { ...lista[idx], ...ev.row };
       this.pedidos.set(lista);
