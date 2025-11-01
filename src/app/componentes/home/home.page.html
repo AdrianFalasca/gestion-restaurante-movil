@@ -29,14 +29,13 @@
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-        @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
-          @if (!tieneMesaActiva()) {
-            <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
-              🛵 Comida a Domicilio
-            </ion-button>
-          }
-        }
 
+
+        @if(auth.usuarioActual.rol === Rol.ClienteRegistrado && !scanned()){
+          <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+            🛵 Comida a Domicilio
+          </ion-button>
+        } 
         @if (!scanned() && !enFila() && !verMenu()) {
           <div class="ion-margin-top">
             <ion-button
