@@ -884,6 +884,20 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     return data as Pedido;
   }
 
+  async actualizarDireccionEntrega(
+    pedidoId: number,
+    data: { direccion_texto: string | null; lat: number | null; lng: number | null }
+  ): Promise<void> {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({
+        direccion_texto: data.direccion_texto,
+        lat: data.lat,
+        lng: data.lng,
+      })
+      .eq('id', pedidoId);
+    if (error) throw error;
+  }
 
 
 

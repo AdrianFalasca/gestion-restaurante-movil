@@ -128,6 +128,21 @@
               img="">
             </app-saosa-hero>
 
+            <!-- Botón para elegir ubicación en mapa -->
+            <ion-button
+              expand="block"
+              fill="outline"
+              color="primary"
+              [disabled]="isProcesando()">
+              📍 Elegir ubicación en mapa
+            </ion-button>
+
+            <p class="hint" style="margin-top:6px; text-align:center;">
+              {{ lat() && lng()
+                  ? ('Coordenadas: ' + (lat() | number:'1.5-5') + ', ' + (lng() | number:'1.5-5'))
+                  : 'Sin coordenadas aún' }}
+            </p>
+
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
               Tu pedido fue <strong>rechazado</strong>. Podés corregirlo y reenviarlo.
