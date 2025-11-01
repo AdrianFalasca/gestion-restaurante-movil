@@ -10,6 +10,9 @@ import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { ConfirmacionModalComponent } from "../modales/confirmacion-modal/confirmacion-modal.component";
 import { Router } from '@angular/router';
 
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+
 type NominatimAddress = {
   road?: string;
   pedestrian?: string;
@@ -191,17 +194,51 @@ export class MapaElegirPage implements AfterViewInit {
     this.zone.run(() => this.direccionTexto = rev.texto || '');
   }
 
-  usarMiUbicacion() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
+  async usarMiUbicacion() {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        // === App nativa (Android/iOS) ===
+        const perm = await Geolocation.checkPermissions();
+        if (perm.location !== 'granted') {
+          const req = await Geolocation.requestPermissions();
+          if (req.location !== 'granted') {
+            this.toast('Activá el permiso de ubicación en Ajustes > Permisos de la app.');
+            return;
+          }
+        }
+        const pos = await Geolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 8000
+        });
         const p: [number, number] = [pos.coords.latitude, pos.coords.longitude];
-        this.putUserMarker(p, true);
-      },
-      () => this.toast('No se pudo obtener tu ubicación.'),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+        await this.putUserMarker(p, true);
+
+      } else {
+        // === Web / navegador ===
+        const isSecure = location.protocol === 'https:' || location.hostname === 'localhost';
+        if (!isSecure) {
+          this.toast('En web, la ubicación requiere HTTPS (o localhost).');
+          return;
+        }
+        if (!navigator.geolocation) {
+          this.toast('Geolocalización no soportada en este navegador.');
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const p: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+            await this.putUserMarker(p, true);
+          },
+          () => this.toast('No se pudo obtener tu ubicación. Revisá permisos del sitio.'),
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+    } catch (e) {
+      console.error(e);
+      this.toast('Error de ubicación. Verificá permisos y GPS.');
+    }
   }
+
 
   // ================= Helpers de geocodificación (normalizados) =================
 
