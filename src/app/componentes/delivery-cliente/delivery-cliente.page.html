@@ -135,7 +135,7 @@
               color="primary"
               [disabled]="isProcesando()"
               (click)="abrirMapa()">
-              📍 Elegir ubicación en mapa
+              📍 {{ lat() && lng() ? 'Modificar mi ubicación' : 'Elegir ubicación en mapa' }}
             </ion-button>
             <!-- <p class="hint" style="margin-top:6px; text-align:center;">
               {{ lat() && lng()
@@ -262,11 +262,14 @@
     </div>
   </ng-template>
 
-  <!-- FAB flotante “Tu Pedido” -->
-  <ion-fab *ngIf="showFab() && !carritoAbierto()" vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="abrirCarrito()" [disabled]="!estaLogueado() || isProcesando()">
+  <div *ngIf="showFab() && !carritoAbierto()" class="fab-pill-wrapper">
+    <ion-button
+      class="fab-pedido limpio"
+      (click)="abrirCarrito()"
+      [disabled]="!estaLogueado() || isProcesando()"
+    >
       Tu Pedido
-    </ion-fab-button>
-  </ion-fab>
+    </ion-button>
+  </div>
 
 </ion-content>
