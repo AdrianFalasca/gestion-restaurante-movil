@@ -1,30 +1,155 @@
-<ion-content class="p-4">
-  <ion-list class="rounded-2xl shadow-xl" lines="full">
-    <ion-item *ngFor="let r of lista()">
-      <ion-label>
-        <div class="text-lg font-bold">Reserva #{{r.id}} — {{ r.fecha_hora | date:'dd/MM/yyyy HH:mm' }}</div>
-        <div class="opacity-75">Cliente ID: {{r.cliente_id}}</div>
-      </ion-label>
+<app-navbar></app-navbar>
 
-      <ion-select interface="popover" placeholder="Mesa" [disabled]="false" #sel>
-        <ion-select-option *ngFor="let m of mesasDisponibles()" [value]="m.id">
-          Mesa {{m.numero_de_mesa}} ({{m.tipo}} / {{m.capacidad}})
-        </ion-select-option>
-      </ion-select>
+<ion-content [fullscreen]="true" class="bg-saosa no-x">
+  <ion-grid class="ion-no-padding">
+    <!-- Barra de acciones -->
+    <ion-row>
+      <ion-col size="12" class="ion-text-right ion-padding-top">
+        <ion-button size="small" (click)="refrescar()" [disabled]="cargando()">
+          Refrescar
+        </ion-button>
+      </ion-col>
+    </ion-row>
 
-      <ion-button size="small" (click)="confirmar(r, sel.value)">Confirmar</ion-button>
-    </ion-item>
+    <!-- RESERVAS PENDIENTES -->
+    <ion-row>
+      <ion-col size="12" class="ion-no-padding">
+        <h2>Reservas pendientes</h2>
+        <div class="tabla-wrap">
+        <table class="tabla">
+        <colgroup>
+          <col style="width: 12%">
+          <col style="width: 52%">
+          <col style="width: 36%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Usuario</th>
+            <th>Fecha / Hora</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of lista(); trackBy: trackByReserva"
+              (click)="!cargando() && seleccionarReserva(r)"
+              [class.sel]="selected()?.id === r.id">
+            <td>#{{ r.id }}</td>
+            <td>{{ nombreDeUsuario(r.cliente_id) }}</td>
+            <td>{{ fechaAdmin(r.fecha_hora) }}</td>
+          </tr>
+          <tr *ngIf="!lista().length">
+            <td colspan="3" class="empty">No hay reservas pendientes</td>
+          </tr>
+        </tbody>
+      </table>
 
-    <ion-item *ngFor="let r of lista()">
-      <ion-input placeholder="Motivo de rechazo" ></ion-input>
-      <ion-button color="medium" size="small" (click)="rechazar(r)">Rechazar</ion-button>
-    </ion-item>
-  </ion-list>
+        </div>
+      </ion-col>
+    </ion-row>
+
+    <!-- PANEL RECHAZO (solo con selección) -->
+    <ion-row *ngIf="haySeleccion()">
+      <ion-col size="12" class="ion-padding-top">
+        <div class="rechazo-card">
+          <div class="rechazo-head">
+            <div class="title"><span class="dot"></span> Rechazar reserva seleccionada</div>
+          
+          </div>
+
+          <div class="rechazo-body">
+          <ion-item lines="none" class="rechazo-item">
+            <ion-label position="stacked" class="rechazo-label">Motivo</ion-label>
+
+            <div class="rechazo-inline">
+              <ion-input
+                class="rechazo-input"
+                [value]="motivo()[selected()?.id!]"
+                (ionInput)="actualizarMotivo(selected()?.id!, $any($event).detail.value)"
+                [disabled]="cargando()"
+                placeholder="Ej: No hay disponibilidad en ese horario">
+              </ion-input>
+
+              <ion-button color="medium" fill="outline"
+                          (click)="limpiarMotivo()" [disabled]="cargando()"
+                          class="btn-inline">
+                Limpiar
+              </ion-button>
+            </div>
+          </ion-item>
+
+          <div class="rechazo-actions">
+            <ion-button color="danger" (click)="rechazar(selected()!)" class="rechazar-btn" [disabled]="cargando()">
+              Rechazar
+            </ion-button>
+          </div>
+        </div>
+
+        </div>
+      </ion-col>
+    </ion-row>
+
+    <!-- MESAS  -->
+    <ion-row>
+      <ion-col size="12" class="ion-no-padding">
+        <h2>Mesas</h2>
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <colgroup>
+              <col style="width: 16%">
+              <col style="width: 16%">
+              <col style="width: 28%">
+              <col style="width: 40%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Mesa</th>
+                <th>Cap.</th>
+                <th>Tipo</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of mesasOrdenadas(); trackBy: trackByMesa">
+                <td>{{ m.numero_de_mesa ?? m.id }}</td>
+                <td>{{ m.capacidad }}</td>
+                <td>{{ tipoMesaLabel(m.tipo) }}</td>
+                <td>
+                  <ng-container *ngIf="(m.estado ?? 'disponible') === 'disponible'; else noDisp">
+                    <ion-button size="small"
+                                color="success"
+                                [disabled]="!haySeleccion() || cargando()"
+                                (click)="asignarDesdeMesa(m)">
+                      Asignar
+                    </ion-button>
+                  </ng-container>
+                  <ng-template #noDisp>
+                    <ion-button size="small" color="danger" [disabled]="true" class="btn-ocupada">
+                      {{ m.estado || 'ocupada' }}
+                    </ion-button>
+                  </ng-template>
+                </td>
+              </tr>
+              <tr *ngIf="!mesasOrdenadas().length">
+                <td colspan="4" class="empty">No hay mesas cargadas</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+
+
+  <saosa-spinner
+    [show]="cargando()"
+    backdrop="dark"
+    [size]="140"
+    [speedSec]="1.2"
+    logoSrc="assets/imgs/logo_transparente.png">
+  </saosa-spinner>
+
+    <!-- Muestra toasts -->
+  @for (t of toasts; track t.id) {
+  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
 </ion-content>
-
-<style>
-ion-content { --background: radial-gradient(1200px 600px at 30% -10%, #1b1d3a, #0f1023); color:#eaf0ff; }
-ion-list { background:#141633; }
-ion-item { --background:#141633; --color:#eaf0ff; }
-ion-button { --background:#00d1ff; --color:#0b0c1a; border-radius:12px; font-weight:700; }
-</style>

@@ -1,8 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  IonContent, IonHeader, IonToolbar, IonTitle,
-  IonButton, IonGrid, IonRow, IonCol, IonImg, IonBadge, IonInfiniteScrollContent } from '@ionic/angular/standalone';
+  IonContent, IonButton, IonGrid, IonRow, IonCol, IonBadge } from '@ionic/angular/standalone';
 import { lastValueFrom } from 'rxjs';
 
 import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
@@ -21,12 +20,12 @@ interface EsperaUI extends EsperaItem { }
 @Component({
   selector: 'app-asignar-mesas',
   standalone: true,
-  imports: [IonInfiniteScrollContent, 
+  imports: [
     CommonModule,
     IonContent,
     IonButton, IonGrid, IonRow, IonCol,
-    NavbarComponent, SaosaSpinnerComponent, OkModalComponent,
-    IonBadge, ConfirmacionModalComponent, ToastComponent, EstadoMesaPipe
+    NavbarComponent, SaosaSpinnerComponent, OkModalComponent, 
+    ConfirmacionModalComponent, ToastComponent, EstadoMesaPipe
   ],
   templateUrl: './asignar-mesas.page.html',
   styleUrls: ['./asignar-mesas.page.scss'],

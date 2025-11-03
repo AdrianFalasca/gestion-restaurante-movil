@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, inject, signal, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, NgZone, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
@@ -39,15 +39,16 @@ type PedidoConTipo = Pedido & { tipo_pedido?: 'salon' | 'delivery' | null };
   templateUrl: './delivery-cliente.page.html',
   styleUrls: ['./delivery-cliente.page.scss'],
 })
-export class DeliveryClientePage implements OnInit, OnDestroy {
+export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
 
   // Services
-  private router         = inject(Router);
-  private productosSrv   = inject(ProductoService);
-  private pedidosSrv     = inject(PedidosService);
-  private auth           = inject(AuthService);
-  private pushService    = inject(PushService);
-  private zone           = inject(NgZone);
+  private router       = inject(Router);
+  private route        = inject(ActivatedRoute);
+  private productosSrv = inject(ProductoService);
+  private pedidosSrv   = inject(PedidosService);
+  private auth         = inject(AuthService);
+  private pushService  = inject(PushService);
+  private zone         = inject(NgZone);
 
   PedidoEstado = PedidoEstado;
 
@@ -78,7 +79,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
   resumenPedido  = signal<Array<{ producto_id: number; nombre: string; cantidad: number; precio_unitario: number; total: number }>>([]);
 
   // Totales
-  totalPedido        = signal<number>(0);  // subtotal crudo
+  totalPedido        = signal<number>(0);
   subtotal           = signal<number>(0);
   descuentoPct       = signal<number>(0);
   descuentoMonto     = signal<number>(0);
@@ -94,12 +95,76 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
   // Cantidades por producto
   cantidades = signal<Record<number, number>>({});
 
-  // Dirección (texto + coords opcionales; hookeamos UI luego)
-  direccionTexto = signal<string>('');      // p.ej., "Av. Siempre Viva 742"
+  // Dirección
+  direccionTexto = signal<string>('');
   lat            = signal<number | null>(null);
   lng            = signal<number | null>(null);
 
-  ngOnInit() { this.init().catch(console.error); }
+
+  ngAfterViewInit(): void {
+    if (this.openCartOnArrival) {
+      setTimeout(() => this.carritoAbierto.set(true), 0);
+    }
+  }
+
+
+  // Flag: abrir modal si venimos desde /mapa-elegir
+  private openCartOnArrival = this.hasOpenCartIntent();
+
+
+  private hasOpenCartIntent(): boolean {
+  const byState =
+    !!(window.history?.state &&
+      ((window.history.state as any).openCart === true ||
+       (window.history.state as any).openCart === 1 ||
+       (window.history.state as any).openCart === '1'));
+
+  const byNav =
+    !!this.router.getCurrentNavigation()?.extras?.state?.['openCart'];
+
+  const byQuery =
+    this.route.snapshot.queryParamMap.has('openCart');
+
+  return byState || byNav || byQuery;
+}
+
+
+  // Helper para abrir modal de forma segura
+  private openCartSafelyOnce() {
+    if (!this.openCartOnArrival) return;
+    this.openCartOnArrival = false;
+
+    const pedId = this.pedidoActual()?.id;
+    if (pedId) {
+      this.cargarResumenCarrito(pedId).finally(() => {
+        setTimeout(() => this.carritoAbierto.set(true), 0);
+      });
+    } else {
+      setTimeout(() => this.carritoAbierto.set(true), 0);
+    }
+  }
+
+  mostrarVistaPostEntrega(): boolean {
+    const estado = this.pedidoActual()?.estado;
+    return estado === PedidoEstado.Recibido; // mostramos la vista post-entrega solo si el cliente confirmó recepción
+  }
+
+  ngOnInit() {
+    this.init().catch(console.error);
+
+    // 🔍 Escucha los query params para abrir el modal si venimos del mapa
+    this.route.queryParamMap.subscribe(pm => {
+      if (pm.has('openCart') && !this.carritoAbierto()) {
+        this.openCartOnArrival = true;
+        this.openCartSafelyOnce();
+      }
+    });
+
+    // 🪵 Logs de depuración
+    console.log('[DELIVERY] state:', window.history?.state);
+    console.log('[DELIVERY] query openCart:', this.route.snapshot.queryParamMap.get('openCart'));
+  }
+
 
   ngOnDestroy() {
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
@@ -152,7 +217,6 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
         return;
       }
 
-      // Crear o reutilizar pedido delivery pendiente
       const pedido = await this.pedidosSrv.getOrCreatePedidoDeliveryPendiente({
         usuarioId,
         direccion_texto: this.direccionTexto() || null,
@@ -165,9 +229,16 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
       this.edicionBloqueada.set(!this.esEditable(pedido?.estado));
       this.watchPedido(pedido);
 
+      // Actualiza dirección/coords si vinieron del mapa
+      this.direccionTexto.set((pedido as any)?.direccion_texto ?? this.direccionTexto());
+      this.lat.set((pedido as any)?.lat ?? this.lat());
+      this.lng.set((pedido as any)?.lng ?? this.lng());
+
       if (pedido?.id) {
         await this.cargarResumenCarrito(pedido.id);
       }
+
+      this.openCartSafelyOnce();
     } catch (e: any) {
       console.error(e);
       this.mostrarToast('No se pudo cargar el menú', 'danger', 2200);
@@ -176,7 +247,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
     }
   }
 
-  // ===== Realtime del pedido =====
+  // ===== Realtime =====
   private watchPedido(ped: { id: number } | null) {
     if (this.unsubscribePedido) { this.unsubscribePedido(); this.unsubscribePedido = undefined; }
     if (!ped?.id) return;
@@ -186,6 +257,10 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
         const prev = this.pedidoActual();
         this.pedidoActual.set(nuevo);
         this.edicionBloqueada.set(!(nuevo.estado === PedidoEstado.Pendiente || nuevo.estado === PedidoEstado.Rechazado));
+
+        this.direccionTexto.set((nuevo as any)?.direccion_texto ?? this.direccionTexto());
+        this.lat.set((nuevo as any)?.lat ?? this.lat());
+        this.lng.set((nuevo as any)?.lng ?? this.lng());
 
         if (nuevo?.id) await this.syncCantidadesDesdePedido(nuevo.id);
 
@@ -199,11 +274,18 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
         if (this.carritoAbierto() && nuevo?.id) {
           await this.cargarResumenCarrito(nuevo.id);
         }
+
+        // 👉 Refuerzo: abrir modal si venimos con la intención y aún no se abrió
+        if (this.openCartOnArrival && !this.carritoAbierto()) {
+          setTimeout(() => this.carritoAbierto.set(true), 0);
+          this.openCartOnArrival = false;
+        }
+
       });
     });
   }
 
-  // ===== Estado editable/actual =====
+  // ===== Actualizar pedido =====
   private async actualizarPedidoYBloqueo(): Promise<void> {
     const usuarioId = this.getUsuarioIdOrThrow();
 
@@ -212,11 +294,18 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
       this.pedidoActual.set(editable);
       this.edicionBloqueada.set(!this.esEditable(editable.estado));
       this.watchPedido(editable);
+
+      this.direccionTexto.set((editable as any)?.direccion_texto ?? this.direccionTexto());
+      this.lat.set((editable as any)?.lat ?? this.lat());
+      this.lng.set((editable as any)?.lng ?? this.lng());
+
       if (editable.id) await this.syncCantidadesDesdePedido(editable.id);
+
+      this.openCartSafelyOnce();
       return;
     }
 
-    const todos  = await this.pedidosSrv.traerPedidos();
+    const todos = await this.pedidosSrv.traerPedidos();
     const ultimo = (todos as PedidoConTipo[] || [])
       .filter(p =>
         p.usuario_id === usuarioId &&
@@ -238,7 +327,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
     }
   }
 
-  // ===== Cantidades desde pedido =====
+  // ===== Cantidades =====
   private async syncCantidadesDesdePedido(pedidoId: number) {
     try {
       const resumen = await this.pedidosSrv.listarResumenPedido(pedidoId);
@@ -250,8 +339,8 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
     }
   }
 
-  // ===== Acciones (agregar/quitar) =====
-  async agregarProducto(p: any, spinnerMsg: string = '') {
+  // ===== Agregar/quitar =====
+  async agregarProducto(p: any) {
     if (this.isProcesando()) return;
     try {
       const usuarioId = this.getUsuarioIdOrThrow();
@@ -262,7 +351,6 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
         return;
       }
 
-      this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
 
       const pedido = this.pedidoActual() ?? await this.pedidosSrv.getOrCreatePedidoDeliveryPendiente({
@@ -284,170 +372,119 @@ export class DeliveryClientePage implements OnInit, OnDestroy {
       this.setCantidad(p.id, this.getCantidad(p) + 1);
       this.mostrarToast(`✅ ${p.nombre} agregado`, 'success', 1600);
       await this.cargarResumenCarrito(pedido.id);
-    } catch (e: any) {
-      console.error(e);
-      this.mostrarToast(e?.message || 'No se pudo agregar', 'danger', 2200);
     } finally {
       this._procesando.set(false);
-      this.spinnerText.set('');
     }
   }
 
-  async quitarProducto(p: any, spinnerMsg: string = '') {
+  async quitarProducto(p: any) {
     if (this.isProcesando()) return;
     try {
-      const usuarioId = this.getUsuarioIdOrThrow();
-      await this.actualizarPedidoYBloqueo();
-
-      if (this.edicionBloqueada()) {
-        this.mostrarToast('Tu pedido ya fue enviado.', 'info', 2000);
-        return;
-      }
-
       const pedido = this.pedidoActual();
-      if (!pedido) throw new Error('No hay un pedido pendiente.');
+      if (!pedido) throw new Error('No hay pedido pendiente.');
 
-      this.spinnerText.set(spinnerMsg);
       this._procesando.set(true);
-
       await this.pedidosSrv.quitarUnaUnidadDeProducto(pedido.id, p.id);
 
       this.setCantidad(p.id, Math.max(0, this.getCantidad(p) - 1));
       this.mostrarToast(`➖ Quitaste 1 ${p.nombre}`, 'info', 1600);
       await this.cargarResumenCarrito(pedido.id);
-
-      this.watchPedido(pedido);
-    } catch (e: any) {
-      this.mostrarToast(e?.message || 'No se pudo quitar', 'danger', 2200);
     } finally {
       this._procesando.set(false);
-      this.spinnerText.set('');
     }
   }
 
   // ===== Carrito =====
   async abrirCarrito() {
-    try {
-      this.getUsuarioIdOrThrow();
-      await this.actualizarPedidoYBloqueo();
-
-      const pedido = this.pedidoActual();
-      if (!pedido) { this.mostrarToast('No tenés ítems en tu pedido todavía.', 'info', 1500); return; }
-
-      this.watchPedido(pedido);
-      await this.cargarResumenCarrito(pedido.id);
-      this.carritoAbierto.set(true);
-    } catch (e: any) {
-      this.mostrarToast(e?.message || 'No se pudo abrir el carrito', 'danger', 2000);
-    }
+    await this.actualizarPedidoYBloqueo();
+    const pedido = this.pedidoActual();
+    if (!pedido) { this.mostrarToast('No tenés ítems todavía.', 'info'); return; }
+    await this.cargarResumenCarrito(pedido.id);
+    this.carritoAbierto.set(true);
   }
-
   cerrarCarrito() { this.carritoAbierto.set(false); }
 
   private async cargarResumenCarrito(pedidoId: number) {
     const resumen = await this.pedidosSrv.listarResumenPedido(pedidoId);
     this.resumenPedido.set(resumen);
 
-    const subtotal = resumen.reduce((acc, r) => acc + Number(r.total || 0), 0);
-    this.subtotal.set(+subtotal.toFixed(2));
-
-    const pctRaw = Number(this.pedidoActual()?.descuento ?? 0);
-    const pct    = Number.isFinite(pctRaw) ? pctRaw : 0;
-    this.descuentoPct.set(+pct.toFixed(2));
-
-    const descMonto = +(subtotal * (pct / 100)).toFixed(2);
-    this.descuentoMonto.set(descMonto);
-
-    const totalCd = +(subtotal - descMonto).toFixed(2);
-    this.totalConDescuento.set(totalCd);
-
+    // ===== Totales de $ =====
+    const subtotal = resumen.reduce((a, r) => a + Number(r.total || 0), 0);
+    this.subtotal.set(subtotal);
+    const pct  = Number(this.pedidoActual()?.descuento ?? 0);
+    const desc = +(subtotal * (pct / 100)).toFixed(2);
+    this.descuentoPct.set(pct);
+    this.descuentoMonto.set(desc);
+    this.totalConDescuento.set(subtotal - desc);
     this.totalPedido.set(subtotal);
 
-    // Espera: máximo tiempo de preparación de los ítems
-    const productos = this.productos();
-    const tiempos: number[] = [];
-    for (const r of resumen) {
-      const prod = productos.find(p => p.id === r.producto_id);
-      if (prod && prod.tiempo_prep_min) tiempos.push(Number(prod.tiempo_prep_min));
+    // ===== Estimación de espera (minutos) =====
+    try {
+      const productos = this.productos(); // ya cargados en init()
+      const tiempos = new Map<number, number>(
+        productos.map(p => [Number(p.id), Number(p.tiempo_prep_min) || 0])
+      );
+
+      let totalMin = 0;   // suma ponderada por cantidad
+      let maxMin   = 0;   // plato más lento
+      let totalQty = 0;
+
+      for (const it of resumen) {
+        const qty = Number(it.cantidad) || 0;
+        const t   = tiempos.get(Number(it.producto_id)) ?? 0;
+        totalMin += t * qty;
+        maxMin    = Math.max(maxMin, t);
+        totalQty += qty;
+      }
+
+      // Heurística simple: cocina trabaja en paralelo (~2 hornallas/estaciones)
+      // - tomamos la suma ponderada / 2
+      // - pero nunca menos que el plato más lento
+      // - mínimo 10 min si hay items y no tenemos tiempos
+      let estimada = 0;
+      if (totalQty > 0) {
+        const factorParalelo = 2;
+        estimada = Math.max(Math.ceil(totalMin / factorParalelo), maxMin);
+        if (!isFinite(estimada) || estimada <= 0) estimada = 10;
+      }
+
+      this.esperaPedido.set(estimada);
+    } catch {
+      // fallback: si algo falla pero hay items, mostrar 15 min
+      this.esperaPedido.set(resumen.length ? 15 : 0);
     }
-    const maxTiempo = tiempos.length ? Math.max(...tiempos) : 0;
-    this.esperaPedido.set(maxTiempo);
   }
+
 
   // ===== Confirmaciones =====
   async confirmarPedido() {
     if (this.isProcesando()) return;
+    const ped = this.pedidoActual();
+    if (!ped?.id) return;
 
-    try {
-      if (!this.estaLogueado()) throw new Error('Tenés que iniciar sesión.');
-      if (!this.resumenPedido().length || this.totalPedido() <= 0) throw new Error('Tu pedido está vacío.');
-
-      await this.actualizarPedidoYBloqueo();
-      if (this.edicionBloqueada()) { this.mostrarToast('Tu pedido ya fue enviado.', 'info', 2000); return; }
-
-      const ped = this.pedidoActual();
-      if (!ped?.id) throw new Error('No hay un pedido listo para enviar.');
-
-      this.spinnerText.set('');
-      this._procesando.set(true);
-
-      await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
-
-      // Push para delivery (dueño/supervisor; ajustá si querés)
-      const titulo = '🛵 Delivery solicitado';
-      const cuerpo = this.direccionTexto() ? `Dirección: ${this.direccionTexto()}` : 'Nuevo pedido a domicilio';
-      this.pushService
-        .enviarPushPorRol(['duenio', 'supervisor'], titulo, cuerpo)
-        .subscribe({ error: err => console.error('[Push delivery ERROR]:', err) });
-
-      this.mostrarToast('✅ Pedido enviado. Te avisamos cuando lo confirmen.', 'success', 1800);
-      this.carritoAbierto.set(false);
-
-      // Limpieza visual del modal (mantener pedidoActual para estado)
-      this.resumenPedido.set([]);
-      this.totalPedido.set(0);
-      this.subtotal.set(0);
-      this.descuentoPct.set(0);
-      this.descuentoMonto.set(0);
-
-      this.pedidoActual.set({ ...ped, estado: PedidoEstado.Solicitado });
-      this.edicionBloqueada.set(true);
-      this.watchPedido(ped);
-    } catch (e: any) {
-      this.mostrarToast(e?.message || 'No se pudo confirmar el pedido', 'danger', 2200);
-    } finally {
-      this._procesando.set(false);
-      this.spinnerText.set('');
-    }
+    this._procesando.set(true);
+    await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
+    this.mostrarToast('✅ Pedido enviado. Te avisamos cuando lo confirmen.', 'success');
+    this.carritoAbierto.set(false);
+    this._procesando.set(false);
   }
 
   async confirmarRecepcion() {
-    if (this.isProcesando()) return;
-    try {
-      this.spinnerText.set('');
-      this._procesando.set(true);
-
-      const ped = this.pedidoActual();
-      if (!ped?.id) throw new Error('No hay pedido para confirmar.');
-
-      await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
-
-      this.pedidoActual.set({ ...ped, estado: PedidoEstado.Recibido });
-      this.carritoAbierto.set(false);
-      this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success', 1800);
-
-      this.router.navigate(['/home'], { replaceUrl: true });
-    } catch (e: any) {
-      this.mostrarToast(e?.message ?? 'No se pudo confirmar', 'danger', 1800);
-    } finally {
-      this._procesando.set(false);
-      this.spinnerText.set('');
-    }
+    const ped = this.pedidoActual();
+    if (!ped?.id) return;
+    await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
+    this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
+    this.router.navigate(['/home'], { replaceUrl: true });
   }
 
-  // Vista post-entrega (opcional mantener)
-  mostrarVistaPostEntrega(): boolean {
-    const p = this.pedidoActual();
-    return !!(p && p.estado === PedidoEstado.Entregado && (p as any).cliente_recibio);
+  abrirMapa() {
+    this.carritoAbierto.set(false);
+    setTimeout(() => {
+      this.pedidosSrv.setCurrentPedidoId(this.pedidoActual()?.id ?? null);
+      this.router.navigate(['/mapa-elegir'], {
+        state: { pedidoId: this.pedidoActual()?.id ?? null },
+        queryParams: { openCart: 1 } // ← refuerzo
+      });
+    }, 300);
   }
 }

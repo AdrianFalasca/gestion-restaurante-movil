@@ -1,0 +1,55 @@
+<app-navbar></app-navbar>
+
+<ion-content [fullscreen]="true" class="mapa-layout">
+  <!-- Mapa -->
+  <div id="map" class="map-container"></div>
+
+  <!-- Panel inferior flotante -->
+  <div class="panel-ubicacion">
+    <div class="panel-contenido">
+      <label class="titulo-campo">Dirección de entrega</label>
+
+      <ion-input
+        placeholder="Ej: Av. Pavón 1234, Avellaneda"
+        [(ngModel)]="direccionTexto"
+        class="input-direccion">
+      </ion-input>
+
+      <small class="hint">Ingresá <strong>calle y número</strong> + <strong>localidad</strong>. Ej: “Av. Pavón 1234, Avellaneda”.</small>
+
+      <button class="fab-mini" type="button" (click)="usarMiUbicacion()">📍</button>
+
+      <ion-button expand="block" color="saosa" class="boton" (click)="usarMiUbicacion()">
+        📍 USAR MI UBICACIÓN
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        fill="outline"
+        color="saosa"
+        class="boton"
+        (click)="abrirConfirmacion()"
+      >
+        CONFIRMAR UBICACIÓN
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- Toast simple -->
+  <ion-toast
+    [isOpen]="showToast"
+    [message]="toastMsg"
+    duration="1600"
+    position="bottom">
+  </ion-toast>
+
+  <!-- Modal de confirmación propio -->
+  <app-confirmacion-modal
+    *ngIf="showConfirm"
+    [titulo]="'Confirmar ubicación'"
+    [mensaje]="modalMensaje"
+    [botonAceptar]="'Confirmar'"
+    [botonCancelar]="'Cancelar'"
+    (cerrar)="onModalCerrar($event)">
+  </app-confirmacion-modal>
+</ion-content>

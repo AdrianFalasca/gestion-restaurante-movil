@@ -1,6 +1,9 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-@Pipe({ name: 'fechaAR' })
+@Pipe({ 
+    name: 'fechaAR',
+    standalone: true,
+})
 export class FechaArgentinaPipe implements PipeTransform {
     transform(value: string | Date, formato = 'dd/MM/yyyy HH:mm'): string {
         return new Intl.DateTimeFormat('es-AR', {

@@ -174,3 +174,12 @@ ion-content { --padding-top: env(safe-area-inset-top); }
   font-size: large;
   margin-top: 5vh;
 }
+.totals-bar {
+  position: sticky;
+  top: 0; /* el scroll de ion-content suele empezar debajo del header, así que 0 está ok */
+  z-index: 10;
+  background: #F48C2A; /* tu color */
+  padding: 4px 0;
+  /* sombra suave opcional para separarla del contenido al scrollear */
+  box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}

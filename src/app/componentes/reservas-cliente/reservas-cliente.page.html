@@ -1,33 +1,58 @@
-<ion-content class="p-4">
-  <ion-list lines="full" class="rounded-2xl shadow-xl">
-    <ion-item>
-      <ion-label position="stacked">Fecha y hora de la reserva</ion-label>
-      <ion-datetime
-        display-format="DD/MM/YYYY HH:mm"
-        minute-values="0,15,30,45"
-        [ngModel]="r()"
-        (ngModelChange)="r.set($event)">
-      </ion-datetime>
-    </ion-item>
-  </ion-list>
+<app-navbar></app-navbar>
 
-  <ion-button
-    expand="block"
-    class="mt-4 text-lg"
-    [disabled]="creando() || !r()"
-    (click)="crearUna()">
-    Solicitar reserva
-  </ion-button>
+<ion-content class="bg-saosa" [fullscreen]="true" [scrollY]="true">
 
-  <ion-note class="block mt-3 text-sm opacity-80">
-    * Sólo clientes registrados. Debe ser una fecha futura.
-  </ion-note>
+  <section class="hero">
+ 
+    @if(heroTitle){
+      <h1 class="hero-title">{{ heroTitle }}</h1>
+    }
+    @if(heroSubtitle){
+      <h3 class="hero-subtitle">{{ heroSubtitle }}</h3>
+    }
+  </section>
+
+  <!-- Card de reserva alineada al hero -->
+  <section class="hero-card">
+    <header class="hero-card__header">
+      <h2 class="hero-card__title">Elegí fecha y hora</h2>
+      <p class="hero-card__hint">Usá la rueda para seleccionar un horario disponible.</p>
+    </header>
+
+    <div class="dt-wrap">
+    <ion-datetime
+      class="saosa-datetime"
+      presentation="date-time"
+      [locale]="'es-AR'"
+      hour-cycle="h23"
+      [preferWheel]="true"
+      [minuteValues]="[0]"
+      [hourValues]="horasPermitidas"
+      [min]="minIso()"
+      [max]="maxIso()"
+      [ngModel]="r()"
+      (ngModelChange)="r.set($event)">
+    </ion-datetime>
+    </div>
+
+    <ion-button
+      expand="block"
+      class="hero-cta"
+      [disabled]="creando() || !r()"
+      (click)="crearUna()">
+      <ng-container *ngIf="!creando(); else cargando">
+        <ion-icon slot="start" name="calendar"></ion-icon>
+        Solicitar reserva
+      </ng-container>
+      <ng-template #cargando>
+        <ion-spinner name="circular" slot="start"></ion-spinner>
+        Reservando ...
+      </ng-template>
+    </ion-button>
+  </section>
+
+  <!-- toasts -->
+  @for (t of toasts; track t.id) {
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+  }
 </ion-content>
-
-<style>
-ion-content { --background: linear-gradient(135deg,#0f1023,#1b1d3a); color: #f3f6ff; }
-ion-list { background: #141633; }
-ion-item { --color: #e6ebff; --background: #141633; }
-ion-button { --background: #ffb703; --color: #0b0c1a; border-radius: 14px; font-weight: 700; letter-spacing: .2px; }
-ion-label { font-weight: 700; }
-</style>
