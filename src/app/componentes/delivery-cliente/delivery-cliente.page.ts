@@ -4,7 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
-  IonFab, IonFabButton, IonGrid, IonRow, IonCol
+  IonGrid, IonRow, IonCol
 } from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
@@ -31,7 +31,6 @@ type PedidoConTipo = Pedido & { tipo_pedido?: 'salon' | 'delivery' | null };
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
     IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
-    IonFab, IonFabButton,
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent,

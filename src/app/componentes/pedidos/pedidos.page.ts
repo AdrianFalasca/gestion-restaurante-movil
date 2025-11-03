@@ -274,6 +274,8 @@ export class PedidosPage implements OnInit, OnDestroy {
   async confirmarPagoYLiberarMesa(pedidoId: number) {
     this.confirmando.add(pedidoId);
     try {
+      console.log('🕓 Iniciando confirmarPagoYLiberarMesa', pedidoId);
+
       const pedido = this.pedidos().find(p => p.id === pedidoId);
       if (!pedido) { this.showToast('No se encontró el pedido en memoria.', 'danger'); return; }
 
@@ -282,7 +284,8 @@ export class PedidosPage implements OnInit, OnDestroy {
       const usuarioId = (pedido as any)?.usuario_id ?? null;
       if (!mesaId || !usuarioId) { this.showToast('No se encontró la mesa o el usuario del pedido.', 'danger'); return; }
 
-      // 1) FACTURA
+      // 1️⃣ Generar factura
+      console.time('A: generarFactura');
       let numeroFactura: number | null = null;
       let urlFactura: string | null = null;
       try {
@@ -292,9 +295,12 @@ export class PedidosPage implements OnInit, OnDestroy {
         console.error('[FACTURA] Error al generar/subir:', e);
         this.showToast('No se pudo generar la factura (se continuará con el cierre).', 'danger');
       }
+      console.timeEnd('A: generarFactura');
 
-      // 2) Finalizar + liberar
+      // 2️⃣ Confirmar pago y liberar mesa
+      console.time('B: confirmarPagoYLiberarMesa');
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
+      console.timeEnd('B: confirmarPagoYLiberarMesa');
 
       const nroStr = numeroFactura != null ? String(numeroFactura).padStart(8, '0') : '—';
       this.showToast(
@@ -304,15 +310,29 @@ export class PedidosPage implements OnInit, OnDestroy {
         'success'
       );
 
+      // 3️⃣ Push a dueño/supervisor
+      console.time('C: pushDueñoSupervisor');
       const msg = numeroFactura != null
         ? `El mozo confirmó el pago y liberó la mesa ${mesaNum}. Factura #${nroStr}.`
         : `El mozo confirmó el pago y liberó la mesa ${mesaNum}. (Factura no generada)`;
       this.push.enviarPushPorRol(['duenio', 'supervisor'], 'Pago confirmado', msg)
-        .subscribe({ next: () => console.log('Push enviada a due/sup.'), error: () => this.showToast('Pago OK, pero falló la notificación.', 'danger') });
+        .subscribe({
+          next: () => {
+            console.timeEnd('C: pushDueñoSupervisor');
+            console.log('Push enviada a due/sup.');
+          },
+          error: () => {
+            console.timeEnd('C: pushDueñoSupervisor');
+            this.showToast('Pago OK, pero falló la notificación.', 'danger');
+          }
+        });
 
+      // 4️⃣ Obtener datos del cliente
       const rolUsuario = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
       const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
+      console.log('Cliente identificado:', { rolUsuario, emailUsuario });
 
+      // 5️⃣ Cliente registrado → enviar email + push de confirmación
       if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
         this.showToast(`Enviando factura a ${emailUsuario}…`, 'info', 2000);
 
@@ -328,29 +348,63 @@ export class PedidosPage implements OnInit, OnDestroy {
           </div>
         `;
 
+        console.time('D: enviarEmailConAdjunto');
         lastValueFrom(
           this.emailService.enviarEmailConAdjunto(emailUsuario, asunto, mensajeHTML, urlFactura)
         ).then(() => {
+          console.timeEnd('D: enviarEmailConAdjunto');
           this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
+
+          // ✅ Push al cliente avisando que ya tiene la factura
+          console.time('E: pushCliente');
+          this.push.enviarPushAUsuario(
+            usuarioId,
+            'Factura enviada',
+            `Ya tenés la factura #${nroStr} en tu correo (${emailUsuario}).`
+          ).subscribe({
+            next: () => {
+              console.timeEnd('E: pushCliente');
+              console.log('Push enviada al cliente registrado.');
+            },
+            error: (err) => {
+              console.timeEnd('E: pushCliente');
+              console.error('Error al enviar push al cliente:', err);
+            },
+          });
+
         }).catch((e) => {
+          console.timeEnd('D: enviarEmailConAdjunto');
           console.error('Error enviando mail con adjunto:', e);
           this.showToast(`No se pudo enviar el correo.\nDescargá la factura:\n${urlFactura}`, 'danger', 6000);
         });
 
+      // 6️⃣ Cliente anónimo → push con link de descarga
       } else if (rolUsuario === 'cliente_anonimo') {
         this.showToast('Enviamos una notificación al cliente con acceso a la factura.', 'info', 2500);
 
+        console.time('F: pushClienteAnonimo');
         if (urlFactura) {
-          this.push.enviarPushDescargaFactura(usuarioId, urlFactura)
-            .subscribe({
-              next: () => console.log('Push enviada a cliente anónimo.'),
-              error: (err) => console.error('Error enviando push:', err)
-            });
+          this.push.enviarPushDescargaFactura(usuarioId, urlFactura).subscribe({
+            next: () => {
+              console.timeEnd('F: pushClienteAnonimo');
+              console.log('Push enviada a cliente anónimo.');
+            },
+            error: (err) => {
+              console.timeEnd('F: pushClienteAnonimo');
+              console.error('Error enviando push:', err);
+            }
+          });
         } else {
           this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
             .subscribe({
-              next: () => console.log('Push enviada (sin factura).'),
-              error: (err) => console.error('Error enviando push:', err)
+              next: () => {
+                console.timeEnd('F: pushClienteAnonimo');
+                console.log('Push enviada (sin factura).');
+              },
+              error: (err) => {
+                console.timeEnd('F: pushClienteAnonimo');
+                console.error('Error enviando push:', err);
+              }
             });
         }
       }
@@ -362,9 +416,11 @@ export class PedidosPage implements OnInit, OnDestroy {
       this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
     } finally {
       this.confirmando.delete(pedidoId);
+      console.log('✅ confirmarPagoYLiberarMesa finalizado');
     }
   }
 
+  
   // ====== Detalle ======
   async toggleDetalle(id: number) {
     const set = new Set(this.expandedIds());

@@ -901,6 +901,19 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
   }
 
 
+  async actualizarNotasCliente(pedidoId: number, notas: string) {
+    // Si tenés el usuario actual acá, podés reforzar con .eq('usuario_id', usuarioId)
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ notas_cliente: notas })
+      .eq('id', pedidoId)
+      .in('estado', ['pendiente', 'rechazado']) // evita updates fuera de ventana
+      .select('id, notas_cliente')
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
 
 
 
