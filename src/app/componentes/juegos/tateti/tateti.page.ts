@@ -148,7 +148,7 @@ export class TatetiPage implements OnInit {
     if (!this.puedePremio()) {
       this.titulo.set('¡Genial!');
       this.mensaje.set('Podés jugar todas las veces que quieras. Los descuentos se habilitan solo para clientes registrados.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -156,7 +156,7 @@ export class TatetiPage implements OnInit {
     if (!this.pedidoId) {
       this.titulo.set('Ups…');
       this.mensaje.set('Ganaste en tu primer intento, pero no se detectó un pedido activo. Volvé desde “Mi Mesa”.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -202,7 +202,7 @@ export class TatetiPage implements OnInit {
     if (!this.puedePremio()) {
       this.titulo.set('¡Casi!');
       this.mensaje.set('Los descuentos aplican solo para clientes registrados.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -211,7 +211,7 @@ export class TatetiPage implements OnInit {
       // sin pedido activo: no registramos para no ensuciar datos
       this.titulo.set('¡Casi!');
       this.mensaje.set('El descuento se obtiene si ganás en tu primer intento. Volvé desde “Mi Mesa” para asociarlo a un pedido.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -227,7 +227,7 @@ export class TatetiPage implements OnInit {
       // Aviso amable
       this.titulo.set('¡Casi!');
       this.mensaje.set('El descuento se obtiene si ganás en tu primer intento. ¡Probá otra vez!');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
     } catch {
       // silencioso para no molestar al jugador
@@ -243,7 +243,7 @@ export class TatetiPage implements OnInit {
       else this.titulo.set('Empate 🤝');
 
       this.mensaje.set('Los descuentos aplican solo para clientes registrados.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -255,7 +255,7 @@ export class TatetiPage implements OnInit {
       else this.titulo.set('Empate 🤝');
 
       this.mensaje.set('El descuento solo aplica si ganás en tu primer intento y esté asociado a un pedido.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -284,7 +284,7 @@ export class TatetiPage implements OnInit {
         );
       }
 
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
     } catch {
       // silencio: no rompemos la UX si falla algo
@@ -314,7 +314,7 @@ export class TatetiPage implements OnInit {
     if (!this.pedidoId) {
       this.titulo.set('Ups…');
       this.mensaje.set('No se detectó un pedido activo.');
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
       return;
     }
@@ -350,7 +350,7 @@ export class TatetiPage implements OnInit {
       this.titulo.set('Error');
       this.mensaje.set(e?.message ?? 'No se pudo simular la victoria.');
     } finally {
-      this.botonAceptar.set('Ok');
+      this.botonAceptar.set('Aceptar');
       this.mostrarModalOk.set(true);
     }
   }

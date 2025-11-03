@@ -166,10 +166,14 @@ export class AprobacionClientesPage implements OnInit {
         `${emailDestinatario}`,
         `${emailAsunto}`,
                 `
-          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
-            <p>Hola <b> ${nombreTitleCase}</b> 👋</p>
-            <p> ${this.clienteSeleccionadoEnMemoria?.aprobado ? "😎 Su cuenta se encuentra <b>aprobada</b> por el staff de " : "Lamentablemente su cuenta fue <b>rechazada</b> por el staff de "} <b style="color: #f48c2b;" >Saosa App</b> </p>
-              <p> Ante cualquier cambio del estado de su cuenta se le notificará por este medio.</p>
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif; font-size: 2em;">
+                <p>Hola <b> ${nombreTitleCase}</b></p>
+              <div style="background-color: ${this.clienteSeleccionadoEnMemoria?.aprobado ? "rgba(27, 234, 4, 0.293)" : "rgba(234, 4, 4, 0.293)"};
+              border-radius: 5px; padding: 10px">
+                <p> ${this.clienteSeleccionadoEnMemoria?.aprobado ? "Su cuenta de Saosa App fué <b>aprobada</b>" : "Lamentablemente su cuenta de Saosa App fue <b>rechazada</b>"}.</p>
+                ${this.clienteSeleccionadoEnMemoria?.aprobado ? "Bienvenido/a a nuestra aplicación!" : ""}</p>
+                <p> </p>
+                </div>
               <p>Saludos,<br/> <b style="color: #f48c2b;">Equipo de Saosa App.</b></p>
               <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" alt="Logo" width="120" />
           </div>

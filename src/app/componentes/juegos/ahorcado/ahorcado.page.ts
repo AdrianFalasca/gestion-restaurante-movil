@@ -137,7 +137,7 @@ export class AhorcadoPage implements OnInit {
       this.intentos++;
       this.imagenUrl = this.images[this.intentos];
       if (this.intentos >= this.intentosMax) {
-        this.finalizarJuego("Game Over.", -1, EstadoJuego.Perdido);
+        this.finalizarJuego("Perdiste.", -1, EstadoJuego.Perdido);
       }
     }
   }

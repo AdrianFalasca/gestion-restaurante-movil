@@ -50,9 +50,22 @@ export class TestComponent {
   mostrarModalConfirm = false;
   numeroMesa = 0;
 
+  nombreTitleCase = "Fernando malinwiodaw";
+  clienteSeleccionadoEnMemoria = true
+
   emailDestinatario: string = "";
   emailAsunto: string = "saosaApp";
-  emailMensaje: string = "Mail enviado desde saosaApp";
+  emailMensaje: string = `<div style="font-family: Verdana, Geneva, Tahoma, sans-serif; font-size: 2em;">
+                <p>Hola <b> ${this.nombreTitleCase}</b></p>
+              <div style="background-color: ${this.clienteSeleccionadoEnMemoria ? "rgba(27, 234, 4, 0.293)" : "rgba(234, 4, 4, 0.293)"};
+              border-radius: 5px; padding: 10px">
+                <p> ${this.clienteSeleccionadoEnMemoria ? "Su cuenta de Saosa App fué <b>aprobada</b>" : "Lamentablemente su cuenta de Saosa App fue <b>rechazada</b>"}.</p>
+                ${this.clienteSeleccionadoEnMemoria ? "Bienvenido/a a nuestra aplicación!" : ""}</p>
+                <p> </p>
+                </div>
+              <p>Saludos,<br/> <b style="color: #f48c2b;">Equipo de Saosa App.</b></p>
+              <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" alt="Logo" width="120" />
+          </div>`;
 
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
@@ -66,7 +79,7 @@ export class TestComponent {
   }
 
   enviarMailTest() {
-    this.enviarMail(this.emailDestinatario, this.emailAsunto, this.emailMensaje);
+    this.enviarMail("fernandojose595@gmail.com", this.emailAsunto, this.emailMensaje);
   }
 
   // ---------------------- MODAL OK ----------------------
@@ -77,7 +90,7 @@ export class TestComponent {
   }
 
   cerrarModalOk() {
-    console.log('Modal Ok: ✅');
+    console.log('Modal Aceptar: ✅');
     this.mostrarToast('modal ok', 'success')
     this.mostrarModalOk = false;
   }
