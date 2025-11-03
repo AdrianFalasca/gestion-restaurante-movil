@@ -265,7 +265,7 @@ export class MayorMenorPage implements OnInit {
     if (!this.puedePremio()) {
       this._okTitle.set('Aviso');
       this._okMsg.set('Los descuentos se habilitan solo para clientes registrados.');
-      this._okBtn.set('Ok');
+      this._okBtn.set('Aceptar');
       this._showOk.set(true);
       return;
     }
@@ -273,7 +273,7 @@ export class MayorMenorPage implements OnInit {
     if (!this.pedidoId) {
       this._okTitle.set('Ups…');
       this._okMsg.set('No se detectó un pedido activo. Volvé desde “Mi Mesa”.');
-      this._okBtn.set('Ok');
+      this._okBtn.set('Aceptar');
       this._showOk.set(true);
       return;
     }

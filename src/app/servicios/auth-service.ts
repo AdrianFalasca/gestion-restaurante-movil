@@ -278,7 +278,7 @@ export class AuthService {
         throw new Error('No se pudo obtener el accessToken de Google');
       }
       console.log("this.accessToken ", this.accessToken);
-      // this.toastService.runToast("email: " + this.accessToken.result.profile.email);
+      //consulta la tabla usuarios de la BBDD de supa
       const retorno = await this.usuarioService.traerUsuarioMail(this.accessToken.result.profile.email);
 
       if (retorno.error == null && retorno.data.length > 0) {

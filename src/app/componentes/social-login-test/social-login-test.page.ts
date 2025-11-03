@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonRow, IonCol, IonLabel, IonTextarea, IonButton } from '@ionic/angular/standalone';
 // import { SocialLoginService } from 'src/app/servicios/social-login-service';
 import { AuthService } from 'src/app/servicios/auth-service';
+import { SocialLoginService } from 'src/app/servicios/social-login-service';
 
 @Component({
   selector: 'app-social-login-test',
@@ -12,9 +13,10 @@ import { AuthService } from 'src/app/servicios/auth-service';
   standalone: true,
   imports: [IonButton, IonTextarea, IonLabel, IonRow, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonCol]
 })
-export class SocialLoginTestPage implements OnInit {
-  // socialLoginService = inject(SocialLoginService);
+export class SocialLoginTestPage{
+  socialLoginService = inject(SocialLoginService);
   authService = inject(AuthService);
+
 
 
   constructor() { }
