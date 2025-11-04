@@ -23,3 +23,34 @@ ion-button{
 //   align-items: center;
 //   text-align: center;
 // }
+
+.titulo-delivery {
+  font-size: 1.3rem;
+  font-weight: 600;
+//   color: #222;
+}
+
+.cliente-delivery {
+  font-size: 1.2rem;
+  margin-top: 6px;
+  font-weight: 500;
+//   color: var(--ion-color-primary);
+}
+
+ion-item {
+  --background: transparent;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+ion-label h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #fff; // o var(--ion-text-color) si preferís automático
+}
+
+ion-label h5 {
+  font-size: 1.05rem;
+  margin-left: 20px;
+  color: #ccc;
+}

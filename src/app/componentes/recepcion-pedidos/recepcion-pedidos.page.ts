@@ -15,7 +15,7 @@ import { PedidoDetalleService } from 'src/app/servicios/pedido-detalle.service';
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { MesaRow, MesasService } from 'src/app/servicios/mesas-service';
 import { PushService } from 'src/app/servicios/push-service';
-
+import { UsuarioService } from 'src/app/servicios/usuario-service';
 
 @Component({
   selector: 'app-recepcion-pedidos',
@@ -32,6 +32,7 @@ export class RecepcionPedidosPage implements OnInit {
   productoService = inject(ProductoService);
   mesaService = inject(MesasService);
   pushService = inject(PushService);
+  usuarioService = inject(UsuarioService); // 👈 NUEVO
 
   contadorPedidoDetalle = 0;
 
@@ -42,7 +43,6 @@ export class RecepcionPedidosPage implements OnInit {
   pedidosFiltradosSector: Pedido[] = [];
   pedidoDetallesFiltradosSector: PedidoDetalle[] = [];
   productosFiltradosSector: Producto[] = [];
-
 
   readonly detalleEstadoCancelado: EstadoItem = "cancelado";
   readonly detalleEstadoPendiente: EstadoItem = "pendiente";
@@ -67,6 +67,8 @@ export class RecepcionPedidosPage implements OnInit {
   nuevoEstadoDetalle: EstadoItem | null = null;
   anteriorEstadoDetalle: EstadoItem | null = null;
 
+  /** Cache de clientes por id (para Delivery): id -> "Nombre Apellido" o mail */
+  private usuariosPorId = new Map<string, string>(); // 👈 NUEVO
 
   constructor() { }
 
@@ -187,6 +189,9 @@ export class RecepcionPedidosPage implements OnInit {
     this.mesas = await this.mesaService.listarMesas();
     console.log("mesas ", this.mesas);
 
+    // 👇 NUEVO: pre-cargar nombres de clientes para pedidos Delivery
+    await this.cargarNombresClientesDelivery(this.pedidosConfirmados);
+
     this.productosFiltradosSector = this.getProductosFiltradosSector;
     console.log("this.productosFiltradosSector ", this.productosFiltradosSector);
 
@@ -250,5 +255,45 @@ export class RecepcionPedidosPage implements OnInit {
     setTimeout(() => {
       this.toasts = this.toasts.filter(t => t.id !== id);
     }, 3000);
+  }
+
+  // ======================= NUEVO: helpers Delivery =======================
+
+  /** Devuelve el nombre del cliente (o mail) para un pedido delivery */
+  nombreClienteDe(pedido: Pedido): string | null {
+    const uid: string | null =
+      (pedido as any)?.usuario_id ?? (pedido as any)?.cliente_id ?? null;
+
+    if (uid && this.usuariosPorId.has(uid)) {
+      return this.usuariosPorId.get(uid)!;
+    }
+
+    const mail = (pedido as any)?.cliente_email ?? (pedido as any)?.usuario_mail ?? null;
+    return mail ?? null;
+  }
+
+  /** Precarga en batch los nombres para los pedidos delivery (sin mesa) */
+  private async cargarNombresClientesDelivery(pedidos: Pedido[]) {
+    const ids = Array.from(
+      new Set(
+        pedidos
+          .filter(p => !p.mesa_id) // delivery
+          .map(p => (p as any)?.usuario_id ?? (p as any)?.cliente_id)
+          .filter(Boolean)
+          .map(String)
+      )
+    );
+
+    if (!ids.length) return;
+
+    try {
+      const usuarios = await this.usuarioService.traerUsuariosPorIds(ids);
+      for (const u of usuarios) {
+        const nombre = [u.nombre].filter(Boolean).join(' ').trim();
+        this.usuariosPorId.set(u.id, nombre || (u.email ?? u.id));
+      }
+    } catch (err) {
+      console.warn('No pude precargar nombres de clientes delivery:', err);
+    }
   }
 }

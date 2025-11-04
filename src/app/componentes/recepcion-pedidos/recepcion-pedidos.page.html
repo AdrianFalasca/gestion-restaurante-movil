@@ -15,13 +15,21 @@
   <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
   <ion-card-header>
     <ion-card-title>
-      <ng-container *ngIf="pedido.mesa_id; else tituloDelivery">
-        Mesa {{ buscarMesa(pedido.mesa_id)?.numero_de_mesa || '—' }}
-        - <span style="font-size: medium;">{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
-      </ng-container>
+    <ng-container *ngIf="pedido.mesa_id; else tituloDelivery">
+      <div class="titulo-delivery">
+        Mesa {{ buscarMesa(pedido.mesa_id)?.numero_de_mesa || '—' }} – 
+        <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+      </div>
+    </ng-container>
       <ng-template #tituloDelivery>
-        Delivery - <span style="font-size: medium;">{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+        <div class="titulo-delivery">
+          Delivery – <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+        </div>
+        <div class="cliente-delivery">
+          Cliente: <strong>{{ nombreClienteDe(pedido) || 'Cliente' }}</strong>
+        </div>
       </ng-template>
+
     </ion-card-title>
   </ion-card-header>
     <ion-card-content class="mesa-card">
@@ -126,7 +134,5 @@
   </div>
 
   }
-
-
 
 </ion-content>
