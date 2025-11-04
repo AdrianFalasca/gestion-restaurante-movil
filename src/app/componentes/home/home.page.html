@@ -228,6 +228,9 @@
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/aprobacion-clientes']">
             <ion-icon name="person-outline"></ion-icon> Aprobar Clientes
           </ion-button>
+          <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">
+            🛵 Pedidos A Domicilio
+          </ion-button>
         }
         @else if (auth.usuarioActual!.rol == 'cocinero') {
           <ion-button expand="block" class="ion-margin-top" [routerLink]="['/recepcion-pedidos']">🍳 Pedidos pendientes</ion-button>

@@ -4,7 +4,6 @@ import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido, PedidoDetalle } from '../interfaces/interfaces';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-
 export type DetalleItem = {
   id: number;
   producto_id: number;
@@ -14,16 +13,13 @@ export type DetalleItem = {
   subtotal: number;
 };
 
-
 @Injectable({ providedIn: 'root' })
 export class PedidosService {
   private sb = inject(SupabaseService);
 
-
-private currentPedidoId = signal<number | null>(null);
-setCurrentPedidoId(id: number | null) { this.currentPedidoId.set(id); }
-getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
-
+  private currentPedidoId = signal<number | null>(null);
+  setCurrentPedidoId(id: number | null) { this.currentPedidoId.set(id); }
+  getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
 
   // ===== Store: "pedido actual" para que Juegos sepan dónde están parados =====
   private _pedidoActualId = signal<number | null>(null);
@@ -37,8 +33,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     this.setPedidoActualId(ultimo?.id ?? null);
     return ultimo?.id ?? null;
   }
-
-
 
   // ---------- MESAS ----------
   async getMesaIdPorNumero(numeroMesa: number): Promise<number | null> {
@@ -62,7 +56,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       .select('*')
       .eq('mesa_id', mesaId)
       .eq('usuario_id', usuarioId)
-      .eq('estado', PedidoEstado.Pendiente) // enum
+      .eq('estado', PedidoEstado.Pendiente)
       .order('fecha_hora', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -84,7 +78,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       .insert({
         mesa_id: mesaId,
         usuario_id: opts.usuarioId,
-        estado: PedidoEstado.Pendiente,     // enum
+        estado: PedidoEstado.Pendiente,
         total_sin_descuento: 0,
         total: 0,
       })
@@ -112,12 +106,14 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.recalcularTotales(pedidoId);
   }
 
-  /** Lista pedidos con joins y filtro por estado (enum o 'todos'), con paginación simple */
+  // ===== Listado con filtros =====
   async listarPedidos(opts?: {
     estado?: PedidoEstado | 'todos';
     limit?: number;
     from?: number; // índice base 0 para .range()
-    soloConMesa?: boolean;              //  NUEVO
+    soloConMesa?: boolean;              // salón
+    soloSinMesa?: boolean;              // delivery
+    tipo_pedido?: 'salon' | 'delivery'; // opcional
   }): Promise<Array<Pedido & { mesa_numero?: number | null; usuario_nombre?: string | null }>> {
     const estado = opts?.estado ?? 'todos';
     const limit  = Math.max(1, opts?.limit ?? 50);
@@ -135,12 +131,15 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       .range(from, to);
 
     if (estado !== 'todos') {
-      query = query.eq('estado', estado as unknown as string); // enum → string para el filtro
+      query = query.eq('estado', estado as unknown as string);
     }
 
-      // 👇 Filtra “salón = tiene mesa”
+    // Mesa
     if (opts?.soloConMesa) query = query.not('mesa_id', 'is', null);
+    if (!opts?.soloConMesa && opts?.soloSinMesa) query = query.is('mesa_id', null);
 
+    // Tipo
+    if (opts?.tipo_pedido) query = query.eq('tipo_pedido', opts.tipo_pedido);
 
     const { data, error } = await query;
     if (error) throw error;
@@ -155,7 +154,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
   /** Cuenta pedidos por estado para paginar */
   async contarPedidos(
     estado?: PedidoEstado | 'todos',
-    opts?: { soloConMesa?: boolean }    
+    opts?: { soloConMesa?: boolean; soloSinMesa?: boolean; tipo_pedido?: 'salon' | 'delivery' }
   ): Promise<number> {
     let q = this.sb.supabase
       .from('pedidos')
@@ -164,15 +163,16 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     if (estado && estado !== 'todos') {
       q = q.eq('estado', estado as unknown as string);
     }
-    if (opts?.soloConMesa) {
-      q = q.not('mesa_id', 'is', null);  // 👈 “salón = tiene mesa”
-    }
+
+    if (opts?.soloConMesa) q = q.not('mesa_id', 'is', null);
+    if (!opts?.soloConMesa && opts?.soloSinMesa) q = q.is('mesa_id', null);
+
+    if (opts?.tipo_pedido) q = q.eq('tipo_pedido', opts.tipo_pedido);
 
     const { count, error } = await q;
     if (error) throw error;
     return count ?? 0;
   }
-
 
   // ---------- DETALLE ----------
   async listarDetalle(pedidoId: number): Promise<PedidoDetalle[]> {
@@ -186,12 +186,11 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     return (data as PedidoDetalle[]) ?? [];
   }
 
-  /** (Modo antiguo) Inserta siempre una fila nueva */
   async agregarItem(params: {
     pedidoId: number;
     productoId: number;
     cantidad: number;
-    precioUnitario: number; // SIEMPRE desde DB, no confíes en el cliente
+    precioUnitario: number;
   }): Promise<void> {
     const cantidad = Math.max(1, params.cantidad | 0);
     const precio = Number(params.precioUnitario);
@@ -210,7 +209,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.recalcularTotales(params.pedidoId);
   }
 
-  /** Suma cantidad en la ÚNICA fila 'pendiente' por producto (si no existe, crea). */
   async agregarItemConsolidando(params: {
     pedidoId: number;
     productoId: number;
@@ -220,7 +218,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     const cant = Math.max(1, params.cantidad | 0);
     const precio = Number(params.precioUnitario);
 
-    // Fila PENDIENTE para este producto
     const { data: fila, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
       .select('id, cantidad')
@@ -274,7 +271,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.recalcularTotales(item.pedido_id);
   }
 
-  /** Marca cancelado (quedó por compatibilidad; en consolidado se borra al llegar a 0) */
   async cancelarItem(itemId: number): Promise<void> {
     const { data, error } = await this.sb.supabase
       .from('pedido_detalle')
@@ -287,7 +283,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.recalcularTotales(data.pedido_id);
   }
 
-  /** Resta 1 unidad de la fila 'pendiente' del producto; si queda en 0, BORRA la fila. */
   async quitarUnaUnidadDeProducto(pedidoId: number, productoId: number): Promise<void> {
     const { data: fila, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
@@ -320,7 +315,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.recalcularTotales(pedidoId);
   }
 
-// ---------- TOTALES ----------
+  // ---------- TOTALES ----------
   private async recalcularTotales(pedidoId: number): Promise<void> {
     const { data: filas, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
@@ -334,15 +329,14 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
 
     const { data: ped, error: e2 } = await this.sb.supabase
       .from('pedidos')
-      .select('propina, descuento') 
+      .select('propina, descuento')
       .eq('id', pedidoId)
       .single();
     if (e2) throw e2;
 
-    const descuentoPct = Math.max(0, Number(ped?.descuento ?? 0)); 
+    const descuentoPct = Math.max(0, Number(ped?.descuento ?? 0));
     const propina = Number(ped?.propina ?? 0);
 
-    // convierte % → monto para el cálculo final
     const descuentoMonto = Math.round((totalSinDesc * (descuentoPct / 100)) * 100) / 100;
     const total = Math.max(0, totalSinDesc - descuentoMonto + propina);
 
@@ -351,15 +345,11 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       .update({
         total_sin_descuento: totalSinDesc,
         total,
-        // si querés persistir el monto calculado, agregá una columna descuento_monto y descomentá:
-        // descuento_monto: descuentoMonto,
       })
       .eq('id', pedidoId);
     if (e3) throw e3;
   }
 
-
-  /** Cancela la ÚLTIMA fila activa (modo “fila por toque”) */
   async cancelarUltimoItemDeProducto(pedidoId: number, productoId: number): Promise<void> {
     const { data: item, error: e1 } = await this.sb.supabase
       .from('pedido_detalle')
@@ -376,7 +366,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     await this.cancelarItem(item.id);
   }
 
-  /** Resumen del pedido (solo filas no canceladas), agrupado por producto */
   async listarResumenPedido(pedidoId: number): Promise<Array<{
     producto_id: number;
     nombre: string;
@@ -440,7 +429,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     return { data, error };
   }
 
-  /** Fallback visible para el cliente: prioriza Pendiente, luego Rechazado (para reintentar) */
   async obtenerPedidoVisibleParaCliente(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
     const pendiente = await this.obtenerPedidoPendientePorMesaNumero(mesaNumero, usuarioId);
     if (pendiente) return pendiente;
@@ -464,7 +452,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     return (data as Pedido) ?? null;
   }
 
-  /** Último pedido para mesa+usuario, cualquier estado (útil para bloqueo rápido en cliente) */
   async obtenerUltimoPedidoPorMesaUsuario(mesaNumero: number, usuarioId: number): Promise<Pedido | null> {
     const mesaId = await this.getMesaIdPorNumero(mesaNumero);
     if (!mesaId) return null;
@@ -483,22 +470,10 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
   }
 
   // ---------- DESCUENTOS ----------
-  /**
-   * Convierte un porcentaje a MONTO y lo escribe en pedidos.descuento
-   * (solo si actualmente está NULL). Luego recalcula totales.
-   * Devuelve si se aplicó y el monto resultante.
-   */
-
-// ---------- DESCUENTOS ----------
-/**
- * Guarda el PORCENTAJE (10/15/20) en pedidos.descuento, solo si está NULL.
- * Luego recalcula totales (que convierte % → monto para el cálculo).
- */
   async aplicarDescuentoPorcentaje(
     pedidoId: number,
     porcentaje: number
   ): Promise<{ aplicado: boolean; porcentaje: number | null }> {
-    // leer si ya tenía % seteado
     const { data: ped, error: e0 } = await this.sb.supabase
       .from('pedidos')
       .select('descuento')
@@ -510,7 +485,6 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
       return { aplicado: false, porcentaje: Number(ped.descuento) };
     }
 
-    // escribir % solo si sigue NULL (evita carrera)
     const { data: upd, error: e1 } = await this.sb.supabase
       .from('pedidos')
       .update({ descuento: porcentaje })
@@ -527,9 +501,7 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     return { aplicado, porcentaje: pct };
   }
 
-
   // ---------- REALTIME ----------
-  /** Suscribe a cambios de un pedido específico y notifica por callback; devuelve función para desuscribir */
   subscribePedido(pedidoId: number, onChange: (p: Pedido) => void): () => void {
     const channel: RealtimeChannel = this.sb.supabase
       .channel(`pedidos:id=${pedidoId}`)
@@ -548,194 +520,153 @@ getCurrentPedidoId(): number | null { return this.currentPedidoId(); }
     };
   }
 
+  async verificarPedidoCompleto(pedidoId: number) {
+    const { data: detalles, error } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select('estado')
+      .eq('pedido_id', pedidoId);
+    if (error) throw error;
 
-    /////////////////////////////////////////////
-   async verificarPedidoCompleto(pedidoId: number) {
-      const { data: detalles, error } = await this.sb.supabase
-        .from('pedido_detalle')
-        .select('estado')
-        .eq('pedido_id', pedidoId);
+    const hay = Array.isArray(detalles) && detalles.length > 0;
+    const todosListos = hay && detalles.every(d => d.estado === 'listo');
+    const algunEnPrep = hay && detalles.some(d => d.estado === 'en_preparacion');
+    const algunListo = hay && detalles.some(d => d.estado === 'listo');
 
-      if (error) throw error;
+    let nuevoEstado: PedidoEstado =
+      todosListos ? PedidoEstado.Listo :
+      (algunListo ? PedidoEstado.EnPreparacion : PedidoEstado.Confirmado);
 
-      const hay = Array.isArray(detalles) && detalles.length > 0;
-      const todosListos = hay && detalles.every(d => d.estado === 'listo');
-      const algunEnPrep = hay && detalles.some(d => d.estado === 'en_preparacion');
-      const algunListo = hay && detalles.some(d => d.estado === 'listo');
-
-      console.log("todos listos?? ", todosListos);
-      console.log("algunEnPrep ", algunEnPrep);
-      console.log("algunListo ", algunListo);
-      
-
-      let nuevoEstado: PedidoEstado =
-        todosListos ? PedidoEstado.Listo :
-        (algunListo ? PedidoEstado.EnPreparacion : PedidoEstado.Confirmado);
-
-      console.log("nuevoEstado ", nuevoEstado);
-
-
-      const { error: errUpd } = await this.sb.supabase
-        .from('pedidos') 
-        .update({ estado: nuevoEstado })
-        .eq('id', pedidoId);
-
-      if (errUpd) throw errUpd;
-
-  
+    const { error: errUpd } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: nuevoEstado })
+      .eq('id', pedidoId);
+    if (errUpd) throw errUpd;
   }
 
-  //  El mozo marca ENTREGADO
-    async marcarEntregado(pedidoId: number) {
-      const { error } = await this.sb.supabase
-        .from('pedidos')
-        .update({ estado: PedidoEstado.Entregado })
-        .eq('id', pedidoId);
-      if (error) throw error;
+  async marcarEntregado(pedidoId: number) {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: PedidoEstado.Entregado })
+      .eq('id', pedidoId);
+    if (error) throw error;
+  }
 
-      
-    }
+  async confirmarRecepcionCliente(pedidoId: number) {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: PedidoEstado.Recibido  })
+      .eq('id', pedidoId);
+    if (error) throw error;
+  }
 
-    // El cliente confirma recepción (flag booleano)
-    async confirmarRecepcionCliente(pedidoId: number) {
-      const { error } = await this.sb.supabase
-        .from('pedidos')
-        .update({ estado: PedidoEstado.Recibido  }) 
-        .eq('id', pedidoId);
-      if (error) throw error;
+  async solicitarCuenta(pedidoId: number) { return; }
 
-      
-    }
+  async obtenerCuenta(pedidoId: number): Promise<{
+    items: Array<{ producto: string; cantidad: number; unitario: number; importe: number }>;
+    total_sin_descuento: number;
+    descuento_pct: number;
+    propina: number;
+    total: number;
+    mesa_numero: number | null;
+  }> {
+    const { data: det, error: e1 } = await this.sb.supabase
+      .from('pedido_detalle')
+      .select(`
+        cantidad,
+        precio_unitario,
+        producto:producto_id ( nombre )
+      `)
+      .eq('pedido_id', pedidoId);
+    if (e1) throw e1;
 
+    const items = (det ?? []).map((r: any) => ({
+      producto: r.producto?.nombre ?? '',
+      cantidad: Number(r.cantidad),
+      unitario: Number(r.precio_unitario),
+      importe: Number(r.cantidad) * Number(r.precio_unitario),
+    }));
 
+    const subtotal = items.reduce((a, x) => a + x.importe, 0);
 
-   
-async solicitarCuenta(pedidoId: number) {
-  
-  return;
-}
+    const { data: ped, error: e2 } = await this.sb.supabase
+      .from('pedidos')
+      .select('propina, descuento, total_sin_descuento, total, mesas:mesa_id ( numero_de_mesa )')
+      .eq('id', pedidoId)
+      .single();
+    if (e2) throw e2;
 
-async obtenerCuenta(pedidoId: number): Promise<{
-  items: Array<{ producto: string; cantidad: number; unitario: number; importe: number }>;
-  total_sin_descuento: number;
-  descuento_pct: number; 
-  propina: number;
-  total: number;
-  mesa_numero: number | null; 
-}> {
-  const { data: det, error: e1 } = await this.sb.supabase
-    .from('pedido_detalle')
-    .select(`
-      cantidad,
-      precio_unitario,
-      producto:producto_id ( nombre )
-    `)
-    .eq('pedido_id', pedidoId);
-  if (e1) throw e1;
+    const propina = Number(ped?.propina ?? 0);
+    const descuento_pct = Math.max(0, Number(ped?.descuento ?? 0));
+    const total_sin_desc = Number(ped?.total_sin_descuento ?? subtotal);
 
-  const items = (det ?? []).map((r: any) => ({
-    producto: r.producto?.nombre ?? '',
-    cantidad: Number(r.cantidad),
-    unitario: Number(r.precio_unitario),
-    importe: Number(r.cantidad) * Number(r.precio_unitario),
-  }));
+    const descuento_monto = Math.round(total_sin_desc * (descuento_pct / 100) * 100) / 100;
+    const total = Math.max(0, total_sin_desc - descuento_monto + propina);
 
-  const subtotal = items.reduce((a, x) => a + x.importe, 0);
+    const mesasRel = (ped as any)?.mesas;
+    const mesaRaw = Array.isArray(mesasRel) ? mesasRel[0]?.numero_de_mesa : mesasRel?.numero_de_mesa;
+    const mesa_numero = Number.isFinite(Number(mesaRaw)) ? Number(mesaRaw) : null;
 
-  const { data: ped, error: e2 } = await this.sb.supabase
-    .from('pedidos')
-    .select('propina, descuento, total_sin_descuento, total, mesas:mesa_id ( numero_de_mesa )')
-    .eq('id', pedidoId)
-    .single();
-  if (e2) throw e2;
+    return {
+      items,
+      total_sin_descuento: total_sin_desc,
+      descuento_pct, propina,
+      total, mesa_numero: Number.isFinite(mesa_numero) ? mesa_numero : null,
+    };
+  }
 
-  const propina = Number(ped?.propina ?? 0);
-  
-  const descuento_pct = Math.max(0, Number(ped?.descuento ?? 0));
-  const total_sin_desc = Number(ped?.total_sin_descuento ?? subtotal);
+  // propina
+  async setPropina(pedidoId: number, propina: number) {
+    const { data: p, error: e1 } = await this.sb.supabase
+      .from('pedidos')
+      .select('total_sin_descuento, descuento')
+      .eq('id', pedidoId)
+      .single();
+    if (e1) throw e1;
 
-  const descuento_monto = Math.round(total_sin_desc * (descuento_pct / 100) * 100) / 100;
-  const total = Math.max(0, total_sin_desc - descuento_monto + propina);
+    const total_sin_desc = Number(p?.total_sin_descuento ?? 0);
+    const desc = Number(p?.descuento ?? 0);
+    // Nota: aquí tu lógica original trataba descuento como monto; lo dejo tal cual pediste.
+    const total = total_sin_desc - desc + propina;
 
-  const mesasRel = (ped as any)?.mesas; 
-const mesaRaw = Array.isArray(mesasRel)
-  ? mesasRel[0]?.numero_de_mesa
-  : mesasRel?.numero_de_mesa;
+    const { error: e2 } = await this.sb.supabase
+      .from('pedidos')
+      .update({ propina, total })
+      .eq('id', pedidoId);
+    if (e2) throw e2;
+  }
 
-const mesa_numero = Number.isFinite(Number(mesaRaw)) ? Number(mesaRaw) : null;
+  async marcarPagoPendienteDeConfirmacion(pedidoId: number) {
+    const { error } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: PedidoEstado.PagoPendiente })
+      .eq('id', pedidoId);
+    if (error) throw error;
+  }
 
+  async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
+    const { error: e1 } = await this.sb.supabase
+      .from('pedidos')
+      .update({ estado: PedidoEstado.Finalizado })
+      .eq('id', pedidoId);
+    if (e1) throw e1;
 
-  return { 
-    items, 
-    total_sin_descuento: total_sin_desc, 
-    descuento_pct, propina,
-    total, mesa_numero: Number.isFinite(mesa_numero) ? mesa_numero : null, };
-}
-
-
-// propina
-async setPropina(pedidoId: number, propina: number) {
-  // recalcular total = total_sin_descuento - descuento + propina
-  const { data: p, error: e1 } = await this.sb.supabase
-    .from('pedidos')
-    .select('total_sin_descuento, descuento')
-    .eq('id', pedidoId)
-    .single();
-  if (e1) throw e1;
-
-  const total_sin_desc = Number(p?.total_sin_descuento ?? 0);
-  const desc = Number(p?.descuento ?? 0);
-  const total = total_sin_desc - desc + propina;
-
-  const { error: e2 } = await this.sb.supabase
-    .from('pedidos')
-    .update({ propina, total })
-    .eq('id', pedidoId);
-  if (e2) throw e2;
-}
-
-// pago simulado → pendiente de confirmación del mozo
-async marcarPagoPendienteDeConfirmacion(pedidoId: number) {
-  
-  const { error } = await this.sb.supabase
-    .from('pedidos')
-    .update({ estado: PedidoEstado.PagoPendiente })
-    .eq('id', pedidoId);
-  if (error) throw error; 
-}
-
-
-async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
-  // 1) cerrar 
-  const { error: e1 } = await this.sb.supabase
-    .from('pedidos')
-    .update({
-      estado: PedidoEstado.Finalizado,
-   
-    })
-    .eq('id', pedidoId);
-  if (e1) throw e1;
-
-  // 2) liberar mesa
-  const { error: e2 } = await this.sb.supabase
-    .from('mesas')
-    .update({ estado: 'disponible', usuario_asignado_id: null })
-    .eq('id', mesaId);
-  if (e2) throw e2;
-
-}
-
+    const { error: e2 } = await this.sb.supabase
+      .from('mesas')
+      .update({ estado: 'disponible', usuario_asignado_id: null })
+      .eq('id', mesaId);
+    if (e2) throw e2;
+  }
 
   async obtenerDetallePedido(pedidoId: number): Promise<DetalleItem[]> {
     const { data, error } = await this.sb.supabase
-      .from('pedido_detalle') 
+      .from('pedido_detalle')
       .select(`
         id,
         producto_id,
         cantidad,
         precio_unitario,
         subtotal,
-        productos:producto_id ( nombre )   -- 👈 LEFT join (no "inner")
+        productos:producto_id ( nombre )
       `)
       .eq('pedido_id', pedidoId)
       .order('id', { ascending: true });
@@ -752,18 +683,18 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     }));
   }
 
-  // ======== REALTIME (lista completa con filtro por estado) =========
-  /**
-   * Suscribe a ANY cambio en 'pedidos' y notifica al caller.
-   * Devuelve una función para desuscribirse.
-   */
+  /** Realtime lista con filtros coherentes */
   subscribePedidosLista(
     estado: PedidoEstado | 'todos',
     onChange: (ev: { type: 'INSERT' | 'UPDATE' | 'DELETE'; row: Pedido; old?: Pedido }) => void,
-    opts?: { soloConMesa?: boolean }   
+    opts?: { soloConMesa?: boolean; soloSinMesa?: boolean; tipo_pedido?: 'salon' | 'delivery' }
   ): () => void {
+    const canalKey = `rt-pedidos-${
+      opts?.soloConMesa ? 'conMesa' : (opts?.soloSinMesa ? 'sinMesa' : 'todos')
+    }-${opts?.tipo_pedido ?? 'any'}`;
+
     const channel: RealtimeChannel = this.sb.supabase
-      .channel(`rt-pedidos-${opts?.soloConMesa ? 'conMesa' : 'todos'}`)
+      .channel(canalKey)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'pedidos' },
@@ -772,10 +703,17 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
           const row: Pedido = type === 'DELETE' ? payload.old : payload.new;
           const oldRow: Pedido | undefined = type === 'UPDATE' ? payload.old : undefined;
 
-          // 👇 Si pedimos “soloConMesa”, ignorar filas sin mesa
+          // Mesa
           if (opts?.soloConMesa && (row?.mesa_id == null)) return;
+          if (!opts?.soloConMesa && opts?.soloSinMesa && (row?.mesa_id != null)) return;
 
-          // Respeta filtro por estado si se usa
+          // Tipo
+          if (opts?.tipo_pedido) {
+            const tipoActual = (row?.tipo_pedido ?? oldRow?.tipo_pedido) as 'salon' | 'delivery' | undefined;
+            if (tipoActual !== opts.tipo_pedido) return;
+          }
+
+          // Estado
           if (estado !== 'todos') {
             const e = (row?.estado ?? oldRow?.estado);
             if (e !== estado) return;
@@ -789,13 +727,7 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     return () => this.sb.supabase.removeChannel(channel);
   }
 
-  /**
-   * Suscribe al DETALLE de un pedido mientras su panel está abierto.
-   */
-  subscribeDetallePedido(
-    pedidoId: number,
-    onAnyChange: () => void
-  ): () => void {
+  subscribeDetallePedido(pedidoId: number, onAnyChange: () => void): () => void {
     const channel: RealtimeChannel = this.sb.supabase
       .channel(`rt-pedido-detalle-${pedidoId}`)
       .on(
@@ -808,13 +740,7 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     return () => this.sb.supabase.removeChannel(channel);
   }
 
-  /**
-   * (Opcional) helper por si querés escuchar SOLO updates de un pedido puntual (ya tenías algo similar).
-   */
-  subscribePedidoEstado(
-    pedidoId: number,
-    onUpdate: (p: Pedido) => void
-  ): () => void {
+  subscribePedidoEstado(pedidoId: number, onUpdate: (p: Pedido) => void): () => void {
     const channel: RealtimeChannel = this.sb.supabase
       .channel(`rt-pedido-${pedidoId}`)
       .on(
@@ -827,15 +753,15 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     return () => this.sb.supabase.removeChannel(channel);
   }
 
-  // ===== Delivery: obtener pedido editable del usuario =====
+  // ===== Delivery helpers =====
   async obtenerPedidoVisibleDelivery(usuarioId: number): Promise<Pedido | null> {
     const supa = this.sb.supabase;
     const { data, error } = await supa
       .from('pedidos')
       .select('*')
       .eq('usuario_id', usuarioId)
-      .is('mesa_id', null)                 // sin mesa
-      .eq('tipo_pedido', 'delivery')      
+      .is('mesa_id', null)
+      .eq('tipo_pedido', 'delivery')
       .in('estado', ['pendiente', 'rechazado'])
       .order('fecha_hora', { ascending: false })
       .limit(1)
@@ -845,7 +771,6 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
     return (data as Pedido) ?? null;
   }
 
-  // ===== Delivery: crear (o reutilizar) pedido pendiente =====
   async getOrCreatePedidoDeliveryPendiente(params: {
     usuarioId: number;
     direccion_texto?: string | null;
@@ -855,18 +780,16 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
   }): Promise<Pedido> {
     const { usuarioId, direccion_texto = null, lat = null, lng = null, notas_cliente = null } = params;
 
-    // 1) Reutilizar si ya hay uno editable
     const existente = await this.obtenerPedidoVisibleDelivery(usuarioId);
     if (existente) return existente;
 
-    // 2) Crear nuevo pedido delivery
     const supa = this.sb.supabase;
     const { data, error } = await supa
       .from('pedidos')
       .insert([{
         usuario_id: usuarioId,
-        mesa_id: null,                    // sin mesa
-        tipo_pedido: 'delivery',          
+        mesa_id: null,
+        tipo_pedido: 'delivery',
         estado: 'pendiente',
         total_sin_descuento: 0,
         total: 0,
@@ -896,25 +819,19 @@ async confirmarPagoYLiberarMesa(pedidoId: number, mesaId: number) {
         lng: data.lng
       })
       .eq('id', pedidoId);
-
     if (error) throw error;
   }
 
-
   async actualizarNotasCliente(pedidoId: number, notas: string) {
-    // Si tenés el usuario actual acá, podés reforzar con .eq('usuario_id', usuarioId)
     const { data, error } = await this.sb.supabase
       .from('pedidos')
       .update({ notas_cliente: notas })
       .eq('id', pedidoId)
-      .in('estado', ['pendiente', 'rechazado']) // evita updates fuera de ventana
+      .in('estado', ['pendiente', 'rechazado'])
       .select('id, notas_cliente')
       .single();
 
     if (error) throw error;
     return data;
   }
-
-
-
 }

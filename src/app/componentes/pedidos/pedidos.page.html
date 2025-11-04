@@ -53,6 +53,10 @@
               <ion-badge [color]="badgeColor(p.estado)" class="estado">
                 {{ p.estado | titlecase }}
               </ion-badge>
+              <!-- Badge tipo: Salon / Delivery -->
+              <ion-badge class="tipo" [color]="p.tipo_pedido === 'delivery' ? 'tertiary' : 'warning'">
+                {{ p.tipo_pedido | titlecase }}
+              </ion-badge>
             </div>
             <div class="meta-line">
               <span>
@@ -73,19 +77,16 @@
 
         <!-- Línea 2: acciones (solo se muestran las que aplican) -->
         <div class="acciones">
-          <!-- Rechazar -->
           <ion-button *ngIf="mostrarRechazar(p.estado)" fill="outline" color="danger"
             (click)="cambiarEstadoPedido(p.id, PedidoEstado.Rechazado)">
             RECHAZAR
           </ion-button>
 
-          <!-- Confirmar -->
           <ion-button *ngIf="mostrarConfirmar(p.estado)" color="success"
             (click)="cambiarEstadoPedido(p.id, PedidoEstado.Confirmado)">
             CONFIRMAR
           </ion-button>
 
-          <!-- Entregar -->
           <ion-button *ngIf="mostrarEntregar(p.estado)" fill="outline" color="primary" (click)="entregarPedido(p.id)">
             ENTREGAR
           </ion-button>
@@ -117,16 +118,12 @@
               <div class="detalle-item" *ngFor="let d of getDetalle(p.id)!">
                 <div class="detalle-fila">
                   <div class="detalle-nombre">{{ d.producto_nombre }}</div>
-                  <div class="detalle-cant">
-                    Cantidad: <strong>{{ d.cantidad }}</strong>
-                  </div>
+                  <div class="detalle-cant">Cantidad: <strong>{{ d.cantidad }}</strong></div>
                   <div class="detalle-precio">
-                    Precio unitario:
-                    <strong>${{ d.precio_unitario | number:'1.0-2' }}</strong>
+                    Precio unitario: <strong>${{ d.precio_unitario | number:'1.0-2' }}</strong>
                   </div>
                   <div class="detalle-sub">
-                    Subtotal:
-                    <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong>
+                    Subtotal: <strong>$ {{ d.subtotal | number:'1.0-2' }}</strong>
                   </div>
                 </div>
               </div>
@@ -138,27 +135,13 @@
             <!-- totales -->
             <div class="detalle-totales">
               <div *ngIf="p.descuento != null">
-                <div>
-                  <strong>Total sin descuento:</strong>
-                  ${{ p.total_sin_descuento | number:'1.0-2' }}
-                </div>
-                <div>
-                  <strong>Descuento:</strong>
-                  {{ p.descuento | number:'1.0-0' }}%
-                </div>
-                <div>
-                  <strong>Total con descuento:</strong>
-                  ${{ p.total | number:'1.0-2' }}
-                </div>
+                <div><strong>Total sin descuento:</strong> ${{ p.total_sin_descuento | number:'1.0-2' }}</div>
+                <div><strong>Descuento:</strong> {{ p.descuento | number:'1.0-0' }}%</div>
+                <div><strong>Total con descuento:</strong> ${{ p.total | number:'1.0-2' }}</div>
               </div>
-
               <div *ngIf="p.descuento == null">
-                <div>
-                  <strong>Total:</strong>
-                  ${{ p.total | number:'1.0-2' }}
-                </div>
+                <div><strong>Total:</strong> ${{ p.total | number:'1.0-2' }}</div>
               </div>
-
               <div *ngIf="p.propina && p.propina > 0" style="margin-top: 6px;">
                 <strong>Propina:</strong> ${{ p.propina | number:'1.0-2' }}
               </div>
@@ -183,8 +166,7 @@
   <div class="paginacion" *ngIf="(total() ?? 0) > pageSize">
     <ion-button fill="outline" (click)="anterior()" [disabled]="from() === 0">Anterior</ion-button>
     <span class="pagina">
-      Página {{ paginaActual | number:'1.0-0' }}
-      de {{ totalPaginas | number:'1.0-0' }}
+      Página {{ paginaActual | number:'1.0-0' }} de {{ totalPaginas | number:'1.0-0' }}
     </span>
     <ion-button (click)="siguiente()" [disabled]="(from() + pageSize) >= (total() ?? 0)">Siguiente</ion-button>
   </div>
