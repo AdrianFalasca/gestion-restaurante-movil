@@ -13,9 +13,8 @@ import { MesasService, MesaRow } from 'src/app/servicios/mesas-service';
 import { RolPipePipe } from 'src/app/pipe/rol-pipe-pipe';
 import { UpperCasePipe, TitleCasePipe } from '@angular/common';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
-
 import { Browser } from '@capacitor/browser';
-
+import { ProductoService } from 'src/app/servicios/producto-service';
 
 
 @Component({
@@ -50,29 +49,32 @@ export class HomePage implements OnInit, OnDestroy {
   private mesas = inject(MesasService);
   private zone = inject(NgZone);
   private pedidos = inject(PedidosService);
+
+  private productosSrv = inject(ProductoService);
+
   protected readonly Rol = Rol;
   imgenDefecto: string = "assets/imgs/userAnon.png";
 
-  // Estado de UI (signals)
+  // Estado de UI
   isScanning = signal(false);
   isJoining = signal(false);
   scanned = signal(false);
   enFila = signal(false);
+
+  deliveryPrepMin = signal<number | null>(null);
+
   private lastScanText: string | null = null;
 
   pedidoConfirmado = signal(false);
   readonly pedidoActual = signal<Pedido | null>(null);
 
-  // Aparece "Ver menú" solo si esta bandera está en true (tras escanear correcto)
   mesaVerificada = signal(false);
-
-  // Mientras se valida / crea / toma el pedido al escanear
   isVerificandoMesa = signal(false);
-
-  // Mesa asignada (renombrada): verMenu
   verMenu = signal<MesaRow | null>(null);
 
-  // Toast manual
+  // NUEVO ➜ Pedido Delivery en curso
+  deliveryPedido = signal<Pedido | null>(null);
+
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
@@ -82,28 +84,123 @@ export class HomePage implements OnInit, OnDestroy {
   private supa = this.auth.supabaseService.supabase;
   private mesaChannel: ReturnType<typeof this.supa.channel> | null = null;
   private pedidoChannel: ReturnType<typeof this.supa.channel> | null = null;
+  private deliveryChannel: ReturnType<typeof this.supa.channel> | null = null; // 👈 NUEVO
+  private deliveryDetalleChannel: ReturnType<typeof this.supa.channel> | null = null;
 
-  constructor(private router: Router) { }
 
-  ngOnInit() { }
+  constructor(private router: Router) {}
+
+  ngOnInit() {}
 
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
+
+    // 🔹 Cargar y observar pedido DELIVERY si existe
+    const uid = this.auth.usuarioActual?.id;
+    if (uid && this.auth.usuarioActual?.rol === Rol.ClienteRegistrado) {
+      const ped = await this.pedidos.obtenerUltimoDeliveryNoFinalizado(uid);
+      this.deliveryPedido.set(ped);
+
+      if (ped?.id) {
+        await this.calcularEsperaPrepDelivery(ped.id);
+        this.iniciarWatcherDelivery(ped.id);
+        this.iniciarWatcherDeliveryDetalles(ped.id); 
+      } else {
+        this.iniciarWatcherDelivery(null);
+        this.iniciarWatcherDeliveryDetalles(null);  
+      }
+    }
 
     const pid = (this.pedidos as any)?.getPedidoActualId?.() ?? null;
     if (pid) this.iniciarWatcherPedido(pid);
   }
 
-  ngOnDestroy(): void {
-    if (this.mesaChannel) {
-      this.supa.removeChannel(this.mesaChannel);
-      this.mesaChannel = null;
+  private iniciarWatcherDeliveryDetalles(pedidoId: number | null) {
+    if (this.deliveryDetalleChannel) {
+      this.supa.removeChannel(this.deliveryDetalleChannel);
+      this.deliveryDetalleChannel = null;
     }
-    if (this.pedidoChannel) {
-      this.supa.removeChannel(this.pedidoChannel);
-      this.pedidoChannel = null;
-    }
+    if (!pedidoId) return;
+
+    this.deliveryDetalleChannel = this.supa
+      .channel(`delivery-detalle-${pedidoId}`)
+      .on(
+        'postgres_changes',
+        {
+          schema: 'public',
+          table: 'pedido_detalle',
+          event: '*',                 // INSERT / UPDATE / DELETE
+          filter: `pedido_id=eq.${pedidoId}`,
+        },
+        // debounce para evitar recalcular varias veces seguidas
+        () => this.zone.run(() => this.recalcularPrepDebounced(pedidoId))
+      )
+      .subscribe();
   }
+
+
+
+  // 🔹 Watcher realtime para pedido DELIVERY
+  private iniciarWatcherDelivery(pedidoId: number | null) {
+    if (this.deliveryChannel) {
+      this.supa.removeChannel(this.deliveryChannel);
+      this.deliveryChannel = null;
+    }
+    if (!pedidoId) return;
+
+    this.deliveryChannel = this.supa
+      .channel(`delivery-${pedidoId}`)
+      .on(
+        'postgres_changes',
+        {
+          schema: 'public',
+          table: 'pedidos',
+          event: '*',
+          filter: `id=eq.${pedidoId}`
+        },
+        (payload: any) => {
+          const row = payload?.new ?? payload?.record ?? null;
+
+          this.zone.run(async () => {
+            // Si borran el pedido → limpiar estado y canal
+            if (payload.eventType === 'DELETE') {
+              this.deliveryPedido.set(null);
+              this.deliveryPrepMin.set(null);
+              if (this.deliveryChannel) {
+                this.supa.removeChannel(this.deliveryChannel);
+                this.deliveryChannel = null;
+              }
+              return;
+            }
+
+            if (!row) return;
+
+            // Merge suave con lo anterior
+            const prev = this.deliveryPedido();
+            const actualizado: Pedido = { ...(prev as any), ...(row as any) } as Pedido;
+
+            // Siempre mostrarlo (incluso si queda en Finalizado)
+            this.deliveryPedido.set(actualizado);
+
+            // ♻️ Recalcular la espera de preparación con la misma heurística del Delivery
+            if (actualizado?.id) {
+              await this.calcularEsperaPrepDelivery(actualizado.id);
+            }
+          });
+        }
+      )
+      .subscribe();
+  }
+
+
+
+  ngOnDestroy(): void {
+    if (this.mesaChannel) this.supa.removeChannel(this.mesaChannel);
+    if (this.pedidoChannel) this.supa.removeChannel(this.pedidoChannel);
+    if (this.deliveryChannel) this.supa.removeChannel(this.deliveryChannel);
+    if (this.deliveryDetalleChannel) this.supa.removeChannel(this.deliveryDetalleChannel); // 👈
+  }
+
 
   // ===== Helpers cache número de mesa =====
   private setMesaNumeroCache(n: number) { try { localStorage.setItem('miMesaNumero', String(n)); } catch { } }
@@ -119,6 +216,67 @@ export class HomePage implements OnInit, OnDestroy {
     try { const v = localStorage.getItem(this.LS_MESA_VERIFICADA); return v ? Number(v) : null; } catch { return null; }
   }
   private clearMesaVerificadaNumeroCache() { try { localStorage.removeItem(this.LS_MESA_VERIFICADA); } catch { } }
+
+  private async calcularEsperaPrepDelivery(pedidoId: number) {
+    try {
+      // 1) resumen del pedido (producto_id, cantidad)
+      const resumen = await this.pedidos.listarResumenPedido(pedidoId);
+
+      // 2) tiempos por producto (tiempo_prep_min)
+      const productos = await this.productosSrv.listarTodosConFotos();
+      const tiempos = new Map<number, number>(
+        productos.map(p => [Number(p.id), Number(p.tiempo_prep_min) || 0])
+      );
+
+      // 3) misma heurística que usás en DeliveryClientePage
+      let totalMin = 0;
+      let maxMin   = 0;
+      let totalQty = 0;
+
+      for (const it of resumen) {
+        const qty = Number(it.cantidad) || 0;
+        const t   = tiempos.get(Number(it.producto_id)) ?? 0;
+        totalMin += t * qty;
+        maxMin    = Math.max(maxMin, t);
+        totalQty += qty;
+      }
+
+      let estimada = 0;
+      if (totalQty > 0) {
+        const factorParalelo = 2;
+        estimada = Math.max(Math.ceil(totalMin / factorParalelo), maxMin);
+        if (!isFinite(estimada) || estimada <= 0) estimada = 10;
+      }
+
+      this.deliveryPrepMin.set(estimada);
+    } catch {
+      // fallback: si hay items pero falló algo → 15
+      this.deliveryPrepMin.set(15);
+    }
+  }
+
+
+  private prepCalcTimer: any;
+  private recalcularPrepDebounced(pedidoId: number) {
+    clearTimeout(this.prepCalcTimer);
+    this.prepCalcTimer = setTimeout(() => this.calcularEsperaPrepDelivery(pedidoId), 250);
+  }
+
+
+
+  // ===== Delivery: espera total (prep + envío 15m) =====
+  entregaEstimadaMin(): number | null {
+    const prep = this.deliveryPrepMin();       // viene de calcularEsperaPrepDelivery(pedidoId)
+    if (prep == null) return null;             // sin items o aún no calculado
+    return prep + 15;                          // misma regla que en DeliveryClientePage
+  }
+
+  prepSoloMin(): number | null {
+    return this.deliveryPrepMin();
+  }
+
+
+
 
   // ===== Watcher de PEDIDO (Realtime) =====
   private iniciarWatcherPedido(pedidoId: number) {

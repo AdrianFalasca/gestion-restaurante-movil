@@ -59,11 +59,14 @@
               </ion-badge>
             </div>
             <div class="meta-line">
-              <span>
-                Mesa:
-                <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
-                <ng-template #sinMesa>—</ng-template>
-              </span>
+              @if(p.mesa_numero != null) {
+                <span>
+                  Mesa:
+                  <strong *ngIf="p.mesa_numero; else sinMesa">N° {{ p.mesa_numero }}</strong>
+                  <ng-template #sinMesa>—</ng-template>
+                </span>
+              }
+
               <span class="dot">•</span>
               <span>Cliente: <strong>{{ p.usuario_nombre || '—' }}</strong></span>
             </div>

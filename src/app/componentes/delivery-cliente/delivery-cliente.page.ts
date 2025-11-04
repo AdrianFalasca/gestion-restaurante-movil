@@ -143,6 +143,12 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+   ubicacionValida(): boolean {
+    const latOk = this.lat() !== null && this.lng() !== null;
+    const dirOk = !!(this.direccionTexto() && this.direccionTexto().trim().length > 0);
+    return latOk && dirOk;
+  }
+
   mostrarVistaPostEntrega(): boolean {
     const estado = this.pedidoActual()?.estado;
     return estado === PedidoEstado.Recibido; // mostramos la vista post-entrega solo si el cliente confirmó recepción
@@ -216,19 +222,25 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
         return;
       }
 
-      const pedido = await this.pedidosSrv.getOrCreatePedidoDeliveryPendiente({
-        usuarioId,
-        direccion_texto: this.direccionTexto() || null,
-        lat: this.lat(),
-        lng: this.lng(),
-        notas_cliente: null,
-      });
+      // 1) SI YA HAY DELIVERY EN CURSO → usarlo (NO crear otro)
+      let pedido = await this.pedidosSrv.obtenerUltimoDeliveryNoFinalizado(usuarioId);
+
+      // 2) Si no hay ninguno en curso, recién ahí intento reusar/crear PENDIENTE
+      if (!pedido) {
+        pedido = await this.pedidosSrv.getOrCreatePedidoDeliveryPendiente({
+          usuarioId,
+          direccion_texto: this.direccionTexto() || null,
+          lat: this.lat(),
+          lng: this.lng(),
+          notas_cliente: null,
+        });
+      }
 
       this.pedidoActual.set(pedido);
       this.edicionBloqueada.set(!this.esEditable(pedido?.estado));
       this.watchPedido(pedido);
 
-      // Actualiza dirección/coords si vinieron del mapa
+      // dirección si ya existía
       this.direccionTexto.set((pedido as any)?.direccion_texto ?? this.direccionTexto());
       this.lat.set((pedido as any)?.lat ?? this.lat());
       this.lng.set((pedido as any)?.lng ?? this.lng());
@@ -245,6 +257,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
       this.cargando.set(false);
     }
   }
+
 
   // ===== Realtime =====
   private watchPedido(ped: { id: number } | null) {
@@ -460,6 +473,14 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     if (this.isProcesando()) return;
     const ped = this.pedidoActual();
     if (!ped?.id) return;
+
+    // 🚧 bloquear si falta la ubicación
+    if (!this.ubicacionValida()) {
+      this.mostrarToast('Indicá tu ubicación para la entrega (📍 botón de mapa).', 'danger', 2600);
+      // abrimos el carrito por si no estaba abierto para que lo vea
+      this.carritoAbierto.set(true);
+      return;
+    }
 
     this._procesando.set(true);
     await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);

@@ -834,4 +834,21 @@ export class PedidosService {
     if (error) throw error;
     return data;
   }
+
+  // Devuelve el ÚLTIMO pedido de delivery del usuario que NO está finalizado
+  async obtenerUltimoDeliveryNoFinalizado(usuarioId: number) {
+    const { data, error } = await this.sb.supabase
+      .from('pedidos')
+      .select('*')
+      .eq('usuario_id', usuarioId)
+      .is('mesa_id', null)                 // sin mesa
+      .eq('tipo_pedido', 'delivery')
+      .not('estado', 'eq', 'finalizado')   // cualquiera excepto finalizado
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as Pedido) ?? null;
+  }
+
 }

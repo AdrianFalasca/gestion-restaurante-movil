@@ -9,7 +9,14 @@
       </ion-col>
       <ion-col size="6" class="toolbar" style="color: black; border: 1px solid black; font-size: larger;">
         Espera estimada:
-        <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
+        <div style="color: black;">
+          <strong>
+            {{ ubicacionValida() ? (esperaPedido() + 15) : esperaPedido() }} min
+          </strong>
+        </div>
+        <div style="font-size: 12px; color: #444;">
+          {{ ubicacionValida() ? '(prep ' + esperaPedido() + ' + envío 15)' : '(solo preparación — falta ubicación)' }}
+        </div>
       </ion-col>
     </ion-row>
   </ion-grid>
@@ -122,11 +129,17 @@
 
         <div class="modal-body">
           <div class="content-center">
-            <app-saosa-hero
-              title="🏠 Comida en Casa 🏠"
-              [subtitle]="'Dirección: ' + (direccionTexto() || 'a completar') + ' — Espera: ' + esperaPedido() + ' min'"
-              img="">
-            </app-saosa-hero>
+          <app-saosa-hero
+            title="🏠 Comida en Casa 🏠"
+            [subtitle]="ubicacionValida()
+                ? ('Dirección: ' + (direccionTexto() || 'a completar')
+                    + ' — Espera total: ' + (esperaPedido() + 15) + ' min'
+                    + '  (prep ' + esperaPedido() + ' + envío 15)')
+                : ('Dirección: ' + (direccionTexto() || 'a completar')
+                    + ' — Espera de preparación: ' + esperaPedido() + ' min'
+                    + '  (agregaremos envío cuando indiques ubicación)')"
+            img="">
+          </app-saosa-hero>
 
             <!-- Botón para elegir ubicación en mapa -->
             <ion-button
@@ -137,11 +150,13 @@
               (click)="abrirMapa()">
               📍 {{ lat() && lng() ? 'Modificar mi ubicación' : 'Elegir ubicación en mapa' }}
             </ion-button>
-            <!-- <p class="hint" style="margin-top:6px; text-align:center;">
-              {{ lat() && lng()
-                  ? ('Coordenadas: ' + (lat() | number:'1.5-5') + ', ' + (lng() | number:'1.5-5'))
-                  : 'Sin coordenadas aún' }}
-            </p> -->
+
+            <!-- ⚠️ Pista si falta ubicación -->
+            <p *ngIf="!(lat() && lng()) || !(direccionTexto() && direccionTexto().trim())"
+               class="hint danger" style="margin:8px 0;">
+              Para confirmar el pedido necesitás indicar tu <strong>ubicación</strong>.
+              Usá el botón “📍 Elegir ubicación en mapa”.
+            </p>
 
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
@@ -203,6 +218,29 @@
               <div slot="end" class="total-pagar">${{ totalConDescuento() | number:'1.2-2' }}</div>
             </ion-item>
 
+            <!-- 👇 Mostrar total solo si hay ubicación; si no, mostrar solo prep -->
+            @if (ubicacionValida()) {
+              <ion-item class="total-item">
+                <ion-label>⏱️ Espera total</ion-label>
+                <div slot="end" class="total-monto">
+                  {{ (esperaPedido() + 15) | number:'1.0-0' }} min
+                </div>
+              </ion-item>
+              <p class="hint" style="margin:6px 0 0;">
+                (prep {{ esperaPedido() }} + envío 15)
+              </p>
+            } @else {
+              <ion-item class="total-item">
+                <ion-label>⏱️ Espera de preparación</ion-label>
+                <div slot="end" class="total-monto">
+                  {{ esperaPedido() | number:'1.0-0' }} min
+                </div>
+              </ion-item>
+              <p class="hint danger" style="margin:6px 0 0;">
+                Indicá tu ubicación para calcular el tiempo de envío.
+              </p>
+            }
+
             <ng-template #vacio>
               <p class="empty">No tenés ítems en el pedido.</p>
             </ng-template>
@@ -210,8 +248,16 @@
 
           <!-- Acciones -->
           <div class="modal-actions" *ngIf="resumenPedido().length">
-            <ion-button *ngIf="!(edicionBloqueada())" expand="block" size="large" class="confirm-btn"
-              [disabled]="isProcesando()" (click)="confirmarPedido()">
+            <ion-button
+              *ngIf="!(edicionBloqueada())"
+              expand="block"
+              size="large"
+              class="confirm-btn"
+              [color]="(lat() && lng() && direccionTexto() && direccionTexto().trim()) ? 'primary' : 'medium'"
+              [disabled]="isProcesando()
+                          || !(lat() && lng())
+                          || !(direccionTexto() && direccionTexto().trim())"
+              (click)="confirmarPedido()">
               {{ pedidoActual()?.estado === PedidoEstado.Rechazado ? 'Reenviar pedido' : 'Confirmar pedido' }}
             </ion-button>
           </div>
@@ -265,7 +311,8 @@
   <div *ngIf="showFab() && !carritoAbierto()" class="fab-pill-wrapper">
     <ion-button
       class="fab-pedido limpio"
-      (click)="abrirCarrito()"
+      (click)="abrirCarrito()
+      "
       [disabled]="!estaLogueado() || isProcesando()"
     >
       Tu Pedido
