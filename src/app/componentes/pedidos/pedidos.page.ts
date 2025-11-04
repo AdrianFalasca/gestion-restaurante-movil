@@ -1,4 +1,4 @@
-import { lastValueFrom } from 'rxjs';
+import { lastValueFrom, Subscription, interval } from 'rxjs';
 import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
@@ -9,7 +9,7 @@ import { CommonModule, DatePipe, TitleCasePipe } from '@angular/common';
 
 import { PedidosService, DetalleItem } from 'src/app/servicios/pedidos.service';
 import { NavbarComponent } from 'src/app/comp-reutilizables/navbar/navbar.component';
-import { PedidoEstado } from 'src/app/enums/enums';
+import { PedidoEstado, Rol } from 'src/app/enums/enums';
 import { PushService } from 'src/app/servicios/push-service';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
 import { Pedido } from 'src/app/interfaces/interfaces';
@@ -18,6 +18,7 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
 import { FacturasService } from 'src/app/servicios/facturas.service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { EmailService } from 'src/app/servicios/email-service';
+import { AuthService } from 'src/app/servicios/auth-service';
 
 type EstadoFiltro = PedidoEstado | 'todos';
 
@@ -44,13 +45,14 @@ type ToastData = {
   ]
 })
 export class PedidosPage implements OnInit, OnDestroy {
-  private pedidosSrv = inject(PedidosService);
-  private push = inject(PushService);
-  private usuariosSrv = inject(UsuarioService);
-  private facturas = inject(FacturasService);
+  private pedidosSrv   = inject(PedidosService);
+  private push         = inject(PushService);
+  private usuariosSrv  = inject(UsuarioService);
+  private facturas     = inject(FacturasService);
   private emailService = inject(EmailService);
+  private auth         = inject(AuthService);
 
-  // ====== SOLO SALÓN (con mesa) ======
+  // (legacy) no se usa directamente, queda por compatibilidad
   private readonly SOLO_CON_MESA = true;
 
   PedidoEstado = PedidoEstado;
@@ -76,29 +78,11 @@ export class PedidosPage implements OnInit, OnDestroy {
   private _toastId = 0;
   private _toastQueue: ToastData[] = [];
 
-  private _displayToast(t: ToastData) {
-    this.toast.set(t);
-    setTimeout(() => {
-      this.toast.set(null);
-      const next = this._toastQueue.shift();
-      if (next) this._displayToast(next);
-    }, t.duracion + 200);
-  }
-
-  private showToast(
-    mensaje: string,
-    tipo: 'success' | 'danger' | 'info' = 'info',
-    duracion = this.TOAST.normal
-  ) {
-    const t: ToastData = { id: ++this._toastId, mensaje, tipo, duracion };
-    if (this.toast()) this._toastQueue.push(t);
-    else this._displayToast(t);
-  }
-
-  // realtime
+  // Realtime + rol
   private unsubLista?: () => void;
   private unsubDetalleMap = new Map<number, () => void>();
   private reloading = false;
+  private subRol?: Subscription;
 
   // ====== Getters ======
   get paginaActual(): number {
@@ -125,7 +109,7 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   });
 
-  // ====== Detalle cache helpers ======
+  // ====== UI helpers: detalle cache ======
   getDetalle(pedidoId: number): DetalleItem[] | undefined {
     return this.detallesCache().get(pedidoId);
   }
@@ -155,14 +139,66 @@ export class PedidosPage implements OnInit, OnDestroy {
     return this.confirmando.has(id);
   }
 
+  // ====== Filtros por rol ======
+  private filtrosPorRol(): { soloConMesa?: boolean; soloSinMesa?: boolean; tipo_pedido?: 'salon' | 'delivery' } {
+    const rolRaw = (this.auth.usuarioActual?.rol ?? '') as string | Rol;
+    const rol = (typeof rolRaw === 'string' ? rolRaw : String(rolRaw)).toLowerCase();
+
+    const esDuenio      = rol === Rol.Duenio || rol === 'duenio';
+    const esSupervisor  = rol === Rol.Supervisor || rol === 'supervisor';
+    const esMozo        = rol === Rol.Mozo || rol === 'mozo';
+    const esMaitre      = rol === Rol.Maitre || rol === 'maitre';
+
+    if (esDuenio || esSupervisor) return { soloSinMesa: true, tipo_pedido: 'delivery' };
+    if (esMozo || esMaitre)       return { soloConMesa: true, tipo_pedido: 'salon' };
+
+    // Si todavía no hay rol, devolver vacío para evitar cargar mal
+    return {};
+  }
+
+  // Esperar el rol antes de la primera carga
+  private async esperarRol(maxMs = 4000): Promise<void> {
+    const start = Date.now();
+    while (true) {
+      const rol = (this.auth.usuarioActual as any)?.rol;
+      if (rol) return;
+      if (Date.now() - start > maxMs) return; // timeout razonable
+      await new Promise(r => setTimeout(r, 60));
+    }
+  }
+
   // ====== Lifecycle ======
   async ngOnInit() {
+    // Esperar rol para que la primera carga no use default
+    await this.esperarRol();
+
+    // Si no hay observable de auth listo, usamos un polling liviano para detectar primer rol/cambio
+    this.subRol = interval(2000).subscribe(() => {
+      const filtros = this.filtrosPorRol();
+      const primerPedido = this.pedidos()?.[0];
+      const yaMostrandoDelivery = !!primerPedido && primerPedido.tipo_pedido === 'delivery';
+      const yaMostrandoSalon    = !!primerPedido && primerPedido.tipo_pedido === 'salon';
+      const debeSerDelivery = filtros.tipo_pedido === 'delivery';
+      const debeSerSalon    = filtros.tipo_pedido === 'salon';
+
+      if ((debeSerDelivery && !yaMostrandoDelivery) || (debeSerSalon && !yaMostrandoSalon)) {
+        this.reiniciarPorCambioDeRol();
+      }
+    });
+
     await this.cargar();
     this.iniciarRealtime();
   }
 
   ngOnDestroy(): void {
     this.detenerRealtime();
+    this.subRol?.unsubscribe();
+  }
+
+  private reiniciarPorCambioDeRol() {
+    this.from.set(0);
+    this.cargar();
+    this.reiniciarRealtime();
   }
 
   // ====== Carga inicial / paginación ======
@@ -170,14 +206,21 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.errorMsg.set(null);
     try {
-      const total = await this.pedidosSrv.contarPedidos(this.estado(), { soloConMesa: this.SOLO_CON_MESA });
+      // Si aún no hay rol, esperar un poco para no cargar mal
+      let filtros = this.filtrosPorRol();
+      if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) {
+        await this.esperarRol();
+        filtros = this.filtrosPorRol();
+      }
+
+      const total = await this.pedidosSrv.contarPedidos(this.estado(), { ...filtros });
       this.total.set(total);
 
       const filas = await this.pedidosSrv.listarPedidos({
         estado: this.estado(),
         limit: this.pageSize,
         from: this.from(),
-        soloConMesa: this.SOLO_CON_MESA,   // 👈 solo salón
+        ...filtros,
       });
       this.pedidos.set(filas);
     } catch (e: any) {
@@ -280,7 +323,7 @@ export class PedidosPage implements OnInit, OnDestroy {
       if (!pedido) { this.showToast('No se encontró el pedido en memoria.', 'danger'); return; }
 
       const mesaId  = (pedido as any)?.mesa_id ?? null;
-      const mesaNum = pedido?.mesa_numero ?? null;
+      const mesaNum = (pedido as any)?.mesa_numero ?? null;
       const usuarioId = (pedido as any)?.usuario_id ?? null;
       if (!mesaId || !usuarioId) { this.showToast('No se encontró la mesa o el usuario del pedido.', 'danger'); return; }
 
@@ -420,7 +463,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-  
   // ====== Detalle ======
   async toggleDetalle(id: number) {
     const set = new Set(this.expandedIds());
@@ -459,10 +501,13 @@ export class PedidosPage implements OnInit, OnDestroy {
   // ====== Realtime: alta/baja de canales ======
   private iniciarRealtime() {
     this.detenerRealtime();
+    const filtros = this.filtrosPorRol();
+    if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) return; // no abrir canal hasta tener rol
+
     this.unsubLista = this.pedidosSrv.subscribePedidosLista(
       this.estado(),
       (ev) => this.onPedidosRealtime(ev),
-      { soloConMesa: this.SOLO_CON_MESA }   // 👈 solo salón
+      { ...filtros }
     );
   }
 
@@ -549,6 +594,26 @@ export class PedidosPage implements OnInit, OnDestroy {
       await this.cargar();
       this.reloading = false;
     }, 250);
+  }
+
+  // ====== Toast helpers ======
+  private _displayToast(t: ToastData) {
+    this.toast.set(t);
+    setTimeout(() => {
+      this.toast.set(null);
+      const next = this._toastQueue.shift();
+      if (next) this._displayToast(next);
+    }, t.duracion + 200);
+  }
+
+  private showToast(
+    mensaje: string,
+    tipo: 'success' | 'danger' | 'info' = 'info',
+    duracion = this.TOAST.normal
+  ) {
+    const t: ToastData = { id: ++this._toastId, mensaje, tipo, duracion };
+    if (this.toast()) this._toastQueue.push(t);
+    else this._displayToast(t);
   }
 
   // ====== Push helpers ======

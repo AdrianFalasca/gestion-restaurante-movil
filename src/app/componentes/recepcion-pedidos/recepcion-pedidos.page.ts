@@ -236,8 +236,9 @@ export class RecepcionPedidosPage implements OnInit {
       });
   }
 
-  buscarMesa(mesaId: number) {
-    return this.mesas.find(m => m.id == mesaId) as MesaRow
+  buscarMesa(mesaId?: number | null) {
+    if (!mesaId) return null;
+    return this.mesas.find(m => m.id === mesaId) as MesaRow | null;
   }
 
   // ---------------------- TOAST ----------------------
