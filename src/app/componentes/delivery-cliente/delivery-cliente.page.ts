@@ -20,6 +20,9 @@ import { PushService } from 'src/app/servicios/push-service';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido } from 'src/app/interfaces/interfaces';
 
+import { RouteMapComponent } from 'src/app/comp-reutilizables/route-map/route-map.component';
+import { ORIGEN_LOCAL } from 'src/app/config/origen';
+
 type PedidoConTipo = Pedido & { tipo_pedido?: 'salon' | 'delivery' | null };
 
 @Component({
@@ -34,6 +37,8 @@ type PedidoConTipo = Pedido & { tipo_pedido?: 'salon' | 'delivery' | null };
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent,
+    RouteMapComponent,
+
   ],
   templateUrl: './delivery-cliente.page.html',
   styleUrls: ['./delivery-cliente.page.scss'],
@@ -99,6 +104,13 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
   lat            = signal<number | null>(null);
   lng            = signal<number | null>(null);
 
+  verRutaOpen = false;          
+  ORIGEN_LOCAL = ORIGEN_LOCAL;
+
+  verRuta() {
+    if (this.ubicacionValida()) this.verRutaOpen = true;
+    else this.mostrarToast('Elegí tu ubicación para ver la ruta.', 'info', 2200);
+  }
 
   ngAfterViewInit(): void {
     if (this.openCartOnArrival) {

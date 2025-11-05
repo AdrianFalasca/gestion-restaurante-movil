@@ -158,6 +158,43 @@
               Usá el botón “📍 Elegir ubicación en mapa”.
             </p>
 
+
+            <!-- Botón para ver la ruta (mismo estilo que el anterior) -->
+             @if (lat() && lng()) {
+               <ion-button
+                 expand="block"
+                 fill="outline"
+                 color="primary"
+                 [disabled]="!ubicacionValida() || isProcesando()"
+                 (click)="verRuta()">
+                 🗺️ Ver ruta estimada
+               </ion-button>
+             }
+
+                <!-- Modal con el mapa de ruta -->
+                <ion-modal [isOpen]="verRutaOpen" (didDismiss)="verRutaOpen = false">
+                  <ng-template>
+                    <ion-header>
+                      <ion-toolbar class="cart-toolbar">
+                        <ion-title>Ruta hacia tu domicilio</ion-title>
+                        <ion-buttons slot="end">
+                          <ion-button (click)="verRutaOpen = false">Cerrar</ion-button>
+                        </ion-buttons>
+                      </ion-toolbar>
+                    </ion-header>
+
+                    <app-route-map
+                      [origenLat]="ORIGEN_LOCAL.lat"
+                      [origenLng]="ORIGEN_LOCAL.lng"
+                      [destinoLat]="lat()!"
+                      [destinoLng]="lng()!"
+                      [direccionCliente]="direccionTexto()"
+                      [pedidoId]="pedidoActual()?.id">
+                    </app-route-map>
+                  </ng-template>
+                </ion-modal>
+
+
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
               Tu pedido fue <strong>rechazado</strong>. Podés corregirlo y reenviarlo.

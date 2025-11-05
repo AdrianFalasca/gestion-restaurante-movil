@@ -3,7 +3,7 @@ import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular
 import {
   IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
   IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
-  IonSegment, IonSegmentButton, IonSpinner, IonCardContent, IonCard
+  IonSegment, IonSegmentButton, IonSpinner, IonCardContent, IonCard, IonModal
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe, TitleCasePipe } from '@angular/common';
 
@@ -19,6 +19,9 @@ import { FacturasService } from 'src/app/servicios/facturas.service';
 import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { EmailService } from 'src/app/servicios/email-service';
 import { AuthService } from 'src/app/servicios/auth-service';
+
+// ⬇️ NUEVO: componente del mapa de ruta
+import { RouteMapComponent } from 'src/app/comp-reutilizables/route-map/route-map.component';
 
 type EstadoFiltro = PedidoEstado | 'todos';
 
@@ -39,9 +42,11 @@ type ToastData = {
     CommonModule, DatePipe,
     IonContent, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
     IonRefresher, IonRefresherContent, IonList, IonItem, IonLabel, IonBadge,
-    IonSegment, IonSegmentButton,
+    IonSegment, IonSegmentButton, IonModal,
     NavbarComponent,
     ToastComponent, SaosaSpinnerComponent, TitleCasePipe,
+    // ⬇️ NUEVO
+    RouteMapComponent,
   ]
 })
 export class PedidosPage implements OnInit, OnDestroy {
@@ -83,6 +88,13 @@ export class PedidosPage implements OnInit, OnDestroy {
   private unsubDetalleMap = new Map<number, () => void>();
   private reloading = false;
   private subRol?: Subscription;
+
+  // ====== NUEVO: estado del modal de ruta ======
+  verRutaOpen = signal<boolean>(false);
+  selectedPedido = signal<(Pedido & { direccion_texto?: string | null; lat?: number | null; lng?: number | null }) | null>(null);
+
+  // Coordenadas del local (Av. Bartolomé Mitre 750, Avellaneda). Ajustá si tenés otras más exactas.
+  ORIGEN_LOCAL = { lat: -34.6606, lng: -58.3646 };
 
   // ====== Getters ======
   get paginaActual(): number {
@@ -129,7 +141,6 @@ export class PedidosPage implements OnInit, OnDestroy {
 
   private esRol(rol: Rol | string | undefined, r: Rol): boolean {
     if (!rol) return false;
-    // rol puede ser string o enum; normalizamos a string en minúscula
     const raw = (typeof rol === 'string' ? rol : String(rol)).toLowerCase();
     return raw === String(r).toLowerCase();
   }
@@ -139,31 +150,25 @@ export class PedidosPage implements OnInit, OnDestroy {
     return this.esRol(rol, Rol.Delivery);
   }
 
-
   // ====== Visibilidad de acciones por estado ======
   mostrarRechazar(est: PedidoEstado)      { return est === PedidoEstado.Solicitado; }
   mostrarConfirmar(est: PedidoEstado)     { return est === PedidoEstado.Solicitado; }
   mostrarEntregar(est: PedidoEstado)      { return est === PedidoEstado.Listo; }
   mostrarConfirmarPago(est: PedidoEstado) { return est === PedidoEstado.PagoPendiente; }
   mostrarMarcarEntregado(est: PedidoEstado) {
-  return est === PedidoEstado.Repartidor;
-}
+    return est === PedidoEstado.Repartidor;
+  }
 
   mostrarConfirmarPagoDelivery(p: any): boolean {
     if (!p) return false;
-
-    // Reutilizamos tu helper de roles (string/enum-safe)
     const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
     const esDuenio     = this.esRol(rol, Rol.Duenio);
     const esSupervisor = this.esRol(rol, Rol.Supervisor);
-
-    // Solo due/sup • solo pedidos delivery (sin mesa) • y en PagoPendiente
     return (esDuenio || esSupervisor)
       && p.tipo_pedido === 'delivery'
       && (p.mesa_id == null)
       && p.estado === PedidoEstado.PagoPendiente;
   }
-
 
   // estado de botones asincrónicos
   private confirmando = new Set<number>();
@@ -182,19 +187,11 @@ export class PedidosPage implements OnInit, OnDestroy {
     const esMaitre     = rol === String(Rol.Maitre).toLowerCase();
     const esDelivery   = rol === String(Rol.Delivery).toLowerCase();
 
-    // Dueño / Supervisor: ven delivery sin mesa (gestión)
     if (esDuenio || esSupervisor) return { soloSinMesa: true, tipo_pedido: 'delivery' };
-
-    // Mozo / Maître: ven salón con mesa
     if (esMozo || esMaitre) return { soloConMesa: true, tipo_pedido: 'salon' };
-
-    // Delivery: solo pedidos delivery (sin mesa)
     if (esDelivery) return { soloSinMesa: true, tipo_pedido: 'delivery' };
-
-    // Por defecto, sin filtro especial
     return {};
   }
-
 
   // Esperar el rol antes de la primera carga
   private async esperarRol(maxMs = 4000): Promise<void> {
@@ -202,7 +199,7 @@ export class PedidosPage implements OnInit, OnDestroy {
     while (true) {
       const rol = (this.auth.usuarioActual as any)?.rol;
       if (rol) return;
-      if (Date.now() - start > maxMs) return; // timeout razonable
+      if (Date.now() - start > maxMs) return;
       await new Promise(r => setTimeout(r, 60));
     }
   }
@@ -211,14 +208,12 @@ export class PedidosPage implements OnInit, OnDestroy {
   async ngOnInit() {
     await this.esperarRol();
 
-    // Si el usuario es delivery, por defecto mostramos estado "repartidor"
     if (this.esDelivery) {
       this.estado.set(PedidoEstado.Repartidor);
     }
 
     this.subRol = interval(2000).subscribe(() => {
       const filtros = this.filtrosPorRol();
-       // 🚫 Si no hay pedidos, no forzar reinicio (evita loop y spinner)
       if (!this.pedidos().length) return;
       const primerPedido = this.pedidos()?.[0];
       const yaMostrandoDelivery = !!primerPedido && primerPedido.tipo_pedido === 'delivery';
@@ -234,7 +229,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     await this.cargar();
     this.iniciarRealtime();
   }
-
 
   ngOnDestroy(): void {
     this.detenerRealtime();
@@ -252,7 +246,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.errorMsg.set(null);
     try {
-      // Si aún no hay rol, esperar un poco para no cargar mal
       let filtros = this.filtrosPorRol();
       if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) {
         await this.esperarRol();
@@ -348,7 +341,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       } else if (nuevoEstado === PedidoEstado.Repartidor) {
         this.showToast(`Pedido #${pedidoId} entregado al repartidor.`, 'success');
 
-        // 🔸 Enviar push al usuario con rol "delivery"
         this.push.enviarPushPorRol(
           ['delivery'],
           'Nuevo pedido para entregar',
@@ -360,9 +352,7 @@ export class PedidosPage implements OnInit, OnDestroy {
             this.showToast('No se pudo notificar al repartidor.', 'danger');
           },
         });
-      }
-
-      else {
+      } else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
 
@@ -373,32 +363,26 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-    async entregarPedido(pedidoId: number) {
-      const rol = this.auth.usuarioActual?.rol as Rol | undefined;
+  async entregarPedido(pedidoId: number) {
+    const rol = this.auth.usuarioActual?.rol as Rol | undefined;
 
-      const esDuenio = rol === Rol.Duenio;
-      const esSupervisor = rol === Rol.Supervisor;
+    const esDuenio = rol === Rol.Duenio;
+    const esSupervisor = rol === Rol.Supervisor;
 
-      if (esDuenio || esSupervisor) {
-        await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
-      } else {
-        await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
-      }
+    if (esDuenio || esSupervisor) {
+      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
+    } else {
+      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
     }
+  }
 
   async marcarEntregadoPorDelivery(pedidoId: number) {
     if (!this.esDelivery) return;
 
     try {
-      // 1️⃣ Cambia estado en backend
       await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
-
-      // 2️⃣ Actualiza localmente (ya quita el pedido si no entra en el filtro)
       this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Entregado as any });
 
-      // 🚫 eliminá el "await this.cargar();" — no hace falta
-
-      // 3️⃣ Push al cliente
       const pedido = this.pedidos().find(p => p.id === pedidoId);
       if (pedido?.usuario_id) {
         await lastValueFrom(
@@ -417,9 +401,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-
-
-
   async confirmarPagoYLiberarMesa(pedidoId: number) {
     this.confirmando.add(pedidoId);
     try {
@@ -433,7 +414,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       const usuarioId = (pedido as any)?.usuario_id ?? null;
       if (!mesaId || !usuarioId) { this.showToast('No se encontró la mesa o el usuario del pedido.', 'danger'); return; }
 
-      // 1️⃣ Generar factura
       console.time('A: generarFactura');
       let numeroFactura: number | null = null;
       let urlFactura: string | null = null;
@@ -446,7 +426,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       }
       console.timeEnd('A: generarFactura');
 
-      // 2️⃣ Confirmar pago y liberar mesa
       console.time('B: confirmarPagoYLiberarMesa');
       await this.pedidosSrv.confirmarPagoYLiberarMesa(pedidoId, mesaId);
       console.timeEnd('B: confirmarPagoYLiberarMesa');
@@ -459,7 +438,6 @@ export class PedidosPage implements OnInit, OnDestroy {
         'success'
       );
 
-      // 3️⃣ Push a dueño/supervisor
       console.time('C: pushDueñoSupervisor');
       const msg = numeroFactura != null
         ? `El mozo confirmó el pago y liberó la mesa ${mesaNum}. Factura #${nroStr}.`
@@ -476,19 +454,17 @@ export class PedidosPage implements OnInit, OnDestroy {
           }
         });
 
-      // 4️⃣ Obtener datos del cliente
       const rolUsuario = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
       const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
       console.log('Cliente identificado:', { rolUsuario, emailUsuario });
 
-      // 5️⃣ Cliente registrado → enviar email + push de confirmación
       if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
         this.showToast(`Enviando factura a ${emailUsuario}…`, 'info', 2000);
 
         const asunto = 'Factura de tu pedido - Saosa App';
         const mensajeHTML = `
           <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
-            <p>Hola <b>${pedido.usuario_nombre ?? ''}</b> 👋</p>
+            <p>Hola <b>${pedido?.usuario_nombre ?? ''}</b> 👋</p>
             <p>Adjuntamos la factura correspondiente a tu pedido.</p>
             <p>Gracias por elegir <b style="color:#f48c2b;">Saosa App</b>.</p>
             <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png"
@@ -504,7 +480,6 @@ export class PedidosPage implements OnInit, OnDestroy {
           console.timeEnd('D: enviarEmailConAdjunto');
           this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
 
-          // ✅ Push al cliente avisando que ya tiene la factura
           console.time('E: pushCliente');
           this.push.enviarPushAUsuario(
             usuarioId,
@@ -527,7 +502,6 @@ export class PedidosPage implements OnInit, OnDestroy {
           this.showToast(`No se pudo enviar el correo.\nDescargá la factura:\n${urlFactura}`, 'danger', 6000);
         });
 
-      // 6️⃣ Cliente anónimo → push con link de descarga
       } else if (rolUsuario === 'cliente_anonimo') {
         this.showToast('Enviamos una notificación al cliente con acceso a la factura.', 'info', 2500);
 
@@ -608,7 +582,7 @@ export class PedidosPage implements OnInit, OnDestroy {
   private iniciarRealtime() {
     this.detenerRealtime();
     const filtros = this.filtrosPorRol();
-    if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) return; // no abrir canal hasta tener rol
+    if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) return;
 
     this.unsubLista = this.pedidosSrv.subscribePedidosLista(
       this.estado(),
@@ -736,8 +710,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-  
-
   // ====== UI helpers ======
   badgeColor(estado: PedidoEstado): string {
     switch (estado) {
@@ -755,8 +727,22 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
+  // ====== NUEVO: abrir/cerrar modal ruta ======
+  abrirRuta(p: any) {
+    if (!p?.lat || !p?.lng) {
+      this.showToast('Este pedido no tiene ubicación del cliente.', 'danger');
+      return;
+    }
+    this.selectedPedido.set(p);
+    this.verRutaOpen.set(true);
+  }
 
-  // confirmar pago de DELIVERY: genera factura + envía por email + finaliza
+  cerrarRuta() {
+    this.verRutaOpen.set(false);
+    this.selectedPedido.set(null);
+  }
+
+  // ====== Confirmar pago Delivery ======
   async confirmarPagoDelivery(pedidoId: number) {
     this.confirmando.add(pedidoId);
     try {
@@ -766,7 +752,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       const usuarioId = (pedido as any)?.usuario_id ?? null;
       if (!usuarioId) { this.showToast('No se encontró el cliente del pedido.', 'danger'); return; }
 
-      // 1️⃣ Generar factura (igual que en salón)
       console.time('[Delivery] generarFactura');
       let numeroFactura: number | null = null;
       let urlFactura: string | null = null;
@@ -779,7 +764,6 @@ export class PedidosPage implements OnInit, OnDestroy {
       }
       console.timeEnd('[Delivery] generarFactura');
 
-      // 2️⃣ Cambiar a FINALIZADO (no hay mesa para liberar)
       console.time('[Delivery] cambiarEstado a FINALIZADO');
       await this.pedidosSrv.cambiarEstadoPedido(pedidoId, PedidoEstado.Finalizado);
       console.timeEnd('[Delivery] cambiarEstado a FINALIZADO');
@@ -792,12 +776,10 @@ export class PedidosPage implements OnInit, OnDestroy {
         'success'
       );
 
-      // 3️⃣ Datos del cliente
       const rolUsuario   = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
       const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
       console.log('[Delivery] Cliente:', { rolUsuario, emailUsuario });
 
-      // 4️⃣ Enviar factura por email/push según tipo de cliente
       if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
         const asunto = 'Factura de tu pedido - Saosa App';
         const mensajeHTML = `
@@ -817,7 +799,6 @@ export class PedidosPage implements OnInit, OnDestroy {
 
         this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
 
-        // Push al cliente avisando de la factura
         this.push.enviarPushAUsuario(
           usuarioId,
           'Factura enviada',
@@ -825,7 +806,6 @@ export class PedidosPage implements OnInit, OnDestroy {
         ).subscribe({ error: (err)=>console.warn('[Push cliente] error', err) });
 
       } else if (rolUsuario === 'cliente_anonimo') {
-        // Cliente anónimo → push con link de descarga (si la tenemos)
         if (urlFactura) {
           this.push.enviarPushDescargaFactura(usuarioId, urlFactura).subscribe({
             next: () => console.log('[Push] Link de factura enviado (anónimo)'),
@@ -838,7 +818,6 @@ export class PedidosPage implements OnInit, OnDestroy {
         }
       }
 
-      // 5️⃣ Noti opcional a dueño/supervisor
       this.push.enviarPushPorRol(
         ['duenio','supervisor'],
         'Pago confirmado (delivery)',
@@ -847,7 +826,6 @@ export class PedidosPage implements OnInit, OnDestroy {
           : `Pedido #${pedidoId} finalizado. (Factura no generada)`
       ).subscribe({ error: (err)=>console.warn('[Push due/sup] error', err) });
 
-      // 6️⃣ Refresh de la lista
       await this.cargar();
 
     } catch (e:any) {
@@ -873,7 +851,4 @@ export class PedidosPage implements OnInit, OnDestroy {
 
     if (!entra) this.total.set(Math.max(0, (this.total() ?? 0) - 1));
   }
-
-
-
 }

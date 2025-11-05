@@ -36,8 +36,6 @@
         <ion-segment-button [value]="PedidoEstado.Entregado">📦 Entregados</ion-segment-button>
       </ion-segment>
     </ion-toolbar>
-
-
   </div>
 
   <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
@@ -106,7 +104,7 @@
             ENTREGAR
           </ion-button>
 
-                    <!-- Confirmar pago (solo delivery, estado pago_pendiente) -->
+          <!-- Confirmar pago (solo delivery, estado pago_pendiente) -->
           <ion-button
             *ngIf="mostrarConfirmarPagoDelivery(p)"
             [disabled]="isConfirmando(p.id)"
@@ -116,23 +114,28 @@
             <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
           </ion-button>
 
+          <!-- Botón ENTREGAR o mensaje según estado -->
+          <ng-container *ngIf="esDelivery">
+            <ion-button
+              *ngIf="mostrarMarcarEntregado(p.estado)"
+              color="success"
+              (click)="marcarEntregadoPorDelivery(p.id)">
+              ENTREGAR
+            </ion-button>
 
-        <!-- Botón ENTREGAR o mensaje según estado -->
-        <ng-container *ngIf="esDelivery">
-          <ion-button
-            *ngIf="mostrarMarcarEntregado(p.estado)"
-            color="success"
-            (click)="marcarEntregadoPorDelivery(p.id)">
-            ENTREGAR
-          </ion-button>
+            <ion-badge *ngIf="p.estado === PedidoEstado.Entregado" color="success" class="entregado-badge">
+              ✅ Entregado al cliente
+            </ion-badge>
 
-          <ion-badge *ngIf="p.estado === PedidoEstado.Entregado" color="success" class="entregado-badge">
-            ✅ Entregado al cliente
-          </ion-badge>
-        </ng-container>
+            <!-- 🗺️ Ver ruta (solo Delivery, estado Repartidor, con coordenadas) -->
+            <ion-button
+              *ngIf="p.tipo_pedido === 'delivery' && p.estado === PedidoEstado.Repartidor && p.lat && p.lng"
 
-          
-
+              color="success"
+              (click)="abrirRuta(p)">
+              🗺️ Ver ruta
+            </ion-button>
+          </ng-container>
         </div>
 
         <!-- Confirmar pago y liberar mesa (solo si está en PagoPendiente y hay mesa asociada) -->
@@ -218,4 +221,27 @@
   <ng-container *ngIf="toast() as t">
     <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   </ng-container>
+
+  <!-- 🗺️ Modal: mapa de ruta (fuera del *ngFor*) -->
+  <ion-modal [isOpen]="verRutaOpen()" (didDismiss)="cerrarRuta()">
+    <ng-template>
+      <ion-toolbar>
+        <ion-title>Ruta hacia el cliente</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="cerrarRuta()">Cerrar</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+
+      <app-route-map
+        *ngIf="selectedPedido()"
+        [origenLat]="ORIGEN_LOCAL.lat"
+        [origenLng]="ORIGEN_LOCAL.lng"
+        [destinoLat]="selectedPedido()!.lat!"
+        [destinoLng]="selectedPedido()!.lng!"
+        [direccionCliente]="selectedPedido()!.direccion_texto || ''"
+        [pedidoId]="selectedPedido()!.id">
+      </app-route-map>
+    </ng-template>
+  </ion-modal>
+
 </ion-content>
