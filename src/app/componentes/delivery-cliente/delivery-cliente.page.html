@@ -192,6 +192,13 @@
               Ya confirmaste que tu pedido fue <strong>recibido</strong>. ¡Gracias!
             </p>
 
+            <ion-button *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido"
+                        expand="block"
+                        color="warning"
+                        (click)="pedirCuenta()">
+              💳 Pagar mi pedido
+            </ion-button>
+
             <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
               <ion-item *ngFor="let it of resumenPedido()">
                 <ion-label>

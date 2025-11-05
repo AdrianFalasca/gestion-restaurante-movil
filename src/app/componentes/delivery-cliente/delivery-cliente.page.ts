@@ -492,10 +492,28 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
   async confirmarRecepcion() {
     const ped = this.pedidoActual();
     if (!ped?.id) return;
-    await this.pedidosSrv.confirmarRecepcionCliente(ped.id);
-    this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
-    this.router.navigate(['/home'], { replaceUrl: true });
+
+    try {
+      await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Recibido);
+      this.mostrarToast('¡Gracias! Confirmaste la recepción del pedido.', 'success', 2500);
+
+      // ✅ Push al dueño/supervisor (no bloqueante)
+      this.pushService.enviarPushPorRol(
+        ['duenio', 'supervisor'],
+        'Pedido recibido',
+        `El cliente confirmó la recepción del pedido #${ped.id}.`
+      ).subscribe({
+        next: () => console.log('Push enviada a due/sup.'),
+        error: (e) => console.warn('Error enviando push', e)
+      });
+
+      this.router.navigate(['/home'], { replaceUrl: true });
+    } catch (e) {
+      console.error(e);
+      this.mostrarToast('No se pudo confirmar la recepción.', 'danger', 2500);
+    }
   }
+
 
   abrirMapa() {
     this.carritoAbierto.set(false);
@@ -507,4 +525,34 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
       });
     }, 300);
   }
+
+  async pedirCuenta() {
+  const ped = this.pedidoActual();
+  if (!ped?.id) return;
+
+  this._procesando.set(true);
+  try {
+    await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.PagoPendiente);
+
+    // ✅ Notificación visual
+    this.mostrarToast('💳 Tu pedido pasó a pago pendiente. En breve te contactarán.', 'info');
+
+    // 🔔 Push opcional al dueño/supervisor
+    this.pushService.enviarPushPorRol(
+      ['duenio', 'supervisor'],
+      'Pago pendiente',
+      `El cliente ${this.auth.usuarioActual?.nombre ?? ''} confirmó recepción y pidió la cuenta (Pedido #${ped.id}).`
+    );
+
+    this.router.navigate(['/home'], { replaceUrl: true });
+  } catch (err) {
+    console.error(err);
+    this.mostrarToast('No se pudo pedir la cuenta.', 'danger');
+  } finally {
+    this._procesando.set(false);
+  }
+  }
+
+
+  
 }

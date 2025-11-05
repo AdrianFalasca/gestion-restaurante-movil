@@ -14,6 +14,7 @@
     </ion-toolbar>
 
     <!-- 👇 Ocultamos las pestañas de filtros si es delivery -->
+    <!-- Filtros generales (no delivery) -->
     <ion-toolbar class="toolbar-filtros" *ngIf="!esDelivery">
       <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
         <ion-segment-button value="todos">Todos</ion-segment-button>
@@ -27,6 +28,15 @@
         <ion-segment-button value="finalizado">Finalizado</ion-segment-button>
       </ion-segment>
     </ion-toolbar>
+
+    <!-- Filtros especiales para el rol Delivery -->
+    <ion-toolbar class="toolbar-filtros" *ngIf="esDelivery">
+      <ion-segment [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
+        <ion-segment-button [value]="PedidoEstado.Repartidor">🛵 Para repartir</ion-segment-button>
+        <ion-segment-button [value]="PedidoEstado.Entregado">📦 Entregados</ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+
 
   </div>
 
@@ -96,13 +106,30 @@
             ENTREGAR
           </ion-button>
 
-          <!-- BOTÓN PARA REPARTIDOR -->
+                    <!-- Confirmar pago (solo delivery, estado pago_pendiente) -->
           <ion-button
-            *ngIf="esDelivery && mostrarMarcarEntregado(p.estado)"
+            *ngIf="mostrarConfirmarPagoDelivery(p)"
+            [disabled]="isConfirmando(p.id)"
+            color="success"
+            (click)="confirmarPagoDelivery(p.id)">
+            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO (DELIVERY)' }}
+            <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
+          </ion-button>
+
+
+        <!-- Botón ENTREGAR o mensaje según estado -->
+        <ng-container *ngIf="esDelivery">
+          <ion-button
+            *ngIf="mostrarMarcarEntregado(p.estado)"
             color="success"
             (click)="marcarEntregadoPorDelivery(p.id)">
             ENTREGAR
           </ion-button>
+
+          <ion-badge *ngIf="p.estado === PedidoEstado.Entregado" color="success" class="entregado-badge">
+            ✅ Entregado al cliente
+          </ion-badge>
+        </ng-container>
 
           
 

@@ -149,6 +149,22 @@ export class PedidosPage implements OnInit, OnDestroy {
   return est === PedidoEstado.Repartidor;
 }
 
+  mostrarConfirmarPagoDelivery(p: any): boolean {
+    if (!p) return false;
+
+    // Reutilizamos tu helper de roles (string/enum-safe)
+    const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
+    const esDuenio     = this.esRol(rol, Rol.Duenio);
+    const esSupervisor = this.esRol(rol, Rol.Supervisor);
+
+    // Solo due/sup • solo pedidos delivery (sin mesa) • y en PagoPendiente
+    return (esDuenio || esSupervisor)
+      && p.tipo_pedido === 'delivery'
+      && (p.mesa_id == null)
+      && p.estado === PedidoEstado.PagoPendiente;
+  }
+
+
   // estado de botones asincrónicos
   private confirmando = new Set<number>();
   isConfirmando(id: number): boolean {
@@ -202,6 +218,8 @@ export class PedidosPage implements OnInit, OnDestroy {
 
     this.subRol = interval(2000).subscribe(() => {
       const filtros = this.filtrosPorRol();
+       // 🚫 Si no hay pedidos, no forzar reinicio (evita loop y spinner)
+      if (!this.pedidos().length) return;
       const primerPedido = this.pedidos()?.[0];
       const yaMostrandoDelivery = !!primerPedido && primerPedido.tipo_pedido === 'delivery';
       const yaMostrandoSalon    = !!primerPedido && primerPedido.tipo_pedido === 'salon';
@@ -368,31 +386,36 @@ export class PedidosPage implements OnInit, OnDestroy {
       }
     }
 
-
   async marcarEntregadoPorDelivery(pedidoId: number) {
     if (!this.esDelivery) return;
-    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Recibido);
 
-    // Opcional: notificar al cliente
-    const pedido = this.pedidos().find(p => p.id === pedidoId);
-    if (pedido?.usuario_id) {
-      try {
+    try {
+      // 1️⃣ Cambia estado en backend
+      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
+
+      // 2️⃣ Actualiza localmente (ya quita el pedido si no entra en el filtro)
+      this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Entregado as any });
+
+      // 🚫 eliminá el "await this.cargar();" — no hace falta
+
+      // 3️⃣ Push al cliente
+      const pedido = this.pedidos().find(p => p.id === pedidoId);
+      if (pedido?.usuario_id) {
         await lastValueFrom(
           this.push.enviarPushAUsuario(
             pedido.usuario_id,
-            'Pedido recibido',
-            'Tu pedido llegó. Confirmá si lo recibiste correctamente.'
+            'Tu pedido llegó 🚚',
+            'Confirmá si recibiste tu pedido correctamente.'
           )
-        );
-      } catch (e) {
-        console.warn('No se pudo enviar push al cliente', e);
+        ).catch(() => {});
       }
+
+      this.showToast('Pedido marcado como ENTREGADO. Esperando confirmación del cliente.', 'success');
+    } catch (e) {
+      console.warn('No se pudo marcar como entregado', e);
+      this.showToast('No se pudo marcar como entregado.', 'danger');
     }
-
-  this.showToast('Marcado como entregado al cliente (pendiente de confirmación).', 'success');
-}
-
-
+  }
 
 
 
@@ -713,6 +736,8 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
+  
+
   // ====== UI helpers ======
   badgeColor(estado: PedidoEstado): string {
     switch (estado) {
@@ -729,4 +754,126 @@ export class PedidosPage implements OnInit, OnDestroy {
       default: return 'medium';
     }
   }
+
+
+  // confirmar pago de DELIVERY: genera factura + envía por email + finaliza
+  async confirmarPagoDelivery(pedidoId: number) {
+    this.confirmando.add(pedidoId);
+    try {
+      const pedido = this.pedidos().find(p => p.id === pedidoId);
+      if (!pedido) { this.showToast('No se encontró el pedido en memoria.', 'danger'); return; }
+
+      const usuarioId = (pedido as any)?.usuario_id ?? null;
+      if (!usuarioId) { this.showToast('No se encontró el cliente del pedido.', 'danger'); return; }
+
+      // 1️⃣ Generar factura (igual que en salón)
+      console.time('[Delivery] generarFactura');
+      let numeroFactura: number | null = null;
+      let urlFactura: string | null = null;
+      try {
+        const { numero, url } = await this.facturas.generarFactura(pedidoId);
+        numeroFactura = numero; urlFactura = url;
+      } catch (e) {
+        console.error('[FACTURA][Delivery] Error al generar/subir:', e);
+        this.showToast('No se pudo generar la factura (se continuará con el cierre).', 'danger');
+      }
+      console.timeEnd('[Delivery] generarFactura');
+
+      // 2️⃣ Cambiar a FINALIZADO (no hay mesa para liberar)
+      console.time('[Delivery] cambiarEstado a FINALIZADO');
+      await this.pedidosSrv.cambiarEstadoPedido(pedidoId, PedidoEstado.Finalizado);
+      console.timeEnd('[Delivery] cambiarEstado a FINALIZADO');
+
+      const nroStr = numeroFactura != null ? String(numeroFactura).padStart(8, '0') : '—';
+      this.showToast(
+        numeroFactura
+          ? `Pago confirmado (delivery).\nFactura #${nroStr} enviada.`
+          : 'Pago confirmado (delivery).\n(Factura no generada)',
+        'success'
+      );
+
+      // 3️⃣ Datos del cliente
+      const rolUsuario   = await this.usuariosSrv.obtenerTipoPorId(usuarioId);
+      const emailUsuario = await this.usuariosSrv.obtenerMailPorId(usuarioId);
+      console.log('[Delivery] Cliente:', { rolUsuario, emailUsuario });
+
+      // 4️⃣ Enviar factura por email/push según tipo de cliente
+      if (rolUsuario === 'cliente_registrado' && emailUsuario && urlFactura) {
+        const asunto = 'Factura de tu pedido - Saosa App';
+        const mensajeHTML = `
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
+            <p>Hola <b>${pedido.usuario_nombre ?? ''}</b> 👋</p>
+            <p>Adjuntamos la factura correspondiente a tu pedido.</p>
+            <p>Gracias por elegir <b style="color:#f48c2b;">Saosa App</b>.</p>
+            <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png"
+                alt="Saosa App" width="120" style="display:block;margin:16px 0;" />
+            <p>Saludos,<br/><b style="color:#f48c2b;">Equipo Saosa</b></p>
+          </div>
+        `;
+
+        console.time('[Delivery] enviarEmailConAdjunto');
+        await lastValueFrom(this.emailService.enviarEmailConAdjunto(emailUsuario, asunto, mensajeHTML, urlFactura));
+        console.timeEnd('[Delivery] enviarEmailConAdjunto');
+
+        this.showToast(`Factura enviada a ${emailUsuario}`, 'success', 2500);
+
+        // Push al cliente avisando de la factura
+        this.push.enviarPushAUsuario(
+          usuarioId,
+          'Factura enviada',
+          `Ya tenés la factura #${nroStr} en tu correo (${emailUsuario}).`
+        ).subscribe({ error: (err)=>console.warn('[Push cliente] error', err) });
+
+      } else if (rolUsuario === 'cliente_anonimo') {
+        // Cliente anónimo → push con link de descarga (si la tenemos)
+        if (urlFactura) {
+          this.push.enviarPushDescargaFactura(usuarioId, urlFactura).subscribe({
+            next: () => console.log('[Push] Link de factura enviado (anónimo)'),
+            error: (err) => console.warn('[Push] error envío link factura:', err),
+          });
+          this.showToast('Enviamos una notificación con acceso a la factura.', 'info', 2500);
+        } else {
+          this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
+            .subscribe({ error: (err)=>console.warn('[Push cliente] error', err) });
+        }
+      }
+
+      // 5️⃣ Noti opcional a dueño/supervisor
+      this.push.enviarPushPorRol(
+        ['duenio','supervisor'],
+        'Pago confirmado (delivery)',
+        numeroFactura != null
+          ? `Pedido #${pedidoId} finalizado. Factura #${nroStr}.`
+          : `Pedido #${pedidoId} finalizado. (Factura no generada)`
+      ).subscribe({ error: (err)=>console.warn('[Push due/sup] error', err) });
+
+      // 6️⃣ Refresh de la lista
+      await this.cargar();
+
+    } catch (e:any) {
+      console.error('[ConfirmarPagoDelivery] error:', e);
+      this.showToast(e?.message ?? 'No se pudo confirmar el pago del delivery', 'danger');
+    } finally {
+      this.confirmando.delete(pedidoId);
+    }
+  }
+
+  // Actualiza un pedido en memoria y lo remueve si ya no entra en el filtro actual
+  private actualizarPedidoLocal(pedidoId: number, patch: Partial<Pedido>) {
+    const lista = [...this.pedidos()];
+    const idx = lista.findIndex(p => p.id === pedidoId);
+    if (idx === -1) return;
+
+    const actualizado = { ...lista[idx], ...patch };
+    lista[idx] = actualizado;
+
+    const filtro = this.estado();
+    const entra = (filtro === 'todos') || (actualizado.estado === filtro);
+    this.pedidos.set(entra ? lista : lista.filter(p => p.id !== pedidoId));
+
+    if (!entra) this.total.set(Math.max(0, (this.total() ?? 0) - 1));
+  }
+
+
+
 }

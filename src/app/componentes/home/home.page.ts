@@ -1,3 +1,4 @@
+import { lastValueFrom } from 'rxjs';
 import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge, IonCardHeader, IonCard, IonCardTitle, IonCardContent } from '@ionic/angular/standalone';
@@ -15,6 +16,7 @@ import { UpperCasePipe, TitleCasePipe } from '@angular/common';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 import { Browser } from '@capacitor/browser';
 import { ProductoService } from 'src/app/servicios/producto-service';
+
 
 
 @Component({
@@ -790,6 +792,57 @@ export class HomePage implements OnInit, OnDestroy {
     // Hay mesa asignada y el pedido aún no terminó
     return !!mesa && est !== null && est !== this.PedidoEstado.Finalizado;
   }
+
+
+  async confirmarRecepcionDelivery() {
+    const ped = this.deliveryPedido?.();
+    if (!ped?.id) return;
+    try {
+      await this.pedidos.confirmarRecepcionCliente(ped.id); // Entregado -> Recibido
+      this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
+    } catch (e:any) {
+      this.mostrarToast(e?.message ?? 'No se pudo confirmar la recepción.', 'danger');
+    }
+  }
+
+  async pedirCuentaDelivery() {
+    const ped = this.deliveryPedido?.();
+    if (!ped?.id) return;
+    try {
+      // Recibido -> PagoPendiente
+      await this.pedidos.cambiarEstadoPedido(ped.id, PedidoEstado.PagoPendiente);
+
+      // (Opcional) avisar a due/sup
+      this.push.enviarPushPorRol(
+        ['duenio','supervisor'],
+        'Pago pendiente (delivery)',
+        `El cliente pidió la cuenta del pedido #${ped.id}.`
+      ).subscribe();
+
+      this.mostrarToast('Listo. Tu pedido quedó en Pago pendiente.', 'success');
+    } catch (e:any) {
+      this.mostrarToast(e?.message ?? 'No se pudo pedir la cuenta.', 'danger');
+    }
+  }
+
+  async salirDeDeliveryFinalizado() {
+    try {
+      // 🔹 Limpia el signal correctamente
+      this.deliveryPedido.set(null);
+
+      // 🔹 Limpia storage si lo usás
+      localStorage.removeItem('deliveryPedidoWatched');
+
+      // 🔹 Mensaje
+      this.mostrarToast('Delivery finalizado. Podés hacer un nuevo pedido.', 'info');
+
+      // 🔹 Redirige a home
+      this.router.navigate(['/home']);
+    } catch (e: any) {
+      console.warn('Error al salir del delivery:', e);
+    }
+  }
+
 
 
 

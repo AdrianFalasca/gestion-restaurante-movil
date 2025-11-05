@@ -57,7 +57,6 @@
 
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado && !scanned() &&
           (!deliveryPedido() 
-            || deliveryPedido()!.estado === PedidoEstado.Finalizado 
             || deliveryPedido()!.estado === PedidoEstado.Pendiente)) {
         <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
           🛵 Comida a Domicilio
@@ -65,67 +64,75 @@
       }
 
 
-      <!-- BLOQUE NUEVO: mostrar estado del delivery activo -->
-      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado 
-          && deliveryPedido() 
-          && deliveryPedido()!.estado !== PedidoEstado.Pendiente) {
+<!-- BLOQUE NUEVO: mostrar estado del delivery activo -->
+@if (auth.usuarioActual.rol === Rol.ClienteRegistrado 
+    && deliveryPedido() 
+    && deliveryPedido()!.estado !== PedidoEstado.Pendiente) {
 
-        <ion-card class="ion-margin-top">
-          <ion-card-header>
-            <ion-card-title>
-              🛵 Tu Delivery —
-              <ion-badge [color]="badgeColor(deliveryPedido()?.estado ?? '')">
-                {{ deliveryPedido()?.estado | titlecase }}
-              </ion-badge>
-            </ion-card-title>
-          </ion-card-header>
+  <ion-card class="ion-margin-top">
+    <ion-card-header>
+      <ion-card-title>
+        🛵 Tu Delivery —
+        <ion-badge [color]="badgeColor(deliveryPedido()?.estado ?? '')">
+          {{ deliveryPedido()?.estado | titlecase }}
+        </ion-badge>
+      </ion-card-title>
+    </ion-card-header>
 
-          <ion-card-content>
-            @if (deliveryPedido()?.direccion_texto) {
-              <p>📍 {{ deliveryPedido()?.direccion_texto }}</p>
-            }
+    <ion-card-content>
 
-            @if (entregaEstimadaMin()) {
-              <p class="hint">
-                ⏱️ Espera estimada total: ~{{ entregaEstimadaMin() }} min
-                <small>(prep {{ prepSoloMin() }} + envío 15)</small>
-              </p>
-            }
-
-            <ion-button expand="block" color="primary" (click)="irADeliveryCliente()">
-              Ver / seguir mi delivery
-            </ion-button>
-
-            <!-- Encuestas desde pendiente y siguientes -->
-            @if (deliveryPedido()?.estado === PedidoEstado.Solicitado
-              || deliveryPedido()?.estado === PedidoEstado.Confirmado
-              || deliveryPedido()?.estado === PedidoEstado.EnPreparacion
-              || deliveryPedido()?.estado === PedidoEstado.Listo
-              || deliveryPedido()?.estado === PedidoEstado.Entregado
-              || deliveryPedido()?.estado === PedidoEstado.Recibido
-              || deliveryPedido()?.estado === PedidoEstado.PagoPendiente
-              || deliveryPedido()?.estado === PedidoEstado.Finalizado) {
-              <ion-button expand="block" color="tertiary" class="ion-margin-top" (click)="verEncuestas()">
-                📝 Ver Encuestas
-              </ion-button>
-            }
-
-            <!-- Juegos desde confirmado y siguientes -->
-            @if (deliveryPedido()?.estado === PedidoEstado.Confirmado 
-              || deliveryPedido()?.estado === PedidoEstado.EnPreparacion
-              || deliveryPedido()?.estado === PedidoEstado.Listo
-              || deliveryPedido()?.estado === PedidoEstado.Entregado 
-              || deliveryPedido()?.estado === PedidoEstado.Recibido
-              || deliveryPedido()?.estado === PedidoEstado.PagoPendiente
-              || deliveryPedido()?.estado === PedidoEstado.Finalizado) {
-              <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
-                🎮 Ir a la sala de juegos
-              </ion-button>
-            }
-          </ion-card-content>
-        </ion-card>
+      <!-- Si está FINALIZADO -->
+      @if (deliveryPedido()?.estado === PedidoEstado.Finalizado) {
+        <p>✅ ¡Gracias por tu compra! En breve recibirás tu factura por correo.</p>
+        <ion-button expand="block" color="danger" (click)="salirDeDeliveryFinalizado()">
+          🚪 Salir
+        </ion-button>
       }
+      @else {
 
+        @if (deliveryPedido()?.direccion_texto) {
+          <p>📍 {{ deliveryPedido()?.direccion_texto }}</p>
+        }
+
+        @if (entregaEstimadaMin()) {
+          <p class="hint">
+            ⏱️ Espera estimada total: ~{{ entregaEstimadaMin() }} min
+            <small>(prep {{ prepSoloMin() }} + envío 15)</small>
+          </p>
+        }
+
+        @if (deliveryPedido()?.estado === PedidoEstado.Entregado) {
+          <ion-button expand="block" color="primary" (click)="confirmarRecepcionDelivery()">
+            Confirmar recepción
+          </ion-button>            
+        }
+
+        @if (deliveryPedido()?.estado === PedidoEstado.Recibido) {
+          <ion-button expand="block" color="primary" (click)="pedirCuentaDelivery()">
+            Pedir cuenta
+          </ion-button>      
+        }
+
+        <ion-button expand="block" color="primary" (click)="irADeliveryCliente()">
+          Ver / seguir mi delivery
+        </ion-button>
+
+        <!-- Juegos (no mostrar si está finalizado) -->
+        @if (deliveryPedido()?.estado !== PedidoEstado.Finalizado
+            && (deliveryPedido()?.estado === PedidoEstado.Confirmado 
+            || deliveryPedido()?.estado === PedidoEstado.EnPreparacion
+            || deliveryPedido()?.estado === PedidoEstado.Listo
+            || deliveryPedido()?.estado === PedidoEstado.Entregado 
+            || deliveryPedido()?.estado === PedidoEstado.Recibido
+            || deliveryPedido()?.estado === PedidoEstado.PagoPendiente)) {
+          <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
+            🎮 Ir a la sala de juegos
+          </ion-button>
+        }
+      }
+    </ion-card-content>
+  </ion-card>
+}
 
 
 
