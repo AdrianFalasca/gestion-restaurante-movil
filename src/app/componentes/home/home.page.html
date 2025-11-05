@@ -35,6 +35,16 @@
     <h1>Bienvenido {{ auth.usuarioActual.nombre | uppercase }} {{ auth.usuarioActual.apellido | uppercase }} a
       saosaApp!.</h1>
 
+      @if(auth.usuarioActual.rol === Rol.Delivery){
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/pedidos']">
+        🛵 Ver Pedidos
+      </ion-button>
+      }
+
+
+      <!-- Si es Delivery que muestre el boton de Ver Pedidos y lleve a /pedidos -->
+
+
     @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
         
       <ion-button expand="block" class="ion-margin-top"  [routerLink]="['/reservas']">

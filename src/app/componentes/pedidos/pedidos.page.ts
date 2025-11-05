@@ -127,11 +127,27 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.detallesLoading.set(s);
   }
 
+  private esRol(rol: Rol | string | undefined, r: Rol): boolean {
+    if (!rol) return false;
+    // rol puede ser string o enum; normalizamos a string en minúscula
+    const raw = (typeof rol === 'string' ? rol : String(rol)).toLowerCase();
+    return raw === String(r).toLowerCase();
+  }
+
+  get esDelivery(): boolean {
+    const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
+    return this.esRol(rol, Rol.Delivery);
+  }
+
+
   // ====== Visibilidad de acciones por estado ======
   mostrarRechazar(est: PedidoEstado)      { return est === PedidoEstado.Solicitado; }
   mostrarConfirmar(est: PedidoEstado)     { return est === PedidoEstado.Solicitado; }
   mostrarEntregar(est: PedidoEstado)      { return est === PedidoEstado.Listo; }
   mostrarConfirmarPago(est: PedidoEstado) { return est === PedidoEstado.PagoPendiente; }
+  mostrarMarcarEntregado(est: PedidoEstado) {
+  return est === PedidoEstado.Repartidor;
+}
 
   // estado de botones asincrónicos
   private confirmando = new Set<number>();
@@ -144,17 +160,25 @@ export class PedidosPage implements OnInit, OnDestroy {
     const rolRaw = (this.auth.usuarioActual?.rol ?? '') as string | Rol;
     const rol = (typeof rolRaw === 'string' ? rolRaw : String(rolRaw)).toLowerCase();
 
-    const esDuenio      = rol === Rol.Duenio || rol === 'duenio';
-    const esSupervisor  = rol === Rol.Supervisor || rol === 'supervisor';
-    const esMozo        = rol === Rol.Mozo || rol === 'mozo';
-    const esMaitre      = rol === Rol.Maitre || rol === 'maitre';
+    const esDuenio     = rol === String(Rol.Duenio).toLowerCase();
+    const esSupervisor = rol === String(Rol.Supervisor).toLowerCase();
+    const esMozo       = rol === String(Rol.Mozo).toLowerCase();
+    const esMaitre     = rol === String(Rol.Maitre).toLowerCase();
+    const esDelivery   = rol === String(Rol.Delivery).toLowerCase();
 
+    // Dueño / Supervisor: ven delivery sin mesa (gestión)
     if (esDuenio || esSupervisor) return { soloSinMesa: true, tipo_pedido: 'delivery' };
-    if (esMozo || esMaitre)       return { soloConMesa: true, tipo_pedido: 'salon' };
 
-    // Si todavía no hay rol, devolver vacío para evitar cargar mal
+    // Mozo / Maître: ven salón con mesa
+    if (esMozo || esMaitre) return { soloConMesa: true, tipo_pedido: 'salon' };
+
+    // Delivery: solo pedidos delivery (sin mesa)
+    if (esDelivery) return { soloSinMesa: true, tipo_pedido: 'delivery' };
+
+    // Por defecto, sin filtro especial
     return {};
   }
+
 
   // Esperar el rol antes de la primera carga
   private async esperarRol(maxMs = 4000): Promise<void> {
@@ -169,10 +193,13 @@ export class PedidosPage implements OnInit, OnDestroy {
 
   // ====== Lifecycle ======
   async ngOnInit() {
-    // Esperar rol para que la primera carga no use default
     await this.esperarRol();
 
-    // Si no hay observable de auth listo, usamos un polling liviano para detectar primer rol/cambio
+    // Si el usuario es delivery, por defecto mostramos estado "repartidor"
+    if (this.esDelivery) {
+      this.estado.set(PedidoEstado.Repartidor);
+    }
+
     this.subRol = interval(2000).subscribe(() => {
       const filtros = this.filtrosPorRol();
       const primerPedido = this.pedidos()?.[0];
@@ -189,6 +216,7 @@ export class PedidosPage implements OnInit, OnDestroy {
     await this.cargar();
     this.iniciarRealtime();
   }
+
 
   ngOnDestroy(): void {
     this.detenerRealtime();
@@ -339,6 +367,33 @@ export class PedidosPage implements OnInit, OnDestroy {
         await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
       }
     }
+
+
+  async marcarEntregadoPorDelivery(pedidoId: number) {
+    if (!this.esDelivery) return;
+    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Recibido);
+
+    // Opcional: notificar al cliente
+    const pedido = this.pedidos().find(p => p.id === pedidoId);
+    if (pedido?.usuario_id) {
+      try {
+        await lastValueFrom(
+          this.push.enviarPushAUsuario(
+            pedido.usuario_id,
+            'Pedido recibido',
+            'Tu pedido llegó. Confirmá si lo recibiste correctamente.'
+          )
+        );
+      } catch (e) {
+        console.warn('No se pudo enviar push al cliente', e);
+      }
+    }
+
+  this.showToast('Marcado como entregado al cliente (pendiente de confirmación).', 'success');
+}
+
+
+
 
 
 

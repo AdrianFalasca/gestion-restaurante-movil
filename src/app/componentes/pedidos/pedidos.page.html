@@ -13,7 +13,8 @@
       </ion-buttons>
     </ion-toolbar>
 
-    <ion-toolbar class="toolbar-filtros">
+    <!-- 👇 Ocultamos las pestañas de filtros si es delivery -->
+    <ion-toolbar class="toolbar-filtros" *ngIf="!esDelivery">
       <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
         <ion-segment-button value="todos">Todos</ion-segment-button>
         <ion-segment-button value="solicitado">Solicitado</ion-segment-button>
@@ -26,6 +27,7 @@
         <ion-segment-button value="finalizado">Finalizado</ion-segment-button>
       </ion-segment>
     </ion-toolbar>
+
   </div>
 
   <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
@@ -93,6 +95,17 @@
           <ion-button *ngIf="mostrarEntregar(p.estado)" fill="outline" color="primary" (click)="entregarPedido(p.id)">
             ENTREGAR
           </ion-button>
+
+          <!-- BOTÓN PARA REPARTIDOR -->
+          <ion-button
+            *ngIf="esDelivery && mostrarMarcarEntregado(p.estado)"
+            color="success"
+            (click)="marcarEntregadoPorDelivery(p.id)">
+            ENTREGAR
+          </ion-button>
+
+          
+
         </div>
 
         <!-- Confirmar pago y liberar mesa (solo si está en PagoPendiente y hay mesa asociada) -->
