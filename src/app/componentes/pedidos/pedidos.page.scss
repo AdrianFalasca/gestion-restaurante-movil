@@ -264,3 +264,55 @@ ion-list {
 }
 
 
+/* ===== Modal Ruta: header oscuro + botón "CERRAR" visible ===== */
+.saosa-modal-header {
+  --background: #0f0f0f; /* fondo del header del modal */
+  --color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Botón CERRAR visible y con contraste adecuado */
+.btn-cerrar-saosa {
+  --color: var(--saosa-orange);
+  --ripple-color: transparent;
+  --box-shadow: none;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  height: 36px;
+}
+
+/* Ajustes visuales del contenido real del botón */
+.btn-cerrar-saosa::part(native) {
+  padding: 0 14px;
+  border: 2px solid var(--saosa-orange);
+  border-radius: 9999px;
+  background: rgba(244, 140, 43, 0.18); /* 🔆 más claro que antes */
+  color: var(--saosa-orange-ink);
+  font-weight: 800;
+}
+
+/* Hover y active states */
+.btn-cerrar-saosa:hover::part(native) {
+  background: rgba(244, 140, 43, 0.28);
+}
+.btn-cerrar-saosa:active::part(native) {
+  background: rgba(244, 140, 43, 0.35);
+}
+
+/* opcional: evita que el header quede demasiado plano */
+ion-modal::part(content) {
+  background: #0f0f0f;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.7);
+}
+
+.btn-cerrar-saosa {
+  --background: var(--saosa-orange);
+  --background-hover: #ff9b3f;
+  --background-activated: #ff9b3f;
+  --color: var(--saosa-orange-ink);
+  --border-radius: 9999px;
+  --box-shadow: none;
+  --ripple-color: transparent;
+}
+

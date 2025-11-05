@@ -19,7 +19,7 @@ type OSRMRouteResponse = {
     <div class="map-header">
       <div class="pill">
         <div><strong>Pedido #{{ pedidoId ?? '—' }}</strong></div>
-        <div *ngIf="etaSeg !== null">ETA: {{ (etaSeg!/60) | number:'1.0-0' }} min • {{ (distM!/1000) | number:'1.1-1' }} km</div>
+        <div *ngIf="etaSeg !== null">Tiempo Estimado: {{ (etaSeg!/60) | number:'1.0-0' }} min • {{ (distM!/1000) | number:'1.1-1' }} km</div>
         <div *ngIf="direccionCliente" class="addr">📍 {{ direccionCliente }}</div>
       </div>
     </div>

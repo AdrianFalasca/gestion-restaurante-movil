@@ -7,15 +7,19 @@
         Total:
         <div style="color: black;"><strong>${{ totalConDescuento() | number:'1.2-2' }}</strong></div>
       </ion-col>
+
+      <!-- 👇 Usar ETA real: prep + envío (OSRM) -->
       <ion-col size="6" class="toolbar" style="color: black; border: 1px solid black; font-size: larger;">
         Espera estimada:
         <div style="color: black;">
-          <strong>
-            {{ ubicacionValida() ? (esperaPedido() + 15) : esperaPedido() }} min
-          </strong>
+          <strong>{{ esperaTotal() }} min</strong>
         </div>
         <div style="font-size: 12px; color: #444;">
-          {{ ubicacionValida() ? '(prep ' + esperaPedido() + ' + envío 15)' : '(solo preparación — falta ubicación)' }}
+          {{
+            ubicacionValida()
+              ? '(prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')'
+              : '(solo preparación — falta ubicación)'
+          }}
         </div>
       </ion-col>
     </ion-row>
@@ -129,24 +133,27 @@
 
         <div class="modal-body">
           <div class="content-center">
-          <app-saosa-hero
-            title="🏠 Comida en Casa 🏠"
-            [subtitle]="ubicacionValida()
-                ? ('Dirección: ' + (direccionTexto() || 'a completar')
-                    + ' — Espera total: ' + (esperaPedido() + 15) + ' min'
-                    + '  (prep ' + esperaPedido() + ' + envío 15)')
-                : ('Dirección: ' + (direccionTexto() || 'a completar')
-                    + ' — Espera de preparación: ' + esperaPedido() + ' min'
-                    + '  (agregaremos envío cuando indiques ubicación)')"
-            img="">
-          </app-saosa-hero>
+            <app-saosa-hero
+              title="🏠 Comida en Casa 🏠"
+              [subtitle]="
+                ubicacionValida()
+                  ? ('Dirección: ' + (direccionTexto() || 'a completar')
+                      + ' — Espera total: ' + esperaTotal() + ' min'
+                      + '  (prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')')
+                  : ('Dirección: ' + (direccionTexto() || 'a completar')
+                      + ' — Espera de preparación: ' + esperaPedido() + ' min'
+                      + '  (agregaremos envío cuando indiques ubicación)')
+              "
+              img="">
+            </app-saosa-hero>
 
             <!-- Botón para elegir ubicación en mapa -->
             <ion-button
               expand="block"
               fill="outline"
               color="primary"
-              [disabled]="isProcesando()"
+              [disabled]="isProcesando()
+                          "
               (click)="abrirMapa()">
               📍 {{ lat() && lng() ? 'Modificar mi ubicación' : 'Elegir ubicación en mapa' }}
             </ion-button>
@@ -158,42 +165,40 @@
               Usá el botón “📍 Elegir ubicación en mapa”.
             </p>
 
-
             <!-- Botón para ver la ruta (mismo estilo que el anterior) -->
-             @if (lat() && lng()) {
-               <ion-button
-                 expand="block"
-                 fill="outline"
-                 color="primary"
-                 [disabled]="!ubicacionValida() || isProcesando()"
-                 (click)="verRuta()">
-                 🗺️ Ver ruta estimada
-               </ion-button>
-             }
+            @if (lat() && lng()) {
+              <ion-button
+                expand="block"
+                fill="outline"
+                color="primary"
+                [disabled]="!ubicacionValida() || isProcesando()"
+                (click)="verRuta()">
+                🗺️ Ver ruta estimada
+              </ion-button>
+            }
 
-                <!-- Modal con el mapa de ruta -->
-                <ion-modal [isOpen]="verRutaOpen" (didDismiss)="verRutaOpen = false">
-                  <ng-template>
-                    <ion-header>
-                      <ion-toolbar class="cart-toolbar">
-                        <ion-title>Ruta hacia tu domicilio</ion-title>
-                        <ion-buttons slot="end">
-                          <ion-button (click)="verRutaOpen = false">Cerrar</ion-button>
-                        </ion-buttons>
-                      </ion-toolbar>
-                    </ion-header>
+            <!-- Modal con el mapa de ruta -->
+            <ion-modal [isOpen]="verRutaOpen" (didDismiss)="verRutaOpen = false">
+              <ng-template>
+                <ion-header>
+                  <ion-toolbar class="cart-toolbar">
+                    <ion-title>Ruta hacia tu domicilio</ion-title>
+                    <ion-buttons slot="end">
+                      <ion-button (click)="verRutaOpen = false">Cerrar</ion-button>
+                    </ion-buttons>
+                  </ion-toolbar>
+                </ion-header>
 
-                    <app-route-map
-                      [origenLat]="ORIGEN_LOCAL.lat"
-                      [origenLng]="ORIGEN_LOCAL.lng"
-                      [destinoLat]="lat()!"
-                      [destinoLng]="lng()!"
-                      [direccionCliente]="direccionTexto()"
-                      [pedidoId]="pedidoActual()?.id">
-                    </app-route-map>
-                  </ng-template>
-                </ion-modal>
-
+                <app-route-map
+                  [origenLat]="ORIGEN_LOCAL.lat"
+                  [origenLng]="ORIGEN_LOCAL.lng"
+                  [destinoLat]="lat()!"
+                  [destinoLng]="lng()!"
+                  [direccionCliente]="direccionTexto()"
+                  [pedidoId]="pedidoActual()?.id">
+                </app-route-map>
+              </ng-template>
+            </ion-modal>
 
             <!-- Mensajes de estado -->
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
@@ -262,16 +267,16 @@
               <div slot="end" class="total-pagar">${{ totalConDescuento() | number:'1.2-2' }}</div>
             </ion-item>
 
-            <!-- 👇 Mostrar total solo si hay ubicación; si no, mostrar solo prep -->
+            <!-- 👇 Mostrar total con envío si hay ubicación -->
             @if (ubicacionValida()) {
               <ion-item class="total-item">
                 <ion-label>⏱️ Espera total</ion-label>
                 <div slot="end" class="total-monto">
-                  {{ (esperaPedido() + 15) | number:'1.0-0' }} min
+                  {{ esperaTotal() | number:'1.0-0' }} min
                 </div>
               </ion-item>
               <p class="hint" style="margin:6px 0 0;">
-                (prep {{ esperaPedido() }} + envío 15)
+                (prep {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})
               </p>
             } @else {
               <ion-item class="total-item">
@@ -355,10 +360,8 @@
   <div *ngIf="showFab() && !carritoAbierto()" class="fab-pill-wrapper">
     <ion-button
       class="fab-pedido limpio"
-      (click)="abrirCarrito()
-      "
-      [disabled]="!estaLogueado() || isProcesando()"
-    >
+      (click)="abrirCarrito()"
+      [disabled]="!estaLogueado() || isProcesando()">
       Tu Pedido
     </ion-button>
   </div>

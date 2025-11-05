@@ -20,7 +20,7 @@ import { UsuarioService } from 'src/app/servicios/usuario-service';
 import { EmailService } from 'src/app/servicios/email-service';
 import { AuthService } from 'src/app/servicios/auth-service';
 
-// ⬇️ NUEVO: componente del mapa de ruta
+// componente del mapa de ruta
 import { RouteMapComponent } from 'src/app/comp-reutilizables/route-map/route-map.component';
 
 type EstadoFiltro = PedidoEstado | 'todos';
