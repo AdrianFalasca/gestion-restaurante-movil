@@ -299,7 +299,24 @@ export class PedidosPage implements OnInit, OnDestroy {
         this.showToast(`Se confirmó el pedido #${pedidoId}.!`, 'success');
       } else if (nuevoEstado === PedidoEstado.Entregado) {
         this.showToast(`Se marcó como ENTREGADO el pedido #${pedidoId}.`, 'success');
-      } else {
+      } else if (nuevoEstado === PedidoEstado.Repartidor) {
+        this.showToast(`Pedido #${pedidoId} entregado al repartidor.`, 'success');
+
+        // 🔸 Enviar push al usuario con rol "delivery"
+        this.push.enviarPushPorRol(
+          ['delivery'],
+          'Nuevo pedido para entregar',
+          `Pedido #${pedidoId} está listo para reparto.`
+        ).subscribe({
+          next: () => console.log('[Push] Notificación enviada al repartidor.'),
+          error: (err) => {
+            console.error('[Push] Error al enviar al repartidor:', err);
+            this.showToast('No se pudo notificar al repartidor.', 'danger');
+          },
+        });
+      }
+
+      else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
 
@@ -310,9 +327,20 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-  async entregarPedido(pedidoId: number) {
-    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
-  }
+    async entregarPedido(pedidoId: number) {
+      const rol = this.auth.usuarioActual?.rol as Rol | undefined;
+
+      const esDuenio = rol === Rol.Duenio;
+      const esSupervisor = rol === Rol.Supervisor;
+
+      if (esDuenio || esSupervisor) {
+        await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
+      } else {
+        await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
+      }
+    }
+
+
 
   async confirmarPagoYLiberarMesa(pedidoId: number) {
     this.confirmando.add(pedidoId);

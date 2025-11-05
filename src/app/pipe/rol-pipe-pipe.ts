@@ -33,6 +33,9 @@ export class RolPipePipe implements PipeTransform {
       case Rol.ClienteAnonimo:
         retorno = "Cliente Anónimo";
         break;
+      case Rol.Delivery:
+        retorno = "Repartidor";
+        break;
     }
     return retorno;
   }
