@@ -41,6 +41,7 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+
 @Component({
   standalone: true,
   selector: 'app-delivery-cliente',
@@ -59,6 +60,7 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
   styleUrls: ['./delivery-cliente.page.scss'],
 })
 export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
+  
 
   // Services
   private router       = inject(Router);

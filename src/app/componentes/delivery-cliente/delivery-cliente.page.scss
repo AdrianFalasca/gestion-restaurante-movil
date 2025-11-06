@@ -242,3 +242,58 @@ ion-fab[slot="fixed"] {
 ion-content {
   --padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
+
+/* Subtotal más chico */
+.cart-modal .total-subtotal {
+  font-size: 0.95rem;         /* achica todo el row */
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+}
+
+.cart-modal .total-subtotal ion-label {
+  font-weight: 500;           /* un poco menos “pesado” */
+  opacity: .95;
+}
+
+.cart-modal .total-subtotal .total-monto {
+  font-size: 0.95rem;         /* achica el importe */
+  font-weight: 600;
+  opacity: .95;
+}
+
+/* === Lista sin scroll interno (Plan A) === */
+.cart-modal .pedido-list {
+  max-height: none !important;   /* quita límite de alto */
+  overflow: visible !important;  /* sin scroll interno */
+  border: 1px solid #F48C2A;
+}
+
+/* === Modo compacto (Plan B) === */
+.cart-modal .pedido-list ion-item {
+  --min-height: 42px;            /* más bajo que el default */
+  --inner-padding-top: 4px;
+  --inner-padding-bottom: 4px;
+  --padding-start: 10px;
+  --padding-end: 10px;
+}
+
+.cart-modal .pedido-list ion-label h2 {
+  margin: 0;                     /* sin márgenes extra */
+  line-height: 1.2;
+  font-size: 15px;               /* antes “large” */
+  font-weight: 600;
+}
+
+.cart-modal .pedido-list ion-label h2 + h2 {
+  margin-top: 2px;               /* segunda línea más pegada */
+  font-weight: 500;
+  opacity: .9;
+  font-size: 13px;               /* “$c/u” más chico */
+}
+
+.cart-modal .pedido-list .monto {
+  min-width: 64px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+}

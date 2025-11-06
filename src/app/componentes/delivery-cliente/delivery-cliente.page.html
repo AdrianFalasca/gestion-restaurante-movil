@@ -123,7 +123,7 @@
               -{{ (pedidoActual()?.descuento ?? 0) | number:'1.0-2' }}%
             </ion-badge>
 
-            <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
+            <ion-title> 🏠 Comida en Casa 🍔 </ion-title>
 
             <ion-buttons slot="end">
               <ion-button class="btn-close" strong="true" (click)="cerrarCarrito()">Cerrar</ion-button>
@@ -133,19 +133,20 @@
 
         <div class="modal-body">
           <div class="content-center">
+
+          @if (ubicacionValida()) {
             <app-saosa-hero
-              title="🏠 Comida en Casa 🏠"
               [subtitle]="
-                ubicacionValida()
-                  ? ('Dirección: ' + (direccionTexto() || 'a completar')
-                      + ' — Espera total: ' + esperaTotal() + ' min'
-                      + '  (prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')')
-                  : ('Dirección: ' + (direccionTexto() || 'a completar')
-                      + ' — Espera de preparación: ' + esperaPedido() + ' min'
-                      + '  (agregaremos envío cuando indiques ubicación)')
+                (direccionTexto() || '—')
+                // + ' — Espera total: ' + esperaTotal() + ' min'
+                // + '  (prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')'
               "
               img="">
             </app-saosa-hero>
+          } @else {
+            <!-- Hero sin subtítulo (no muestra dirección ni esperas) -->
+            <app-saosa-hero [subtitle]="''" img=""></app-saosa-hero>
+          }
 
             <!-- Botón para elegir ubicación en mapa -->
             <ion-button
@@ -161,8 +162,7 @@
             <!-- ⚠️ Pista si falta ubicación -->
             <p *ngIf="!(lat() && lng()) || !(direccionTexto() && direccionTexto().trim())"
                class="hint danger" style="margin:8px 0;">
-              Para confirmar el pedido necesitás indicar tu <strong>ubicación</strong>.
-              Usá el botón “📍 Elegir ubicación en mapa”.
+              📍Para confirmar necesitás indicar tu <strong>ubicación</strong>.
             </p>
 
             <!-- Botón para ver la ruta (mismo estilo que el anterior) -->
@@ -241,15 +241,15 @@
               💳 Pagar mi pedido
             </ion-button>
 
-            <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
-              <ion-item *ngFor="let it of resumenPedido()">
-                <ion-label>
-                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.nombre }} </h2>
-                  <h2 style="margin-left: 18px; font-size: large;"><em> ${{ it.precio_unitario }} c/u</em></h2>
-                </ion-label>
-                <div slot="end" class="monto font-size: large;">${{ it.total }}</div>
-              </ion-item>
-            </ion-list>
+<ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
+  <ion-item *ngFor="let it of resumenPedido()">
+    <ion-label>
+      <h2>{{ it.cantidad }} - {{ it.nombre }}</h2>
+      <h2><em>${{ it.precio_unitario }} c/u</em></h2>
+    </ion-label>
+    <div slot="end" class="monto">${{ it.total }}</div>
+  </ion-item>
+</ion-list>
 
             <!-- Totales -->
             <ion-item class="total-item">
@@ -269,26 +269,28 @@
 
             <!-- 👇 Mostrar total con envío si hay ubicación -->
             @if (ubicacionValida()) {
-              <ion-item class="total-item">
-                <ion-label>⏱️ Espera total</ion-label>
+              <ion-item class="total-item espera-total">
+                <ion-label>
+                  ⏱️ Espera total - (preparacion {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})
+                </ion-label>
                 <div slot="end" class="total-monto">
                   {{ esperaTotal() | number:'1.0-0' }} min
                 </div>
               </ion-item>
-              <p class="hint" style="margin:6px 0 0;">
-                (prep {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})
-              </p>
             } @else {
-              <ion-item class="total-item">
-                <ion-label>⏱️ Espera de preparación</ion-label>
+              <ion-item class="total-item espera-total">
+                <ion-label>
+                  ⏱️ Espera de preparación
+                  <p class="hint-inline danger">
+                    Indicá tu ubicación para calcular el tiempo de envío.
+                  </p>
+                </ion-label>
                 <div slot="end" class="total-monto">
                   {{ esperaPedido() | number:'1.0-0' }} min
                 </div>
               </ion-item>
-              <p class="hint danger" style="margin:6px 0 0;">
-                Indicá tu ubicación para calcular el tiempo de envío.
-              </p>
             }
+
 
             <ng-template #vacio>
               <p class="empty">No tenés ítems en el pedido.</p>
