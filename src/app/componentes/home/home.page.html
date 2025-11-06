@@ -114,19 +114,23 @@
         }
 
         @if (deliveryPedido()?.estado === PedidoEstado.Entregado) {
-          <ion-button expand="block" color="primary" (click)="confirmarRecepcionDelivery()">
-            Confirmar recepción
+          <ion-button expand="block" (click)="confirmarRecepcionDelivery()">
+            CONFIRMAR RECEPCIÓN
           </ion-button>            
         }
 
         @if (deliveryPedido()?.estado === PedidoEstado.Recibido) {
-          <ion-button expand="block" color="primary" (click)="pedirCuentaDelivery()">
-            Pedir cuenta
-          </ion-button>      
+          <ion-button
+            expand="block"
+            [routerLink]="['/delivery']"
+            [queryParams]="{ openCart: 1, pago: 1 }">
+            REVISAR Y PAGAR
+          </ion-button>
         }
 
+
         <ion-button expand="block" (click)="irADeliveryCliente()">
-          Ver / seguir mi delivery
+          VER / SEGUIR DELIVERY
         </ion-button>
 
         <!-- Mostrar botón de chat cuando el pedido está en Repartidor -->
