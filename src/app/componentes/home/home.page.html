@@ -41,6 +41,18 @@
       </ion-button>
       }
 
+      @if (auth.usuarioActual.rol === Rol.Delivery && deliveryPedido()?.estado === PedidoEstado.Repartidor && deliveryPedido()?.id) {
+        <ion-button
+          expand="block"
+          class="ion-margin-top"
+          [routerLink]="['/chat-delivery']"
+          [queryParams]="{ pedidoId: deliveryPedido()!.id }">
+          💬 Sala de conversación
+        </ion-button>
+      }
+
+
+
 
       <!-- Si es Delivery que muestre el boton de Ver Pedidos y lleve a /pedidos -->
 
@@ -113,9 +125,23 @@
           </ion-button>      
         }
 
-        <ion-button expand="block" color="primary" (click)="irADeliveryCliente()">
+        <ion-button expand="block" (click)="irADeliveryCliente()">
           Ver / seguir mi delivery
         </ion-button>
+
+        <!-- Mostrar botón de chat cuando el pedido está en Repartidor -->
+        @if (deliveryPedido()?.estado === PedidoEstado.Repartidor) {
+          <ion-button
+            expand="block"
+            [routerLink]="['/chat-delivery']"
+            [queryParams]="{ pedidoId: deliveryPedido()!.id }">
+            💬 Sala de conversación
+          </ion-button>
+        }
+
+
+
+
 
         <!-- Juegos (no mostrar si está finalizado) -->
         @if (deliveryPedido()?.estado !== PedidoEstado.Finalizado

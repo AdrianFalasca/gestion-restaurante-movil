@@ -97,25 +97,34 @@ export class HomePage implements OnInit, OnDestroy {
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
 
-    // 🔹 Cargar y observar pedido DELIVERY si existe
-    const uid = this.auth.usuarioActual?.id;
-    if (uid && this.auth.usuarioActual?.rol === Rol.ClienteRegistrado) {
+    const usuario = this.auth.usuarioActual;
+    const uid = usuario?.id ?? null;
+
+    // 👤 CLIENTE REGISTRADO: tu lógica actual
+    if (uid && usuario?.rol === Rol.ClienteRegistrado) {
       const ped = await this.pedidos.obtenerUltimoDeliveryNoFinalizado(uid);
       this.deliveryPedido.set(ped);
 
       if (ped?.id) {
         await this.calcularEsperaPrepDelivery(ped.id);
         this.iniciarWatcherDelivery(ped.id);
-        this.iniciarWatcherDeliveryDetalles(ped.id); 
+        this.iniciarWatcherDeliveryDetalles(ped.id);
       } else {
         this.iniciarWatcherDelivery(null);
-        this.iniciarWatcherDeliveryDetalles(null);  
+        this.iniciarWatcherDeliveryDetalles(null);
       }
     }
 
+    // 🛵 DELIVERY: cargar pedido en curso (estado Repartidor)
+    if (usuario?.rol === Rol.Delivery) {
+      await this.cargarPedidoActualDeDelivery(); // <- la función que ajustamos antes
+    }
+
+    // Watcher del pedido de mesa (si existe)
     const pid = (this.pedidos as any)?.getPedidoActualId?.() ?? null;
     if (pid) this.iniciarWatcherPedido(pid);
   }
+
 
   private iniciarWatcherDeliveryDetalles(pedidoId: number | null) {
     if (this.deliveryDetalleChannel) {
@@ -842,6 +851,33 @@ export class HomePage implements OnInit, OnDestroy {
       console.warn('Error al salir del delivery:', e);
     }
   }
+
+
+  private async cargarPedidoActualDeDelivery() {
+    if (this.auth.usuarioActual?.rol !== Rol.Delivery) return;
+
+    try {
+      const { data, error } = await this.supa
+        .from('pedidos')
+        .select('*')
+        .eq('tipo_pedido', 'delivery')
+        .eq('estado', PedidoEstado.Repartidor) // usa el enum que ya usás en el resto
+        .order('fecha_hora', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const ped = data ?? null;
+      this.deliveryPedido.set(ped);
+
+      if (ped?.id) this.iniciarWatcherDelivery(ped.id);
+    } catch (e) {
+      console.warn('[Delivery] No se pudo cargar pedido en curso:', e);
+      this.deliveryPedido.set(null);
+    }
+  }
+
 
 
 
