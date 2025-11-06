@@ -35,7 +35,7 @@
   </ion-list>
 </ion-content>
 
-<!-- Composer -->
+<!-- 📝 Composer -->
 <div class="composer">
   <ion-textarea
     autoGrow="true"
@@ -49,9 +49,9 @@
   </ion-textarea>
 
   <ion-button
-    color="tertiary"
+    class="btn-enviar"
     (click)="enviar()"
-    [disabled]="!texto().trim() || !myRole()">
+    [disabled]="!texto().trim() || !(myRole() || '')">
     Enviar
   </ion-button>
 </div>

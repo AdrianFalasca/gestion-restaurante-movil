@@ -28,13 +28,12 @@ ion-list {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.3px;
-  color: #ffe6cc; /* blanco cálido tirando a naranja */
-  background: rgba(0, 0, 0, 0.35); /* fondo translúcido */
+  color: #ffe6cc;
+  background: rgba(0, 0, 0, 0.35);
   border-radius: 8px;
   backdrop-filter: blur(2px);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
-
 
 /* 💬 Burbujas */
 .bubble {
@@ -58,18 +57,11 @@ ion-list {
 /* Mensajes míos (sobre fondo naranja) */
 .msg.me .bubble {
   background: #f48c2b;
-  color: #000; /* texto principal bien negro */
+  color: #000;
   font-weight: 500;
   border: 1px solid rgba(0, 0, 0, 0.25);
 }
 
-/* Refuerzo para subelementos dentro de mis mensajes */
-.msg.me .bubble .text,
-.msg.me .bubble .meta {
-  color: #000 !important;
-}
-
-/* Hora con gris oscuro para no destacar tanto */
 .msg.me .bubble .meta {
   color: rgba(0, 0, 0, 0.6) !important;
 }
@@ -93,7 +85,9 @@ ion-list {
   background: rgba(15, 15, 15, 0.96);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(6px);
-  z-index: 100;
+  z-index: 9999;
+  isolation: isolate;
+  will-change: transform;
 }
 
 .composer ion-textarea {
@@ -103,15 +97,30 @@ ion-list {
   font-size: 15px;
 }
 
-.composer ion-button {
+/* ✅ Botón Enviar */
+.composer .btn-enviar {
   --background: #00d26a;
   --color: #0b0b0b;
-  font-weight: 800;
   --border-radius: 10px;
+  font-weight: 800;
   letter-spacing: 0.4px;
-  transition: 0.2s ease;
+  transition: all 0.2s ease-in-out;
+  --opacity: 1 !important;
+  opacity: 1 !important;
 }
 
-.composer ion-button:active {
-  transform: scale(0.97);
+/* 🌑 Estado apagado (cuando está deshabilitado) */
+.composer .btn-enviar.button-disabled,
+.composer .btn-enviar[disabled] {
+  --background: #145a3a;  /* verde más oscuro y desaturado */
+  --color: #333;          /* texto gris oscuro */
+  opacity: 0.6;           /* más tenue */
+  filter: brightness(0.8);
+  cursor: not-allowed;
+}
+
+/* 🌟 Activo / hover (resalta un poco más) */
+.composer .btn-enviar:not(.button-disabled):hover::part(native) {
+  filter: brightness(1.2);
+  box-shadow: 0 6px 20px rgba(0, 210, 106, 0.4);
 }

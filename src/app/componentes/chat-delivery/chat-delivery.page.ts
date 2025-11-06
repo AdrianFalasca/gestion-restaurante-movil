@@ -4,7 +4,7 @@ import {
   IonList, IonTextarea, IonButton, IonSpinner
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe, NgIf, NgFor } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ChatDeliveryService, ChatMessage, ChatSenderRole } from 'src/app/servicios/chat-delivery.service';
@@ -19,7 +19,7 @@ import { Rol } from 'src/app/enums/enums';
   imports: [
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonList, IonTextarea, IonButton, IonSpinner,
-    CommonModule, DatePipe, NgIf, NgFor, FormsModule, RouterLink
+    CommonModule, DatePipe, NgIf, NgFor, FormsModule
   ],
 })
 export class ChatDeliveryPage implements OnInit, OnDestroy {
@@ -34,7 +34,10 @@ export class ChatDeliveryPage implements OnInit, OnDestroy {
   pedidoId = signal<number | null>(null);
   cargando = signal(true);
   mensajes = signal<ChatMessage[]>([]);
-  texto = signal('');
+  
+  texto = signal<string>(''); // <- importante
+
+  // texto = signal('');
 
   myRole = computed<ChatSenderRole | null>(() => {
     const r = this.auth.usuarioActual?.rol;
