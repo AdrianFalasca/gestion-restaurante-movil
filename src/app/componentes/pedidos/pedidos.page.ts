@@ -388,7 +388,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
-  // Delivery: confirma que lo retiró (EntregadoARepartidor -> Repartidor)
   async confirmarRetiroPorDelivery(pedidoId: number) {
     if (!this.esDelivery) return;
 
@@ -396,11 +395,38 @@ export class PedidosPage implements OnInit, OnDestroy {
       await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
       this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Repartidor as any });
       this.showToast('¡Pedido retirado! En camino al cliente.', 'success');
+
+      // ==============================
+      // 🟢 PUSHES
+      // ==============================
+      // duenio y Supervisor
+      this.push.enviarPushPorRol(
+        ['duenio', 'supervisor'],
+        'Pedido en camino 🚚',
+        `El delivery retiró el pedido #${pedidoId} y ya salió hacia el cliente.`
+      ).subscribe({
+        next: () => console.log('[Push] Enviada a mozo y supervisor'),
+        error: (err) => console.warn('[Push] Error mozo/supervisor', err),
+      });
+
+      // 2Cliente (sin necesidad de pedidoActual)
+      this.push.enviarPushPorRol(
+        ['cliente_registrado'],
+        'Tu pedido ya está en camino 🚚',
+        `¡El delivery está en camino con tu pedido #${pedidoId}!`
+      ).subscribe({
+        next: () => console.log('[Push] Enviada a cliente'),
+        error: (err) => console.warn('[Push] Error cliente', err),
+      });
+      // ==============================
+
     } catch (e) {
       console.warn('No se pudo confirmar el retiro', e);
       this.showToast('No se pudo confirmar el retiro.', 'danger');
     }
   }
+
+
 
   // Delivery: marca entregado al cliente (Repartidor -> Entregado)
   async marcarEntregadoPorDelivery(pedidoId: number) {
@@ -879,5 +905,10 @@ export class PedidosPage implements OnInit, OnDestroy {
     this.pedidos.set(entra ? lista : lista.filter(p => p.id !== pedidoId));
 
     if (!entra) this.total.set(Math.max(0, (this.total() ?? 0) - 1));
+  }
+
+  esDuenoOSupervisor(): boolean {
+    const rol = this.auth.usuarioActual?.rol ?? '';
+    return rol === 'duenio' || rol === 'supervisor';
   }
 }

@@ -4,7 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
   IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
-  IonGrid, IonRow, IonCol
+  IonGrid, IonRow, IonCol, IonSelect, IonSelectOption
 } from '@ionic/angular/standalone';
 
 import { ProductoService } from 'src/app/servicios/producto-service';
@@ -50,6 +50,7 @@ function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): num
     SaosaSpinnerComponent,
     IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonImg,
     IonModal, IonList, IonItem, IonLabel, IonHeader, IonToolbar, IonTitle, IonButtons, IonBadge,
+    IonSelect, IonSelectOption,
     NavbarComponent,
     ToastComponent,
     SaosaHeroComponent,
@@ -129,9 +130,31 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
   lat            = signal<number | null>(null);
   lng            = signal<number | null>(null);
 
-  // === Nueva: vista de ruta dentro del mismo modal
+  // === Vista de ruta dentro del modal
   viendoRuta = signal<boolean>(false);
   ORIGEN_LOCAL = ORIGEN_LOCAL;
+
+  // === Vista de pago
+  pagoAbierto = signal<boolean>(false);
+  propinaPct  = signal<number>(0);
+  abrirPago()  { this.pagoAbierto.set(true); this.carritoAbierto.set(true); }
+  cerrarPago() { this.pagoAbierto.set(false); }
+  totalConPropina(): number {
+    const base = this.totalConDescuento();
+    const p = Math.max(0, Number(this.propinaPct()) || 0);
+    return +(base * (1 + p / 100)).toFixed(2);
+  }
+  async pagarAhora() {
+    const ped = this.pedidoActual();
+    if (!ped?.id) return;
+    try {
+      // Guardar propina (si tu servicio lo soporta)
+      const montoPropina = +(this.totalConDescuento() * (Number(this.propinaPct()) || 0) / 100).toFixed(2);
+      try { await (this.pedidosSrv as any).establecerPropina?.(ped.id, montoPropina); } catch {}
+      await this.pedirCuenta();               // cambia a PagoPendiente y notifica
+      this.pagoAbierto.set(false);
+    } catch {}
+  }
 
   verRuta() {
     if (this.ubicacionValida()) this.viendoRuta.set(true);
@@ -187,22 +210,32 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
 
   mostrarVistaPostEntrega(): boolean {
     const estado = this.pedidoActual()?.estado;
+
+    // ⚠️ Si vengo con ?pago=1 en la URL, no mostrar la vista de agradecimiento
+    const forzarPago = this.route.snapshot.queryParamMap.get('pago') === '1';
+    if (forzarPago) return false;
+
     return estado === PedidoEstado.Recibido;
   }
+
 
   ngOnInit() {
     this.init().catch(console.error);
 
-    // 🔍 Escucha los query params para abrir el modal si venimos del mapa
-    this.route.queryParamMap.subscribe(pm => {
+    // 🔍 query params: abrir carrito / abrir pago
+    this.route.queryParamMap.subscribe(async pm => {
       if (pm.has('openCart') && !this.carritoAbierto()) {
         this.openCartOnArrival = true;
         this.openCartSafelyOnce();
       }
+      if (pm.get('pago') === '1') {
+        const ped = this.pedidoActual();
+        if (ped?.id && ped.estado === PedidoEstado.Recibido) {
+          if (!this.carritoAbierto()) await this.abrirCarrito();
+          setTimeout(() => this.abrirPago(), 150);
+        }
+      }
     });
-
-    console.log('[DELIVERY] state:', window.history?.state);
-    console.log('[DELIVERY] query openCart:', this.route.snapshot.queryParamMap.get('openCart'));
   }
 
   ngOnDestroy() {
@@ -279,7 +312,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
       this.lat.set((pedido as any)?.lat ?? this.lat());
       this.lng.set((pedido as any)?.lng ?? this.lng());
 
-      // ✅ calcular ETA de envío si hay ubicación
+      // ✅ ETA envío
       this.recalcularEnvioETA();
 
       if (pedido?.id) {
@@ -519,7 +552,6 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     const ped = this.pedidoActual();
     if (!ped?.id) return;
 
-    // 🚧 bloquear si falta la ubicación
     if (!this.ubicacionValida()) {
       this.mostrarToast('Indicá tu ubicación para la entrega (📍 botón de mapa).', 'danger', 2600);
       this.carritoAbierto.set(true);
@@ -527,10 +559,32 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     }
 
     this._procesando.set(true);
-    await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
-    this.mostrarToast('✅ Pedido enviado. Te avisamos cuando lo confirmen.', 'success');
-    this.carritoAbierto.set(false);
-    this._procesando.set(false);
+    try {
+      const veniaRechazado = ped.estado === PedidoEstado.Rechazado;
+
+      await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Solicitado);
+
+      const titulo = veniaRechazado ? 'Pedido delivery reenviado' : 'Nuevo pedido delivery';
+      const clienteNombre = this.auth.usuarioActual?.nombre ?? '';
+      const clienteApellido = this.auth.usuarioActual?.apellido ?? '';
+      const clienteLabel = `${clienteNombre} ${clienteApellido}`.trim();
+      const dir = this.direccionTexto() || '—';
+      const eta = this.envioETAmin(); // puede ser null
+      const body =
+        `Pedido #${ped.id} de ${clienteLabel || 'Cliente'}.\n` +
+        `Dirección: ${dir}.\n` +
+        (eta != null ? `ETA envío aprox: ${eta} min.` : 'ETA envío no disponible.');
+
+      this.pushService.enviarPushPorRol(['duenio', 'supervisor'], titulo, body).subscribe();
+
+      this.mostrarToast('✅ Pedido enviado. Te avisamos cuando lo confirmen.', 'success');
+      this.carritoAbierto.set(false);
+    } catch (e) {
+      console.error(e);
+      this.mostrarToast('No se pudo enviar el pedido.', 'danger');
+    } finally {
+      this._procesando.set(false);
+    }
   }
 
   async confirmarRecepcion() {
@@ -540,16 +594,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     try {
       await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.Recibido);
       this.mostrarToast('¡Gracias! Confirmaste la recepción del pedido.', 'success', 2500);
-
-      this.pushService.enviarPushPorRol(
-        ['duenio', 'supervisor'],
-        'Pedido recibido',
-        `El cliente confirmó la recepción del pedido #${ped.id}.`
-      ).subscribe({
-        next: () => console.log('Push enviada a due/sup.'),
-        error: (e) => console.warn('Error enviando push', e)
-      });
-
+      this.pushService.enviarPushPorRol(['duenio', 'supervisor'], 'Pedido recibido', `El cliente confirmó la recepción del pedido #${ped.id}.`).subscribe();
       this.router.navigate(['/home'], { replaceUrl: true });
     } catch (e) {
       console.error(e);
@@ -576,13 +621,7 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
     try {
       await this.pedidosSrv.cambiarEstadoPedido(ped.id, PedidoEstado.PagoPendiente);
       this.mostrarToast('💳 Tu pedido pasó a pago pendiente. En breve te contactarán.', 'info');
-
-      this.pushService.enviarPushPorRol(
-        ['duenio', 'supervisor'],
-        'Pago pendiente',
-        `El cliente ${this.auth.usuarioActual?.nombre ?? ''} confirmó recepción y pidió la cuenta (Pedido #${ped.id}).`
-      );
-
+      this.pushService.enviarPushPorRol(['duenio', 'supervisor'], 'Pago pendiente', `El cliente ${this.auth.usuarioActual?.nombre ?? ''} confirmó recepción y pidió la cuenta (Pedido #${ped.id}).`).subscribe();
       this.router.navigate(['/home'], { replaceUrl: true });
     } catch (err) {
       console.error(err);
@@ -622,5 +661,10 @@ export class DeliveryClientePage implements OnInit, OnDestroy, AfterViewInit {
       const kmh = 25; // urbano promedio
       this.envioETAmin.set(Math.max(5, Math.ceil((dM/1000) / kmh * 60)));
     }
+  }
+
+
+  esRecibido(): boolean {
+    return this.pedidoActual()?.estado === PedidoEstado.Recibido;
   }
 }

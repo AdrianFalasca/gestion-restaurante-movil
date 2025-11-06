@@ -877,13 +877,26 @@ async verMiMesaEscaneando() {
   async confirmarRecepcionDelivery() {
     const ped = this.deliveryPedido?.();
     if (!ped?.id) return;
+
     try {
-      await this.pedidos.confirmarRecepcionCliente(ped.id); // Entregado -> Recibido
+      // Entregado -> Recibido en backend
+      await this.pedidos.confirmarRecepcionCliente(ped.id);
+
+      // Reflejar en UI inmediatamente (opcional, pero se ve mejor)
+      this.deliveryPedido.set({ ...(ped as any), estado: this.PedidoEstado.Recibido });
+
       this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
-    } catch (e:any) {
+
+      // 👇 Ir directo al detalle con el pago abierto
+      this.router.navigate(['/delivery'], {
+        queryParams: { openCart: 1, pago: 1 },
+        replaceUrl: true,
+      });
+    } catch (e: any) {
       this.mostrarToast(e?.message ?? 'No se pudo confirmar la recepción.', 'danger');
     }
   }
+
 
   async pedirCuentaDelivery() {
     const ped = this.deliveryPedido?.();
