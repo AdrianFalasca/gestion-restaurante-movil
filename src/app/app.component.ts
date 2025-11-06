@@ -37,10 +37,10 @@ export class AppComponent implements OnInit {
   async ngOnInit() {
 
 
-    setInterval(() => {
+    /*setInterval(() => {
     this.reservas.expirarVencidas().catch(() => {});
-  }, 120000); // cada 2 min checkea la reserva
-
+  }, 120000); // cada 2 min checkea la reserva */
+               
     await this.initializeSocialLogin();
 
 

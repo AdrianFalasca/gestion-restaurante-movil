@@ -60,7 +60,7 @@ export class ReservasAdminPage implements OnInit {
     return u?.nombre || u?.email || `Usuario ${String(id).slice(0,6)}`;
   };
 
-  // ordenar mesas: disponibles primero
+
   mesasOrdenadas = computed(() => {
     const arr = [...(this.mesasTodas() ?? [])];
     return arr.sort((a, b) => {
@@ -173,22 +173,7 @@ async confirmar(r: Reserva, mesaId: number, mesaNumero?: string) {
 }
 
 
-private async enviarEmailConfirmacion(
-  r: Reserva,
-  nombreCliente: string,         
-  mesaNumero?: string             
-) {
-  const clienteMail = 'adrifalasca@hotmail.com'; 
-  const fecha = fechaAdminDisplay(r.fecha_hora);
 
-  const html = this.htmlMail(`
-    <h3>Hola, ${nombreCliente}👋  ¡Tu reserva para la fecha y hora ${fecha}hs fue <b>confirmada</b> por el staff de <b style="color: #f48c2b;" >Saosa App</b>!.</h3>
-    <h4>Te asignamos la mesa #${mesaNumero}.</h4>
-    <p>Te esperamos. Recordá que la mesa se mantiene 45 minutos.</p>
-  `);
-
-  await this.email.enviarEmail(clienteMail, 'Reserva confirmada – SAOSA', html).toPromise();
-}
 
 
   async rechazar(r: Reserva) {
@@ -212,22 +197,35 @@ private async enviarEmailConfirmacion(
   }
 }
 
-private async enviarEmailRechazo(
-  r: Reserva,
-  nombreCliente: string,    
-  motivo: string
-) {
-  const clienteMail = 'adrifalasca@hotmail.com';
-  const html = this.htmlMail(`
-    <h3>Hola, ${nombreCliente}.👋 !Lamentamos informarte que tu reserva fue <b>rechazada</b> por el staff de <b style="color: #f48c2b;" >Saosa App!.</b> </h3>
-    <h4>Motivo del rechazo: ${motivo}.</h4>
-    <p>Podés volver a intentar en otros horarios.</p>
-  `);
-  await this.email.enviarEmail(clienteMail, 'Reserva rechazada – SAOSA', html).toPromise();
+private statusBox(
+  variant: 'ok' | 'error',
+  inner: string
+): string {
+  const bg =
+    variant === 'ok'
+      ? 'rgba(27, 234, 4, 0.293)'
+      : 'rgba(234, 4, 4, 0.293)';
+  const border =
+    variant === 'ok'
+      ? '1px solid rgba(27, 234, 4, 0.45)'
+      : '1px solid rgba(234, 4, 4, 0.45)';
+
+  return `
+    <div style="background-color:${bg}; border:${border}; border-radius:8px; padding:12px 14px; margin:12px 0;">
+      ${inner}
+    </div>
+  `;
 }
 
+private firmaSaosa(): string {
+  return `
+    <p style="margin-top:16px">Saludos,<br>
+      <b style="color:#f48c2b;">Equipo de Saosa App.</b>
+    </p>
+  `;
+}
 
-  private htmlMail(inner: string): string {
+private htmlMail(inner: string): string {
   return `
   <div style="font-family: Verdana, Geneva, Tahoma, sans-serif; background:#f6f7fb; color:#1f2937; padding:24px;">
     <div style="max-width:660px;margin:0 auto;background:#ffffff;border-radius:16px;padding:24px;border:1px solid #e5e7eb; box-shadow:0 6px 20px rgba(0,0,0,0.06);">
@@ -240,16 +238,68 @@ private async enviarEmailRechazo(
 
       <div style="font-size:15px;line-height:1.7; color:#111827;">
         ${inner}
+        <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0"/>
+        <p style="font-size:12px;color:#6b7280;margin:0;">
+          Este es un correo automático. No respondas a este mensaje.
+        </p>
       </div>
-
-      <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0"/>
-
-      <p style="font-size:12px;color:#6b7280;margin:0;">
-        Este es un correo automático. No respondas a este mensaje.
-      </p>
     </div>
   </div>`;
 }
+
+
+private async enviarEmailRechazo(
+  r: Reserva,
+  nombreCliente: string,
+  motivo: string
+) {
+  const clienteMail = 'adrifalasca@hotmail.com';
+  const fecha = fechaAdminDisplay(r.fecha_hora);
+
+  const inner = `
+    <p>Hola <b>${nombreCliente}</b> 👋</p>
+    ${this.statusBox('error', `
+      <p>Lamentamos informarte que tu reserva para <b>${fecha} hs</b> fue <b>rechazada</b> por el staff de <b style="color:#f48c2b;">Saosa App</b>.</p>
+      <p><b>Motivo del rechazo:</b> ${motivo}.</p>
+    `)}
+    <p>Podés volver a intentar en otros horarios.</p>
+    ${this.firmaSaosa()}
+  `;
+
+  const html = this.htmlMail(inner);
+
+  await this.email
+    .enviarEmail(clienteMail, 'Reserva rechazada – SAOSA', html)
+    .toPromise();
+}
+
+// === CONFIRMACIÓN (bloque VERDE) ===
+private async enviarEmailConfirmacion(
+  r: Reserva,
+  nombreCliente: string,
+  mesaNumero?: string
+) {
+  const clienteMail = 'adrifalasca@hotmail.com';
+  const fecha = fechaAdminDisplay(r.fecha_hora);
+
+  const inner = `
+    <p>Hola <b>${nombreCliente}</b> 👋</p>
+    ${this.statusBox('ok', `
+      <p>¡Tu reserva para <b>${fecha} hs</b> fue <b>confirmada</b> por el staff de <b style="color:#f48c2b;">Saosa App</b>!</p>
+      ${mesaNumero ? `<p>Te asignamos la mesa <b>#${mesaNumero}</b>.</p>` : ''}
+    `)}
+    <p>Te esperamos. Recordá que la mesa se mantiene 45 minutos.</p>
+    ${this.firmaSaosa()}
+    
+  `;
+
+  const html = this.htmlMail(inner);
+
+  await this.email
+    .enviarEmail(clienteMail, 'Reserva confirmada – SAOSA', html)
+    .toPromise();
+}
+
 
 
   // trackBy helpers

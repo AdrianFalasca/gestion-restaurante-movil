@@ -1,18 +1,11 @@
 <app-navbar></app-navbar>
 
 <ion-content class="bg-saosa" [fullscreen]="true" [scrollY]="true">
-
   <section class="hero">
- 
-    @if(heroTitle){
-      <h1 class="hero-title">{{ heroTitle }}</h1>
-    }
-    @if(heroSubtitle){
-      <h3 class="hero-subtitle">{{ heroSubtitle }}</h3>
-    }
+    @if(heroTitle){ <h1 class="hero-title">{{ heroTitle }}</h1> }
+    @if(heroSubtitle){ <h3 class="hero-subtitle">{{ heroSubtitle }}</h3> }
   </section>
 
-  <!-- Card de reserva alineada al hero -->
   <section class="hero-card">
     <header class="hero-card__header">
       <h2 class="hero-card__title">Elegí fecha y hora</h2>
@@ -20,26 +13,22 @@
     </header>
 
     <div class="dt-wrap">
-    <ion-datetime
-      class="saosa-datetime"
-      presentation="date-time"
-      [locale]="'es-AR'"
-      hour-cycle="h23"
-      [preferWheel]="true"
-      [minuteValues]="[0]"
-      [hourValues]="horasPermitidas"
-      [min]="minIso()"
-      [max]="maxIso()"
-      [ngModel]="r()"
-      (ngModelChange)="r.set($event)">
-    </ion-datetime>
+      <ion-datetime
+        class="saosa-datetime"
+        presentation="date-time"
+        [locale]="'es-AR'"
+        hour-cycle="h23"
+        [preferWheel]="true"
+        [minuteValues]="[0]"
+        [hourValues]="horasPermitidas"
+        [min]="minIso()"
+        [max]="maxIso()"
+        [ngModel]="r()"
+        (ngModelChange)="r.set($event)">
+      </ion-datetime>
     </div>
 
-    <ion-button
-      expand="block"
-      class="hero-cta"
-      [disabled]="creando() || !r()"
-      (click)="crearUna()">
+    <ion-button expand="block" class="hero-cta" [disabled]="creando() || !r()" (click)="crearUna()">
       <ng-container *ngIf="!creando(); else cargando">
         <ion-icon slot="start" name="calendar"></ion-icon>
         Solicitar reserva
@@ -48,8 +37,53 @@
         <ion-spinner name="circular" slot="start"></ion-spinner>
         Reservando ...
       </ng-template>
+      
     </ion-button>
+   
   </section>
+
+
+<ion-button expand="block" fill="outline" class="mis-reservas-btn" (click)="irAMisReservas()">
+       
+   <ion-icon slot="start" name="list-outline"></ion-icon>Reservas
+      </ion-button>
+
+<!-- Mis reservas -->
+<section class="reservas-listado" id="mis-reservas" #misReservasRef>
+    <h1 class="list-title">Mis reservas</h1>
+    <ng-container *ngIf="reservasUI().length > 0; else vacioTpl">
+      <div class="cards">
+        <ion-card class="res-card" *ngFor="let r of reservasUI()"> <ion-card-header class="res-header">
+           <ion-card-title class="res-title"> {{ r.titulo }} 
+            <ion-badge [color]="r.chipTone" class="res-badge">{{ r.estado }}</ion-badge> 
+          </ion-card-title> <ion-card-subtitle class="res-subt">{{ r.subtitulo }}</ion-card-subtitle>
+         </ion-card-header> <div class="res-body"> <div class="res-line"> <span class="label">Horario:</span> <span class="value">{{ r.fechaStr }}</span> 
+        </div> <div class="res-line"> <span class="label">Ventana (±45’):</span> <span class="value">{{ r.ventanaStr }}</span> </div> 
+        <p class="res-hint">Podés ingresar 45 minutos antes y hasta 45 minutos después del horario reservado.</p> </div> </ion-card> </div> </ng-container>
+     
+ 
+<ng-template #cargandoListaTpl>
+    <div class="loading-wrap">
+      Cargando tus reservas…
+    </div>
+  </ng-template>
+
+  <ng-template #vacioTpl>
+    <div class="empty-wrap">
+      <ion-icon name="time-outline"></ion-icon>
+      <p>No tenés reservas cargadas.</p>
+    </div>
+  </ng-template>
+</section>
+
+
+<saosa-spinner
+  [show]="creando()"
+  backdrop="dark"
+  [size]="140"
+  [speedSec]="1.2"
+  logoSrc="assets/imgs/logo_transparente.png">
+</saosa-spinner>
 
   <!-- toasts -->
   @for (t of toasts; track t.id) {

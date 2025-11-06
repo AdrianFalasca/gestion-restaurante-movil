@@ -27,7 +27,8 @@
 .hero-card {
   width: min(92%, 520px);
   height: min(65%);
-  margin: 1rem auto 2rem;
+  margin: 1rem auto .5rem;
+  
   padding: 20px;
   border-radius: 16px;
   background: rgba(18,18,20,.52);
@@ -111,3 +112,115 @@ ion-content.bg-saosa {
   max-width: 100%;
 }
 
+
+.reservas-listado {
+  width: min(92%, 520px);
+  margin: 0 auto 32px;
+  padding: 0 2px;
+
+  .list-title {
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.8rem;
+    margin: 20px;
+    text-align: center;
+  }
+
+  .cards {
+    display: grid;
+    gap: 12px;
+  }
+
+  .res-card {
+    background: rgba(18,18,20,.52);
+    border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(6px);
+    border-radius: 16px;
+  }
+
+  .res-header {
+    padding: 14px 16px 6px 16px;
+    text-align: left;
+  }
+
+  .res-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+
+  .res-badge {
+    margin-left: auto;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+  }
+
+  .res-subt {
+    color: rgba(255,255,255,.85);
+    margin-top: 4px;
+    font-weight: 600;
+    font-size: .95rem;
+  }
+
+  .res-body {
+    padding: 8px 16px 14px 16px;
+  }
+
+  .res-line {
+    display: flex;
+    gap: 8px;
+    margin: 6px 0;
+    .label { color: rgba(255,255,255,.7); min-width: 116px; }
+    .value { color: #fff; font-weight: 700; }
+  }
+
+  .res-hint {
+    margin-top: 10px;
+    color: rgba(255,255,255,.7);
+    font-size: .9rem;
+  }
+
+
+  .loading-wrap, .empty-wrap {
+    display: grid; place-items: center;
+    color: rgba(255,255,255,.85);
+    gap: 8px; padding: 24px 0;
+    ion-icon { font-size: 28px; opacity: .85; }
+  }
+}
+
+
+.hero-cta {
+  --background: orange;
+  --color: #0b0c1a;
+  border-radius: 16px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  box-shadow:
+    0 0 0 2px rgba(255,183,3,.25) inset,
+    0 12px 24px rgba(255,183,3,.15),
+    0 0 18px rgba(255,183,3,.35);
+}
+
+
+.reservas-listado ion-card,
+.reservas-listado ion-badge,
+.reservas-listado ion-label {
+  max-width: 100%;
+}
+
+.mis-reservas-btn {
+  --border-radius: 14px;
+  --color: #f8f8f8;
+  --border-color: rgba(255,255,255,.25);
+  margin: auto;
+  margin-top: 1px;
+  margin-bottom: 50px;
+  width: min(40%, 300px);
+  align-items: center;
+
+}

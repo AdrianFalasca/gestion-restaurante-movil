@@ -15,7 +15,7 @@ import { UpperCasePipe, TitleCasePipe } from '@angular/common';
 import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-spinner.component';
 import { Browser } from '@capacitor/browser';
 import { ProductoService } from 'src/app/servicios/producto-service';
-
+import { dentroDeVentana } from 'src/app/utils/ventana-reserva';
 
 @Component({
   selector: 'app-home',
@@ -501,49 +501,84 @@ export class HomePage implements OnInit, OnDestroy {
     this.verMiMesaEscaneando();
   }
 
-  async verMiMesaEscaneando() {
-    try {
-      this.isVerificandoMesa.set(true);
+async verMiMesaEscaneando() {
+  try {
+    this.isVerificandoMesa.set(true);
 
-      const txt = await this.qr.leerTextoQR();
-      if (!txt) throw new Error('No se leyó ningún QR');
+    const txt = await this.qr.leerTextoQR();
+    if (!txt) throw new Error('No se leyó ningún QR');
 
-      const numeroQR = this.mesas.parseMesaIdFromQr(String(txt));
-      if (!numeroQR || Number.isNaN(numeroQR)) throw new Error('QR inválido: no se detectó número de mesa.');
+    const numeroQR = this.mesas.parseMesaIdFromQr(String(txt));
+    if (!numeroQR || Number.isNaN(numeroQR)) throw new Error('QR inválido: no se detectó número de mesa.');
 
-      const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
-      const miUsuarioId = this.auth.usuarioActual?.id ?? null;
+    const miUsuarioId = this.auth.usuarioActual?.id ?? null;
+    if (miUsuarioId == null) throw new Error('No estás autenticado.');
 
-      if (miUsuarioId == null || asignadoId !== miUsuarioId || asignadoId == null) {
-        (await this.toast.create({
-          message: `El QR no corresponde a tu mesa asignada.`,
-          duration: 2200,
-          color: 'danger',
-        })).present();
-        this.mesaVerificada.set(false);
-        this.clearMesaVerificadaNumeroCache();
-        return;
-      }
+    // 1) Validar que la mesa del QR esté asignada a este usuario
+    const asignadoId = await this.mesas.getUsuarioAsignadoIdPorNumero(numeroQR);
+    if (asignadoId !== miUsuarioId) {
+      (await this.toast.create({
+        message: `El QR no corresponde a tu mesa asignada.`,
+        duration: 2200, color: 'danger',
+      })).present();
+      this.mesaVerificada.set(false);
+      this.clearMesaVerificadaNumeroCache();
+      return;
+    }
 
-      const numeroAsignadoActual = this.verMenu()?.numero_de_mesa ?? null;
-      if (numeroAsignadoActual == null || numeroAsignadoActual !== numeroQR) {
-        (await this.toast.create({
-          message: `El QR leído (${numeroQR}) no coincide con tu mesa asignada (${numeroAsignadoActual ?? '—'}).`,
-          duration: 2600,
-          color: 'warning',
-        })).present();
-        this.mesaVerificada.set(false);
-        this.clearMesaVerificadaNumeroCache();
-        return;
-      }
+    // 2) FAST-PATH: si hay reserva CONFIRMADA para ESA mesa dentro de ±45', hago check-in y ocupo
+    const { data: mesaRow, error: eMesa } = await this.supa
+      .from('mesas')
+      .select('id, numero_de_mesa, estado, usuario_asignado_id')
+      .eq('numero_de_mesa', numeroQR)
+      .maybeSingle();
+    if (eMesa) throw eMesa;
+    if (!mesaRow) throw new Error('Mesa no encontrada.');
 
-      // Cache número mesa
-      this.setMesaNumeroCache(numeroQR);
+    const { data: rsv, error: eR } = await this.supa
+      .from('reservas')
+      .select('id, fecha_hora, estado, checked_in')
+      .eq('cliente_id', miUsuarioId)
+      .eq('mesa_id', mesaRow.id)
+      .eq('estado', 'confirmada')
+      .eq('checked_in', false)
+      .order('fecha_hora', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (eR) throw eR;
 
-      // Chequear estado del último pedido (mesa + usuario)
+    if (rsv && dentroDeVentana(rsv.fecha_hora, 45)) {
+      // check-in + ocupar
+      const { error: eU1 } = await this.supa
+        .from('reservas')
+        .update({ checked_in: true, estado: 'checkin' })
+        .eq('id', rsv.id);
+      if (eU1) throw eU1;
+
+      const { error: eU2 } = await this.supa
+        .from('mesas')
+        .update({ estado: 'ocupada' })
+        .eq('id', mesaRow.id)
+        .eq('usuario_asignado_id', miUsuarioId);
+      if (eU2) throw eU2;
+
+      // Estado local y feedback
+      this.zone.run(() => {
+        this.verMenu.set({ ...mesaRow, estado: 'ocupada' } as any);
+        this.mesaVerificada.set(true);
+        this.setMesaNumeroCache(numeroQR);
+        this.setMesaVerificadaNumeroCache(numeroQR);
+      });
+
+      (await this.toast.create({
+        message: `¡Bienvenido! Check-in realizado en mesa #${numeroQR}.`,
+        duration: 2200, color: 'success',
+      })).present();
+
+      // Pedido (misma lógica que ya tenías)
       const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
 
-      if (!ultimo || ultimo.estado === PedidoEstado.Finalizado) {
+      if (!ultimo || ultimo.estado === this.PedidoEstado.Finalizado) {
         this.pedidoActual.set(null);
         (this.pedidos as any)?.clearPedidoActualId?.();
         (this.pedidos as any)?.setCurrentPedidoId?.(null);
@@ -557,44 +592,80 @@ export class HomePage implements OnInit, OnDestroy {
         this.ultimoPedidoEstado = nuevo.estado;
         (this.pedidos as any)?.setPedidoActualId?.(nuevo.id);
         (this.pedidos as any)?.setCurrentPedidoId?.(nuevo.id);
-
         this.iniciarWatcherPedido(nuevo.id);
       } else {
-        // Caso normal
         this.ultimoPedidoEstado = ultimo.estado;
         this.pedidoActual.set(ultimo);
         (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
         (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
         this.iniciarWatcherPedido(ultimo.id);
-
-        if (ultimo.estado === PedidoEstado.Confirmado) {
-          this.pedidoConfirmado.set(true);
-        }
+        if (ultimo.estado === this.PedidoEstado.Confirmado) this.pedidoConfirmado.set(true);
       }
 
-      // ✅ Mesa verificada: habilitar botón y persistir
-      this.mesaVerificada.set(true);
-      this.setMesaVerificadaNumeroCache(numeroQR);
+      return; // 👈 cortamos acá: fast-path completo
+    }
 
+    // 3) Fallback: no hay reserva en ventana → exigimos que coincida con verMenu()
+    const numeroAsignadoActual = this.verMenu()?.numero_de_mesa ?? null;
+    if (numeroAsignadoActual == null || numeroAsignadoActual !== numeroQR) {
       (await this.toast.create({
-        message: `Mesa verificada ✔️. Ya podés tocar "Ver menú".`,
-        duration: 2200,
-        color: 'tertiary',
+        message: `El QR leído (${numeroQR}) no coincide con tu mesa asignada (${numeroAsignadoActual ?? '—'}).`,
+        duration: 2600, color: 'warning',
       })).present();
-
-    } catch (e: any) {
-      console.error(e);
       this.mesaVerificada.set(false);
       this.clearMesaVerificadaNumeroCache();
-      (await this.toast.create({
-        message: e?.message ?? 'Error al escanear el QR.',
-        duration: 2600,
-        color: 'danger',
-      })).present();
-    } finally {
-      this.isVerificandoMesa.set(false);
+      return;
     }
+
+    // 4) Verificación normal (tu flujo original)
+    this.setMesaNumeroCache(numeroQR);
+    const ultimo = await this.pedidos.obtenerUltimoPedidoPorMesaUsuario(numeroQR, miUsuarioId);
+
+    if (!ultimo || ultimo.estado === this.PedidoEstado.Finalizado) {
+      this.pedidoActual.set(null);
+      (this.pedidos as any)?.clearPedidoActualId?.();
+      (this.pedidos as any)?.setCurrentPedidoId?.(null);
+
+      const nuevo = await this.pedidos.getOrCreatePedidoPendiente({
+        mesaNumero: numeroQR,
+        usuarioId: miUsuarioId
+      });
+
+      this.pedidoActual.set(nuevo);
+      this.ultimoPedidoEstado = nuevo.estado;
+      (this.pedidos as any)?.setPedidoActualId?.(nuevo.id);
+      (this.pedidos as any)?.setCurrentPedidoId?.(nuevo.id);
+      this.iniciarWatcherPedido(nuevo.id);
+    } else {
+      this.ultimoPedidoEstado = ultimo.estado;
+      this.pedidoActual.set(ultimo);
+      (this.pedidos as any)?.setPedidoActualId?.(ultimo.id);
+      (this.pedidos as any)?.setCurrentPedidoId?.(ultimo.id);
+      this.iniciarWatcherPedido(ultimo.id);
+      if (ultimo.estado === this.PedidoEstado.Confirmado) this.pedidoConfirmado.set(true);
+    }
+
+    this.mesaVerificada.set(true);
+    this.setMesaVerificadaNumeroCache(numeroQR);
+
+    (await this.toast.create({
+      message: `Mesa verificada ✔️. Ya podés tocar "Ver menú".`,
+      duration: 2200, color: 'tertiary',
+    })).present();
+
+  } catch (e: any) {
+    console.error(e);
+    this.mesaVerificada.set(false);
+    this.clearMesaVerificadaNumeroCache();
+    (await this.toast.create({
+      message: e?.message ?? 'Error al escanear el QR.',
+      duration: 2600, color: 'danger',
+    })).present();
+  } finally {
+    this.isVerificandoMesa.set(false);
   }
+}
+
 
   // Abre el menú de la mesa actual (usa asignada o cache)
   irAlMenu() {

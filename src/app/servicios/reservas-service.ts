@@ -1,6 +1,34 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth-service';
-import { Rol } from '../enums/enums';
+
+
+
+
+function localPickToUTC(isoFromPicker: string): string {
+  // Parseo manual de componentes YYYY-MM-DDTHH:mm[:ss] ignorando zona si viene
+  const m = isoFromPicker.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/
+  );
+  if (!m) {
+
+    return new Date(isoFromPicker).toISOString();
+  }
+  const [_, y, mo, d, h, mi, s] = m;
+  // Construir Date LOCAL con esos componentes
+  const local = new Date(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(mi),
+    s ? Number(s) : 0,
+    0
+  );
+  // Devolver en UTC (Z) para guardar en DB
+  return local.toISOString();
+}
+
+
 
 export type EstadoReserva = 'pendiente'|'confirmada'|'rechazada'|'expirada'|'cancelada'|'checkin';
 
@@ -26,33 +54,24 @@ async crear(fechaISO: string): Promise<Reserva> {
   const user = this.auth.usuarioActual;
   if (!user) throw new Error('Usuario no autenticado');
 
-  
-  const esClienteRegistrado =
-    user.rol === Rol.ClienteRegistrado ||
-    (String(user.rol).toLowerCase().includes('cliente') && String(user.rol).toLowerCase().includes('registr'));
+  // Normalizá SIEMPRE la selección como hora LOCAL → UTC
+  const isoUTC = localPickToUTC(fechaISO);
 
-  if (!esClienteRegistrado) {
-    throw new Error('Sólo clientes registrados pueden reservar');
-  }
-
-  
-  const f = new Date(fechaISO);
-  if (isNaN(f.getTime())) throw new Error('Fecha inválida');
-
+ 
+  const seleccionLocal = new Date(isoUTC); 
   const ahora = new Date();
-  if (f.getTime() <= ahora.getTime()) {
+  if (isNaN(seleccionLocal.getTime())) throw new Error('Fecha inválida');
+  if (seleccionLocal.getTime() <= ahora.getTime())
     throw new Error('La reserva debe ser a futuro');
-  }
 
- const { error } = await this.db
-  .from('reservas')
-  .insert({ cliente_id: user.id, fecha_hora: fechaISO }); // ✅
+  const { error } = await this.db
+    .from('reservas')
+    .insert({ cliente_id: user.id, fecha_hora: isoUTC });
+  if (error) throw error;
 
-if (error) throw error;
-
-
-return { } as any; 
+  return {} as any;
 }
+
 
   async listarPendientes(): Promise<Reserva[]> {
     const { data, error } = await this.db
@@ -89,11 +108,11 @@ return { } as any;
    
     const { data: r, error: e0 } = await this.db
       .from('reservas')
-      .select('fecha_hora')
+      .select('fecha_hora, cliente_id')
       .eq('id', reservaId)
       .maybeSingle();
     if (e0) throw e0;
-    if (!r?.fecha_hora) throw new Error('Reserva inexistente');
+    if (!r?.fecha_hora || !r?.cliente_id) throw new Error('Reserva inexistente');
 
     if (await this.existeConflictoMismoMinuto(mesaId, r.fecha_hora)) {
       throw new Error('Ya existe una reserva para esa mesa en ese minuto');
@@ -108,7 +127,7 @@ return { } as any;
 
       const { error: e2 } = await this.db
         .from('mesas')
-        .update({ estado: 'reservada', usuario_asignado_id: null })
+        .update({ estado: 'reservada', usuario_asignado_id: r.cliente_id })
         .eq('id', mesaId);
       if (e2) throw e2;
     } catch (err: any) {
@@ -154,8 +173,24 @@ return { } as any;
     return (data ?? []) as Reserva[];
   }
 
-  async expirarVencidas(): Promise<void> {
-    const { error } = await this.db.rpc('reservas_expirar_vencidas');
-    if (error) console.warn('RPC expirar_vencidas', error.message);
+  async listarTodasDelUsuario(usuarioId: number): Promise<Reserva[]> {
+  const { data, error } = await this.db
+    .from('reservas')
+    .select('*')
+    .eq('cliente_id', usuarioId)
+    .order('fecha_hora', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Reserva[];
+}
+
+ async reprogramar(reservaId: number, fechaISOFromPicker: string): Promise<void> {
+    const isoUTC = localPickToUTC(fechaISOFromPicker);
+    const { error } = await this.db
+      .from('reservas')
+      .update({ fecha_hora: isoUTC })
+      .eq('id', reservaId);
+    if (error) throw error;
   }
 }
+
+

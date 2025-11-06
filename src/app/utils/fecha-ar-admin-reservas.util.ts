@@ -1,4 +1,4 @@
-// Muestra cualquier Date/ISO en horario de Buenos Aires (sólo para UI)
+
 export function fechaARAdmin(
   value: string | Date | null | undefined,
   opts?: { segundos?: boolean }
