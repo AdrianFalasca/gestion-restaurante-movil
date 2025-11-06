@@ -22,6 +22,7 @@ export enum PedidoEstado {
   EnPreparacion = "en_preparacion",   // cocina/bar lo están elaborando
   Listo = "listo",                    // cocina/bar terminaron, esperando entrega
   Entregado = "entregado",            // mozo lo llevó a la mesa
+  EntregadoARepartidor = "entregado_a_repartidor",
   Repartidor = "repartidor",          //  nuevo estado (Delivery) en camino al domicilio
   Recibido = 'recibido',                // cliente lo recibe
   PagoPendiente = 'pago_pendiente',     // cliente pide pagar cuenta   

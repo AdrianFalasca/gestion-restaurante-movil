@@ -316,3 +316,30 @@ ion-modal::part(content) {
   --ripple-color: transparent;
 }
 
+
+/* en la cabecera del card: permitir que el título envuelva */
+.tit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+  flex-wrap: wrap;             /* 👈 permite que el badge baje de renglón */
+}
+
+/* el badge de estado no se corta */
+.estado {
+  text-transform: none;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: normal;         /* 👈 permite múltiples líneas si hace falta */
+  max-width: 100%;             /* 👈 evita desbordes horizontales */
+  word-break: keep-all;        /* o "break-word" si lo preferís */
+}
+
+/* (opcional) si ves que igual apretás mucho la fila en teléfonos angostos */
+@media (max-width: 380px) {
+  .estado { font-size: 10px; padding: 2px 6px; }
+}

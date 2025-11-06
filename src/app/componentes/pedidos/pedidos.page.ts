@@ -45,7 +45,6 @@ type ToastData = {
     IonSegment, IonSegmentButton, IonModal,
     NavbarComponent,
     ToastComponent, SaosaSpinnerComponent, TitleCasePipe,
-    // ⬇️ NUEVO
     RouteMapComponent,
   ]
 })
@@ -57,7 +56,6 @@ export class PedidosPage implements OnInit, OnDestroy {
   private emailService = inject(EmailService);
   private auth         = inject(AuthService);
 
-  // (legacy) no se usa directamente, queda por compatibilidad
   private readonly SOLO_CON_MESA = true;
 
   PedidoEstado = PedidoEstado;
@@ -93,7 +91,7 @@ export class PedidosPage implements OnInit, OnDestroy {
   verRutaOpen = signal<boolean>(false);
   selectedPedido = signal<(Pedido & { direccion_texto?: string | null; lat?: number | null; lng?: number | null }) | null>(null);
 
-  // Coordenadas del local (Av. Bartolomé Mitre 750, Avellaneda). Ajustá si tenés otras más exactas.
+  // Coordenadas del local (ajustá si tenés otras más exactas).
   ORIGEN_LOCAL = { lat: -34.6606, lng: -58.3646 };
 
   // ====== Getters ======
@@ -113,6 +111,8 @@ export class PedidosPage implements OnInit, OnDestroy {
       case PedidoEstado.Confirmado: return 'Confirmados';
       case PedidoEstado.EnPreparacion: return 'En preparación';
       case PedidoEstado.Listo: return 'Listos';
+      case PedidoEstado.EntregadoARepartidor: return 'Para retirar';
+      case PedidoEstado.Repartidor: return 'En camino';
       case PedidoEstado.Entregado: return 'Entregados';
       case PedidoEstado.Recibido: return 'Recibidos';
       case PedidoEstado.PagoPendiente: return 'Pendientes de pago';
@@ -155,9 +155,9 @@ export class PedidosPage implements OnInit, OnDestroy {
   mostrarConfirmar(est: PedidoEstado)     { return est === PedidoEstado.Solicitado; }
   mostrarEntregar(est: PedidoEstado)      { return est === PedidoEstado.Listo; }
   mostrarConfirmarPago(est: PedidoEstado) { return est === PedidoEstado.PagoPendiente; }
-  mostrarMarcarEntregado(est: PedidoEstado) {
-    return est === PedidoEstado.Repartidor;
-  }
+  mostrarMarcarEntregado(est: PedidoEstado) { return est === PedidoEstado.Repartidor; }
+  // NUEVO: botón del repartidor para confirmar que retiró
+  mostrarConfirmarRetiro(est: PedidoEstado) { return est === PedidoEstado.EntregadoARepartidor; }
 
   mostrarConfirmarPagoDelivery(p: any): boolean {
     if (!p) return false;
@@ -193,7 +193,6 @@ export class PedidosPage implements OnInit, OnDestroy {
     return {};
   }
 
-  // Esperar el rol antes de la primera carga
   private async esperarRol(maxMs = 4000): Promise<void> {
     const start = Date.now();
     while (true) {
@@ -209,7 +208,8 @@ export class PedidosPage implements OnInit, OnDestroy {
     await this.esperarRol();
 
     if (this.esDelivery) {
-      this.estado.set(PedidoEstado.Repartidor);
+      // por defecto mostrar “Para retirar”
+      this.estado.set(PedidoEstado.EntregadoARepartidor);
     }
 
     this.subRol = interval(2000).subscribe(() => {
@@ -311,20 +311,27 @@ export class PedidosPage implements OnInit, OnDestroy {
           nuevoEstado === PedidoEstado.Rechazado ? 'rechazado' :
           nuevoEstado === PedidoEstado.Confirmado ? 'confirmado' :
           nuevoEstado === PedidoEstado.Entregado ? 'entregado' :
+          nuevoEstado === PedidoEstado.Repartidor ? 'en camino' :
+          nuevoEstado === PedidoEstado.EntregadoARepartidor ? 'entregado al repartidor' :
           nuevoEstado;
 
         const titulo =
           nuevoEstado === PedidoEstado.Rechazado ? 'Tu pedido fue rechazado' :
           nuevoEstado === PedidoEstado.Confirmado ? 'Tu pedido fue confirmado' :
+          nuevoEstado === PedidoEstado.Repartidor ? 'Tu pedido está en camino 🚚' :
           nuevoEstado === PedidoEstado.Entregado ? 'Tu pedido fue entregado' :
+          nuevoEstado === PedidoEstado.EntregadoARepartidor ? 'Tu pedido fue entregado al repartidor' :
           `Pedido ${textoEstado}`;
 
         const mensaje = `Pedido #${pedidoId} ${textoEstado}.`;
 
-        try {
-          await lastValueFrom(this.push.enviarPushAUsuario(usuarioId, titulo, mensaje, { route: '/mis-pedidos' }));
-        } catch (e) {
-          console.error('[Push][Pedido] HTTP error:', e);
+        // notificar al cliente: solo en algunos estados tiene sentido
+        if ([PedidoEstado.Rechazado, PedidoEstado.Confirmado, PedidoEstado.Repartidor, PedidoEstado.Entregado].includes(nuevoEstado)) {
+          try {
+            await lastValueFrom(this.push.enviarPushAUsuario(usuarioId, titulo, mensaje, { route: '/mis-pedidos' }));
+          } catch (e) {
+            console.error('[Push][Pedido] HTTP error:', e);
+          }
         }
       }
 
@@ -336,22 +343,25 @@ export class PedidosPage implements OnInit, OnDestroy {
         this.showToast(`Se rechazó el pedido #${pedidoId}.`, 'danger');
       } else if (nuevoEstado === PedidoEstado.Confirmado) {
         this.showToast(`Se confirmó el pedido #${pedidoId}.!`, 'success');
-      } else if (nuevoEstado === PedidoEstado.Entregado) {
-        this.showToast(`Se marcó como ENTREGADO el pedido #${pedidoId}.`, 'success');
-      } else if (nuevoEstado === PedidoEstado.Repartidor) {
+      } else if (nuevoEstado === PedidoEstado.EntregadoARepartidor) {
         this.showToast(`Pedido #${pedidoId} entregado al repartidor.`, 'success');
-
+        // avisar a delivery que hay uno para retirar
         this.push.enviarPushPorRol(
           ['delivery'],
-          'Nuevo pedido para entregar',
-          `Pedido #${pedidoId} está listo para reparto.`
+          'Pedido para retirar',
+          `Pedido #${pedidoId} está listo para retiro.`
         ).subscribe({
-          next: () => console.log('[Push] Notificación enviada al repartidor.'),
+          next: () => console.log('[Push] Notificado a delivery (para retirar)'),
           error: (err) => {
-            console.error('[Push] Error al enviar al repartidor:', err);
+            console.error('[Push] Error al notificar a delivery:', err);
             this.showToast('No se pudo notificar al repartidor.', 'danger');
           },
         });
+      } else if (nuevoEstado === PedidoEstado.Repartidor) {
+        this.showToast(`Pedido #${pedidoId} en camino.`, 'success');
+        // ya notificamos arriba al cliente con "en camino"
+      } else if (nuevoEstado === PedidoEstado.Entregado) {
+        this.showToast(`Se marcó como ENTREGADO el pedido #${pedidoId}.`, 'success');
       } else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
@@ -363,6 +373,7 @@ export class PedidosPage implements OnInit, OnDestroy {
     }
   }
 
+  // Dueño/Supervisor: ENTREGAR (Listo -> EntregadoARepartidor)
   async entregarPedido(pedidoId: number) {
     const rol = this.auth.usuarioActual?.rol as Rol | undefined;
 
@@ -370,12 +381,28 @@ export class PedidosPage implements OnInit, OnDestroy {
     const esSupervisor = rol === Rol.Supervisor;
 
     if (esDuenio || esSupervisor) {
-      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
+      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.EntregadoARepartidor);
     } else {
+      // (para salón) mozo/maitre pueden marcar ENTREGADO
       await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
     }
   }
 
+  // Delivery: confirma que lo retiró (EntregadoARepartidor -> Repartidor)
+  async confirmarRetiroPorDelivery(pedidoId: number) {
+    if (!this.esDelivery) return;
+
+    try {
+      await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
+      this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Repartidor as any });
+      this.showToast('¡Pedido retirado! En camino al cliente.', 'success');
+    } catch (e) {
+      console.warn('No se pudo confirmar el retiro', e);
+      this.showToast('No se pudo confirmar el retiro.', 'danger');
+    }
+  }
+
+  // Delivery: marca entregado al cliente (Repartidor -> Entregado)
   async marcarEntregadoPorDelivery(pedidoId: number) {
     if (!this.esDelivery) return;
 
@@ -719,6 +746,8 @@ export class PedidosPage implements OnInit, OnDestroy {
       case PedidoEstado.Confirmado: return 'primary';
       case PedidoEstado.EnPreparacion: return 'tertiary';
       case PedidoEstado.Listo: return 'success';
+      case PedidoEstado.EntregadoARepartidor: return 'medium';
+      case PedidoEstado.Repartidor: return 'secondary';
       case PedidoEstado.Entregado: return 'secondary';
       case PedidoEstado.Recibido: return 'light';
       case PedidoEstado.PagoPendiente: return 'warning';
