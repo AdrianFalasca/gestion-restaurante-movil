@@ -43,6 +43,16 @@ type OSRMRouteResponse = {
 
     /* Glow suave a los marcadores personalizados */
     .saosa-marker { filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+
+    /* ✅ Fix: volver visibles los botones de zoom (+ / −) */
+    :host ::ng-deep .leaflet-control-zoom a,
+    :host ::ng-deep .leaflet-bar a {
+      color: #0f0f0f !important;   /* negro sobre el fondo blanco */
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 26px;
+      text-shadow: none;
+    }
   `]
 })
 export class RouteMapComponent implements AfterViewInit, OnDestroy {
@@ -66,13 +76,12 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
   distM: number | null = null;
   etaSeg: number | null = null;
 
-  // Helper para crear íconos personalizados
   private makeIcon(url: string, size: [number, number] = [40, 40]) {
     const [w, h] = size;
     return L.icon({
       iconUrl: url,
       iconSize: [w, h],
-      iconAnchor: [w / 2, h - 2],  // ancla abajo-centro
+      iconAnchor: [w / 2, h - 2],
       popupAnchor: [0, -h + 8],
       className: 'saosa-marker'
     });
@@ -85,7 +94,6 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
     }
 
     this.zone.runOutsideAngular(() => {
-      // Asegurar una altura real por si el host no la trae
       const el = this.containerRef.nativeElement;
       if (!el.style.height) el.style.height = 'calc(100vh - 120px)';
 
@@ -99,11 +107,9 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
       this.tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20 });
       this.tiles.addTo(this.map);
 
-      // Íconos personalizados
-      const originIcon = this.makeIcon('assets/imgs/logo_negro.png', [40, 40]); // restaurante
-      const destIcon   = this.makeIcon('assets/imgs/map.png',        [40, 40]); // cliente
+      const originIcon = this.makeIcon('assets/imgs/logo_negro.png', [40, 40]);
+      const destIcon   = this.makeIcon('assets/imgs/map.png', [40, 40]);
 
-      // Marcadores
       this.originMarker = L.marker([this.origenLat, this.origenLng], {
         title: 'Origen',
         icon: originIcon,
@@ -116,32 +122,25 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
         zIndexOffset: 600
       }).addTo(this.map).bindPopup('📍 Cliente');
 
-      // Ajuste inicial robusto (no confiar en un único fit)
       this.robustFit(0);
 
-      // Reajustar al terminar de cargar tiles (debounce)
       let tileTimer: any;
       this.tiles.on('load', () => {
         clearTimeout(tileTimer);
         tileTimer = setTimeout(() => this.robustFit(0), 60);
       });
 
-      // Reajustar tras pequeñas demoras (modal animaciones)
       setTimeout(() => this.robustFit(0), 150);
       setTimeout(() => this.robustFit(0), 350);
 
-      // Reajustar ante resize
       window.addEventListener('resize', this.onResize);
 
-      // Traer ruta de OSRM
       this.fetchAndDrawRoute().catch(err => {
         console.warn('OSRM error, usando línea recta', err);
         L.polyline([[this.origenLat, this.origenLng], [this.destinoLat, this.destinoLng]], { weight: 4 }).addTo(this.map!);
-        // Tras el fallback, re-ajustar
         this.robustFit(0);
       });
 
-      // Fix de size en modales
       setTimeout(() => this.map?.invalidateSize(), 250);
     });
   }
@@ -170,10 +169,8 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
     this.routeLayer = L.geoJSON(r.geometry as any, { style: { weight: 5 } });
     this.routeLayer.addTo(this.map!);
 
-    // Fit a la ruta y revalida zoom
     this.robustFit(0);
   }
-
 
   private robustFit(attempt = 0): void {
     if (!this.map) return;
@@ -186,9 +183,8 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
     const visible = rect.width > 60 && rect.height > 120;
 
     if (!visible && attempt < MAX_ATTEMPTS) {
-      // 👉 no retornes el setTimeout; solo llamalo
       setTimeout(() => this.robustFit(attempt + 1), 90);
-      return; // corta la ejecución (pero la función sigue siendo void)
+      return;
     }
 
     this.map.invalidateSize(false);
@@ -223,7 +219,6 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
       setTimeout(() => this.robustFit(attempt + 1), 200);
     }
   }
-
 
   private onResize = () => {
     clearTimeout((this as any)._rzT);

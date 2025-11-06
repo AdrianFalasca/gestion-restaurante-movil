@@ -1,5 +1,4 @@
 :host {
-  /* Alto real del navbar + safe area */
   --header-offset: calc(var(--ion-toolbar-height, 72px) + var(--ion-toolbar-height, 72px) + env(safe-area-inset-top));
 }
 
@@ -46,7 +45,7 @@ ion-card-header { font-size: xx-large !important; }
   border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
-/* Contenedor del modal: contenido arriba (1fr), acciones abajo (auto) */
+/* Contenedor del modal */
 .cart-modal .modal-body {
   min-height: calc(100vh - var(--ion-toolbar-height, 56px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   padding: 12px 14px max(14px, env(safe-area-inset-bottom));
@@ -55,10 +54,10 @@ ion-card-header { font-size: xx-large !important; }
   gap: 20px;
 }
 
-/* content-center ahora es grid: hero (auto), lista (1fr, scroll), total (auto) */
+/* content-center: hero (auto), lista (auto), totales (auto) */
 .cart-modal .content-center {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
   gap: 14px;
   max-width: 520px;
   margin: 0 auto;
@@ -66,20 +65,42 @@ ion-card-header { font-size: xx-large !important; }
   min-height: 0;
 }
 
-/* Lista de productos con scroll propio */
+/* ===== Lista sin scroll interno + compacta ===== */
 .cart-modal .pedido-list {
   width: 100%;
-  max-height: 250px;
+  max-height: none !important;
+  overflow: visible !important;
   border-radius: 12px;
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
   border: 1px solid #F48C2A;
 }
 
-/* Monto por ítem (columna derecha) */
-.cart-modal .monto { min-width: 60px; text-align: right; font-weight: 700; font-size: medium;}
+.cart-modal .pedido-list ion-item {
+  --min-height: 42px;
+  --inner-padding-top: 4px;
+  --inner-padding-bottom: 4px;
+  --padding-start: 10px;
+  --padding-end: 10px;
+}
+.cart-modal .pedido-list ion-label h2 {
+  margin: 0;
+  line-height: 1.2;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cart-modal .pedido-list ion-label h2 + h2 {
+  margin-top: 2px;
+  font-weight: 500;
+  opacity: .9;
+  font-size: 13px;
+}
+.cart-modal .pedido-list .monto {
+  min-width: 64px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+}
 
-/* Totales */
+/* Monto/totales */
 .cart-modal .total-item {
   border-radius: 12px;
   --background: rgba(15, 15, 15, .92);
@@ -88,7 +109,7 @@ ion-card-header { font-size: xx-large !important; }
   box-shadow: 0 -6px 18px rgba(0, 0, 0, .18);
   font-size: large;
 }
-.cart-modal .total-monto {font-size: 1.1rem; }
+.cart-modal .total-monto { font-size: 1.1rem; }
 
 /* Footer de acciones */
 .cart-modal .modal-actions {
@@ -135,7 +156,7 @@ ion-content::part(scroll) {
   scroll-padding-top: var(--header-offset);
 }
 
-/* Cada card ocupa casi una pantalla útil y alinea al inicio */
+/* Cards del listado */
 .producto-card {
   scroll-snap-align: start;
   scroll-margin-top: var(--header-offset);
@@ -145,11 +166,8 @@ ion-content::part(scroll) {
   margin: 6px;
   margin-bottom: 2vh;
 }
-
-/* Separación mínima entre cards */
 .producto-card + .producto-card { margin-top: 6px; }
 
-/* Header superior (botón Tu Pedido) - NO FIJO */
 .header-line { position: static; top: auto; z-index: auto; padding: 8px 0; margin: 3px; background: transparent; }
 
 .acciones-stepper { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-top: 0px; }
@@ -158,7 +176,7 @@ ion-content::part(scroll) {
 .btn-qty { height: 34px; --border-radius: 10px; font-weight: 900; min-width: 44px; padding: 0 10px; }
 .qty-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); font-weight: 800; }
 
-/* Descuento (estilos extra) */
+/* Descuento extra */
 .cart-modal .descuento-item .total-monto { color: #5def23; font-weight: 400; }
 .cart-modal .total-pagar { font-size: larger !important; font-weight: 900 }
 
@@ -170,20 +188,15 @@ ion-content { --padding-top: env(safe-area-inset-top); }
   background-color: #F48C2A !important;
 }
 
-.hint{
-  font-size: large;
-  margin-top: 5vh;
-}
+.hint{ font-size: large; margin-top: 5vh; }
 .totals-bar {
   position: sticky;
-  top: 0; /* el scroll de ion-content suele empezar debajo del header, así que 0 está ok */
+  top: 0;
   z-index: 10;
-  background: #F48C2A; /* tu color */
+  background: #F48C2A;
   padding: 4px 0;
-  /* sombra suave opcional para separarla del contenido al scrollear */
   box-shadow: 0 2px 10px rgba(0,0,0,.08);
 }
-
 
 /* FAB tipo pastilla (sin ícono) */
 .fab-pedido-pill {
@@ -191,28 +204,18 @@ ion-content { --padding-top: env(safe-area-inset-top); }
   --color: #0f0f0f;
   --border-radius: 9999px;
   --ripple-color: rgba(0,0,0,.15);
-
-  --size: auto;         /* anula el tamaño circular */
+  --size: auto;
   height: 48px;
-  padding: 0 22px;      /* ancho del botón */
+  padding: 0 22px;
   font-weight: 800;
   font-size: 16px;
   letter-spacing: .3px;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   box-shadow: 0 10px 24px rgba(244,140,42,.35);
 }
-
-/* margen seguro inferior y z-index */
-ion-fab[slot="fixed"] {
-  margin-bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 20;
-}
-
-/* Wrapper fijo */
+ion-fab[slot="fixed"] { margin-bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20; }
 .fab-pill-wrapper {
   position: fixed;
   right: 12px;
@@ -220,17 +223,14 @@ ion-fab[slot="fixed"] {
   z-index: 30;
   pointer-events: none;
 }
-
-/* Botón pastilla limpio, sin fondo negro ni sombra */
 .fab-pedido.limpio {
   pointer-events: auto;
-  --background: #F48C2A;  /* solo naranja */
+  --background: #F48C2A;
   --color: #0f0f0f;
   --border-radius: 9999px;
   --box-shadow: none;
   box-shadow: none !important;
   border: none;
-
   height: 46px;
   padding: 0 24px;
   font-weight: 800;
@@ -239,61 +239,30 @@ ion-fab[slot="fixed"] {
 }
 
 /* Evita fondo del contenedor */
-ion-content {
-  --padding-bottom: max(12px, env(safe-area-inset-bottom));
-}
+ion-content { --padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 
 /* Subtotal más chico */
-.cart-modal .total-subtotal {
-  font-size: 0.95rem;         /* achica todo el row */
-  --padding-top: 6px;
-  --padding-bottom: 6px;
+.cart-modal .total-subtotal { font-size: 0.95rem; --padding-top: 6px; --padding-bottom: 6px; }
+.cart-modal .total-subtotal ion-label { font-weight: 500; opacity: .95; }
+.cart-modal .total-subtotal .total-monto { font-size: 0.95rem; font-weight: 600; opacity: .95; }
+
+/* ===== Vista de ruta dentro del modal ===== */
+.route-wrap {
+  position: relative;
+  min-height: calc(100vh - var(--ion-toolbar-height, 56px) - env(safe-area-inset-top));
+  background: #0f0f0f;
+}
+.route-close-fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  z-index: 10000;
+  --background: #F48C2A;
+  --color: #0f0f0f;
+  --border-radius: 9999px;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(244,140,42,.35);
 }
 
-.cart-modal .total-subtotal ion-label {
-  font-weight: 500;           /* un poco menos “pesado” */
-  opacity: .95;
-}
-
-.cart-modal .total-subtotal .total-monto {
-  font-size: 0.95rem;         /* achica el importe */
-  font-weight: 600;
-  opacity: .95;
-}
-
-/* === Lista sin scroll interno (Plan A) === */
-.cart-modal .pedido-list {
-  max-height: none !important;   /* quita límite de alto */
-  overflow: visible !important;  /* sin scroll interno */
-  border: 1px solid #F48C2A;
-}
-
-/* === Modo compacto (Plan B) === */
-.cart-modal .pedido-list ion-item {
-  --min-height: 42px;            /* más bajo que el default */
-  --inner-padding-top: 4px;
-  --inner-padding-bottom: 4px;
-  --padding-start: 10px;
-  --padding-end: 10px;
-}
-
-.cart-modal .pedido-list ion-label h2 {
-  margin: 0;                     /* sin márgenes extra */
-  line-height: 1.2;
-  font-size: 15px;               /* antes “large” */
-  font-weight: 600;
-}
-
-.cart-modal .pedido-list ion-label h2 + h2 {
-  margin-top: 2px;               /* segunda línea más pegada */
-  font-weight: 500;
-  opacity: .9;
-  font-size: 13px;               /* “$c/u” más chico */
-}
-
-.cart-modal .pedido-list .monto {
-  min-width: 64px;
-  text-align: right;
-  font-size: 15px;
-  font-weight: 700;
-}
+/* hint-inline en línea si hiciera falta */
+.cart-modal .espera-total .hint-inline { display: inline; margin-left: 6px; font-size: .9rem; opacity: .8; }
