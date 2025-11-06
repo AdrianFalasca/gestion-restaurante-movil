@@ -7,15 +7,19 @@
         Total:
         <div style="color: black;"><strong>${{ totalConDescuento() | number:'1.2-2' }}</strong></div>
       </ion-col>
+
+      <!-- ETA real: prep + envío -->
       <ion-col size="6" class="toolbar" style="color: black; border: 1px solid black; font-size: larger;">
         Espera estimada:
         <div style="color: black;">
-          <strong>
-            {{ ubicacionValida() ? (esperaPedido() + 15) : esperaPedido() }} min
-          </strong>
+          <strong>{{ esperaTotal() }} min</strong>
         </div>
         <div style="font-size: 12px; color: #444;">
-          {{ ubicacionValida() ? '(prep ' + esperaPedido() + ' + envío 15)' : '(solo preparación — falta ubicación)' }}
+          {{
+            ubicacionValida()
+              ? '(prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')'
+              : '(solo preparación — falta ubicación)'
+          }}
         </div>
       </ion-col>
     </ion-row>
@@ -54,33 +58,26 @@
               <p class="tiempo">Tiempo de preparación: <strong>{{ p.tiempo_prep_min }} minutos</strong></p>
               <p class="desc">{{ p.descripcion }}</p>
 
-              <!-- Carrusel horizontal con snap -->
+              <!-- Carrusel -->
               <div class="fotos-snap" *ngIf="p.fotos?.length">
-                <ion-img *ngFor="let f of p.fotos" class="snap-item" [src]="f" alt="{{ p.nombre }}" loading="lazy">
-                </ion-img>
+                <ion-img *ngFor="let f of p.fotos" class="snap-item" [src]="f" alt="{{ p.nombre }}" loading="lazy"></ion-img>
               </div>
 
               <div class="acciones">
                 @if(!( !estaLogueado() || isProcesando() || edicionBloqueada())){
+                  <ion-button expand="block" (click)="agregarProducto(p)"
+                    [disabled]="!estaLogueado() || isProcesando() || edicionBloqueada()">
+                    ➕ Agregar
+                  </ion-button>
 
-                <ion-button expand="block" (click)="agregarProducto(p)"
-                  [disabled]="!estaLogueado() || isProcesando() || edicionBloqueada()">
-                  ➕ Agregar
-                </ion-button>
-
-                <ion-button *ngIf="getCantidad(p) > 0" expand="block" fill="outline" (click)="quitarProducto(p)"
-                  [disabled]="!estaLogueado() || isProcesando() || edicionBloqueada()">
-                  ➖ Quitar ({{ getCantidad(p) }})
-                </ion-button>
+                  <ion-button *ngIf="getCantidad(p) > 0" expand="block" fill="outline" (click)="quitarProducto(p)"
+                    [disabled]="!estaLogueado() || isProcesando() || edicionBloqueada()">
+                    ➖ Quitar ({{ getCantidad(p) }})
+                  </ion-button>
                 }
 
-                <p *ngIf="edicionBloqueada()" class="hint">
-                  Ya enviaste tu pedido. Podés verlo desde “Tu Pedido”.
-                </p>
-
-                <p *ngIf="!estaLogueado() && !edicionBloqueada()" class="hint">
-                  Iniciá sesión para realizar pedidos a domicilio.
-                </p>
+                <p *ngIf="edicionBloqueada()" class="hint">Ya enviaste tu pedido. Podés verlo desde “Tu Pedido”.</p>
+                <p *ngIf="!estaLogueado() && !edicionBloqueada()" class="hint">Iniciá sesión para realizar pedidos a domicilio.</p>
               </div>
             </ion-card-content>
           </ion-card>
@@ -91,183 +88,172 @@
     <!-- MODAL Carrito -->
     <ion-modal [isOpen]="carritoAbierto()" (didDismiss)="cerrarCarrito()"
       [cssClass]="['cart-modal', isProcesando() ? 'processing' : ''].join(' ')" [backdropDismiss]="!isProcesando()">
-
       <ng-template>
+
+        <!-- ÚNICO HEADER: cambia título y botón según la vista -->
         <ion-header>
           <ion-toolbar class="cart-toolbar">
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" color="danger" slot="start">
-              Rechazado
-            </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" color="primary" slot="start">
-              Enviado
-            </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" color="success" slot="start">
-              Confirmado
-            </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" color="warning" slot="start">
-              En preparación
-            </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" color="tertiary" slot="start">
-              Listo
-            </ion-badge>
-            <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" color="tertiary" slot="start">
-              Entregado
-            </ion-badge>
+            <!-- Badges solo en vista detalle -->
+            <ng-container *ngIf="!viendoRuta()">
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" color="danger" slot="start">Rechazado</ion-badge>
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" color="primary" slot="start">Enviado</ion-badge>
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" color="success" slot="start">Confirmado</ion-badge>
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" color="warning" slot="start">En preparación</ion-badge>
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" color="tertiary" slot="start">Listo</ion-badge>
+              <ion-badge *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" color="tertiary" slot="start">Entregado</ion-badge>
+              <ion-badge *ngIf="(pedidoActual()?.descuento ?? 0) > 0" color="warning" slot="end">
+                -{{ (pedidoActual()?.descuento ?? 0) | number:'1.0-2' }}%
+              </ion-badge>
+            </ng-container>
 
-            <!-- Badge de descuento a la derecha -->
-            <ion-badge *ngIf="(pedidoActual()?.descuento ?? 0) > 0" color="warning" slot="end">
-              -{{ (pedidoActual()?.descuento ?? 0) | number:'1.0-2' }}%
-            </ion-badge>
-
-            <ion-title> 🍕 🌭 🥪 🥙 </ion-title>
+            <ion-title>{{ viendoRuta() ? 'Ruta hacia tu domicilio' : '🏠 Comida en Casa 🍔' }}</ion-title>
 
             <ion-buttons slot="end">
-              <ion-button class="btn-close" strong="true" (click)="cerrarCarrito()">Cerrar</ion-button>
+              <ion-button class="btn-close" strong="true" (click)="viendoRuta() ? cerrarRuta() : cerrarCarrito()">
+                {{ viendoRuta() ? 'Volver' : 'Cerrar' }}
+              </ion-button>
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
 
         <div class="modal-body">
-          <div class="content-center">
-          <app-saosa-hero
-            title="🏠 Comida en Casa 🏠"
-            [subtitle]="ubicacionValida()
-                ? ('Dirección: ' + (direccionTexto() || 'a completar')
-                    + ' — Espera total: ' + (esperaPedido() + 15) + ' min'
-                    + '  (prep ' + esperaPedido() + ' + envío 15)')
-                : ('Dirección: ' + (direccionTexto() || 'a completar')
-                    + ' — Espera de preparación: ' + esperaPedido() + ' min'
-                    + '  (agregaremos envío cuando indiques ubicación)')"
-            img="">
-          </app-saosa-hero>
+          <!-- Vista DETALLE -->
+          <ng-container *ngIf="!viendoRuta(); else vistaRuta">
+            <div class="content-center">
 
-            <!-- Botón para elegir ubicación en mapa -->
-            <ion-button
-              expand="block"
-              fill="outline"
-              color="primary"
-              [disabled]="isProcesando()"
-              (click)="abrirMapa()">
-              📍 {{ lat() && lng() ? 'Modificar mi ubicación' : 'Elegir ubicación en mapa' }}
-            </ion-button>
+              @if (ubicacionValida()) {
+                <app-saosa-hero [subtitle]="(direccionTexto() || '—')" img=""></app-saosa-hero>
+              } @else {
+                <app-saosa-hero [subtitle]="''" img=""></app-saosa-hero>
+              }
 
-            <!-- ⚠️ Pista si falta ubicación -->
-            <p *ngIf="!(lat() && lng()) || !(direccionTexto() && direccionTexto().trim())"
-               class="hint danger" style="margin:8px 0;">
-              Para confirmar el pedido necesitás indicar tu <strong>ubicación</strong>.
-              Usá el botón “📍 Elegir ubicación en mapa”.
-            </p>
+              <!-- Elegir/Modificar ubicación -->
+              <ion-button expand="block" fill="outline" color="primary"
+                [disabled]="isProcesando()" (click)="abrirMapa()">
+                📍 {{ lat() && lng() ? 'Modificar mi ubicación' : 'Elegir ubicación en mapa' }}
+              </ion-button>
 
-            <!-- Mensajes de estado -->
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
-              Tu pedido fue <strong>rechazado</strong>. Podés corregirlo y reenviarlo.
-            </p>
+              <!-- Ver ruta -->
+              @if (lat() && lng()) {
+                <ion-button expand="block" fill="outline" color="primary"
+                  [disabled]="!ubicacionValida() || isProcesando()" (click)="verRuta()">
+                  🗺️ Ver ruta estimada
+                </ion-button>
+              }
 
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" class="hint" style="margin:8px 0;">
-              Tu pedido fue <strong>enviado</strong>. Te avisamos cuando lo confirmen.
-            </p>
-
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">
-              ¡Tu pedido fue <strong>confirmado</strong>! Ya está en preparación 🍽️
-            </p>
-
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" class="hint" style="margin:8px 0;">
-              Tu pedido está <strong>en preparación</strong>. ¡Ya casi sale!
-            </p>
-
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" class="hint success" style="margin:8px 0;">
-              ¡Tu pedido está <strong>listo</strong>! 📦
-            </p>
-
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" class="hint" style="margin:8px 0;">
-              Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
-            </p>
-
-            <ion-button *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" expand="block" size="default"
-              (click)="confirmarRecepcion()">
-              Confirmar recepción
-            </ion-button>
-
-            <p *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido" class="hint" style="margin:8px 0;">
-              Ya confirmaste que tu pedido fue <strong>recibido</strong>. ¡Gracias!
-            </p>
-
-            <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
-              <ion-item *ngFor="let it of resumenPedido()">
-                <ion-label>
-                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.nombre }} </h2>
-                  <h2 style="margin-left: 18px; font-size: large;"><em> ${{ it.precio_unitario }} c/u</em></h2>
-                </ion-label>
-                <div slot="end" class="monto font-size: large;">${{ it.total }}</div>
-              </ion-item>
-            </ion-list>
-
-            <!-- Totales -->
-            <ion-item class="total-item">
-              <ion-label>Subtotal</ion-label>
-              <div slot="end" class="total-monto">${{ subtotal() | number:'1.2-2' }}</div>
-            </ion-item>
-
-            <ion-item *ngIf="descuentoPct() > 0" class="total-item descuento-item">
-              <ion-label>Descuento ({{ descuentoPct() | number:'1.0-2' }}%)</ion-label>
-              <div slot="end" class="total-monto">- ${{ descuentoMonto() | number:'1.2-2' }}</div>
-            </ion-item>
-
-            <ion-item class="total-item total-pagar">
-              <ion-label><strong>Total a pagar</strong></ion-label>
-              <div slot="end" class="total-pagar">${{ totalConDescuento() | number:'1.2-2' }}</div>
-            </ion-item>
-
-            <!-- 👇 Mostrar total solo si hay ubicación; si no, mostrar solo prep -->
-            @if (ubicacionValida()) {
-              <ion-item class="total-item">
-                <ion-label>⏱️ Espera total</ion-label>
-                <div slot="end" class="total-monto">
-                  {{ (esperaPedido() + 15) | number:'1.0-0' }} min
-                </div>
-              </ion-item>
-              <p class="hint" style="margin:6px 0 0;">
-                (prep {{ esperaPedido() }} + envío 15)
+              <!-- Mensajes de estado -->
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Rechazado" class="hint danger" style="margin:8px 0;">
+                Tu pedido fue <strong>rechazado</strong>. Podés corregirlo y reenviarlo.
               </p>
-            } @else {
-              <ion-item class="total-item">
-                <ion-label>⏱️ Espera de preparación</ion-label>
-                <div slot="end" class="total-monto">
-                  {{ esperaPedido() | number:'1.0-0' }} min
-                </div>
-              </ion-item>
-              <p class="hint danger" style="margin:6px 0 0;">
-                Indicá tu ubicación para calcular el tiempo de envío.
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Solicitado" class="hint" style="margin:8px 0;">
+                Tu pedido fue <strong>enviado</strong>. Te avisamos cuando lo confirmen.
               </p>
-            }
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Confirmado" class="hint success" style="margin:8px 0;">
+                ¡Tu pedido fue <strong>confirmado</strong>! Ya está en preparación 🍽️
+              </p>
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.EnPreparacion" class="hint" style="margin:8px 0;">
+                Tu pedido está <strong>en preparación</strong>. ¡Ya casi sale!
+              </p>
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Listo" class="hint success" style="margin:8px 0;">
+                ¡Tu pedido está <strong>listo</strong>! 📦
+              </p>
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" class="hint" style="margin:8px 0;">
+                Tu pedido fue <strong>entregado</strong>. Confirmá si lo recibiste correctamente.
+              </p>
 
-            <ng-template #vacio>
-              <p class="empty">No tenés ítems en el pedido.</p>
-            </ng-template>
-          </div>
+              <ion-button *ngIf="pedidoActual()?.estado === PedidoEstado.Entregado" expand="block" size="default"
+                (click)="confirmarRecepcion()">Confirmar recepción</ion-button>
 
-          <!-- Acciones -->
-          <div class="modal-actions" *ngIf="resumenPedido().length">
-            <ion-button
-              *ngIf="!(edicionBloqueada())"
-              expand="block"
-              size="large"
-              class="confirm-btn"
-              [color]="(lat() && lng() && direccionTexto() && direccionTexto().trim()) ? 'primary' : 'medium'"
-              [disabled]="isProcesando()
-                          || !(lat() && lng())
-                          || !(direccionTexto() && direccionTexto().trim())"
-              (click)="confirmarPedido()">
-              {{ pedidoActual()?.estado === PedidoEstado.Rechazado ? 'Reenviar pedido' : 'Confirmar pedido' }}
-            </ion-button>
-          </div>
+              <p *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido" class="hint" style="margin:8px 0;">
+                Ya confirmaste que tu pedido fue <strong>recibido</strong>. ¡Gracias!
+              </p>
+
+              <ion-button *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido"
+                          expand="block" color="warning" (click)="pedirCuenta()">
+                💳 Pagar mi pedido
+              </ion-button>
+
+              <!-- Lista del pedido (compacta, sin scroll interno) -->
+              <ion-list class="pedido-list" *ngIf="resumenPedido().length; else vacio">
+                <ion-item *ngFor="let it of resumenPedido()">
+                  <ion-label>
+                    <h2>{{ it.cantidad }} - {{ it.nombre }}</h2>
+                    <h2><em>${{ it.precio_unitario }} c/u</em></h2>
+                  </ion-label>
+                  <div slot="end" class="monto">${{ it.total }}</div>
+                </ion-item>
+              </ion-list>
+
+              <!-- Totales -->
+              <ion-item class="total-item">
+                <ion-label>Subtotal</ion-label>
+                <div slot="end" class="total-monto">${{ subtotal() | number:'1.2-2' }}</div>
+              </ion-item>
+
+              <ion-item *ngIf="descuentoPct() > 0" class="total-item descuento-item">
+                <ion-label>Descuento ({{ descuentoPct() | number:'1.0-2' }}%)</ion-label>
+                <div slot="end" class="total-monto">- ${{ descuentoMonto() | number:'1.2-2' }}</div>
+              </ion-item>
+
+              <ion-item class="total-item total-pagar">
+                <ion-label><strong>Total a pagar</strong></ion-label>
+                <div slot="end" class="total-pagar">${{ totalConDescuento() | number:'1.2-2' }}</div>
+              </ion-item>
+
+              <!-- Espera total en una sola línea -->
+              @if (ubicacionValida()) {
+                <ion-item class="total-item espera-total">
+                  <ion-label>⏱️ Espera total (prep {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})</ion-label>
+                  <div slot="end" class="total-monto">{{ esperaTotal() | number:'1.0-0' }} min</div>
+                </ion-item>
+              } @else {
+                <ion-item class="total-item espera-total">
+                  <ion-label>
+                    ⏱️ Espera de preparación
+                    <p class="hint-inline danger">Indicá tu ubicación para calcular el tiempo de envío.</p>
+                  </ion-label>
+                  <div slot="end" class="total-monto">{{ esperaPedido() | number:'1.0-0' }} min</div>
+                </ion-item>
+              }
+
+              <ng-template #vacio>
+                <p class="empty">No tenés ítems en el pedido.</p>
+              </ng-template>
+            </div>
+
+            <!-- Acciones -->
+            <div class="modal-actions" *ngIf="resumenPedido().length">
+              <ion-button *ngIf="!(edicionBloqueada())"
+                expand="block" size="large" class="confirm-btn"
+                [color]="(lat() && lng() && direccionTexto() && direccionTexto().trim()) ? 'primary' : 'medium'"
+                [disabled]="isProcesando() || !(lat() && lng()) || !(direccionTexto() && direccionTexto().trim())"
+                (click)="confirmarPedido()">
+                {{ pedidoActual()?.estado === PedidoEstado.Rechazado ? 'Reenviar pedido' : 'Confirmar pedido' }}
+              </ion-button>
+            </div>
+          </ng-container>
+
+          <!-- Vista RUTA -->
+          <ng-template #vistaRuta>
+            <div class="route-wrap">
+              <app-route-map
+                [origenLat]="ORIGEN_LOCAL.lat"
+                [origenLng]="ORIGEN_LOCAL.lng"
+                [destinoLat]="lat()!"
+                [destinoLng]="lng()!"
+                [direccionCliente]="direccionTexto()"
+                [pedidoId]="pedidoActual()?.id">
+              </app-route-map>
+
+              <ion-button class="route-close-fab" (click)="cerrarRuta()">Volver</ion-button>
+            </div>
+          </ng-template>
         </div>
 
-        <!-- Overlay del spinner dentro del modal -->
+        <!-- Overlay spinner -->
         <div class="modal-spinner-overlay" *ngIf="isProcesando()" aria-busy="true" aria-live="polite">
           <saosa-spinner [show]="true" [text]="spinnerText()" backdrop="dark" [size]="120" [speedSec]="1.2"
-            logoSrc="assets/imgs/logo_transparente.png">
-          </saosa-spinner>
+            logoSrc="assets/imgs/logo_transparente.png"></saosa-spinner>
         </div>
       </ng-template>
     </ion-modal>
@@ -278,8 +264,7 @@
     </saosa-spinner>
 
     <!-- TOAST -->
-    <app-toast *ngIf="toastVisible()" [mensaje]="toastMensaje()" [tipo]="toastTipo()" [duracion]="toastDuracion()">
-    </app-toast>
+    <app-toast *ngIf="toastVisible()" [mensaje]="toastMensaje()" [tipo]="toastTipo()" [duracion]="toastDuracion()"></app-toast>
   </ng-container>
 
   <!-- Vista post-entrega (opcional) -->
@@ -294,29 +279,15 @@
 
       <div class="modal-body">
         <div class="content-center">
-          <app-saosa-hero
-            title="¡Pedido recibido!"
-            [subtitle]="'Gracias por pedir a domicilio'"
-            img="assets/imgs/logo_transparente.png">
-          </app-saosa-hero>
-
-          <p class="hint success" style="margin:12px 0; text-align: center;">
-            ¡Gracias por elegirnos!
-          </p>
+          <app-saosa-hero title="¡Pedido recibido!" [subtitle]="'Gracias por pedir a domicilio'" img="assets/imgs/logo_transparente.png"></app-saosa-hero>
+          <p class="hint success" style="margin:12px 0; text-align: center;">¡Gracias por elegirnos!</p>
         </div>
       </div>
     </div>
   </ng-template>
 
+  <!-- FAB Tu Pedido -->
   <div *ngIf="showFab() && !carritoAbierto()" class="fab-pill-wrapper">
-    <ion-button
-      class="fab-pedido limpio"
-      (click)="abrirCarrito()
-      "
-      [disabled]="!estaLogueado() || isProcesando()"
-    >
-      Tu Pedido
-    </ion-button>
+    <ion-button class="fab-pedido limpio" (click)="abrirCarrito()" [disabled]="!estaLogueado() || isProcesando()">Tu Pedido</ion-button>
   </div>
-
 </ion-content>

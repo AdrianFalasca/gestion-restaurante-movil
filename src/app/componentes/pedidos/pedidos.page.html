@@ -13,7 +13,8 @@
       </ion-buttons>
     </ion-toolbar>
 
-    <ion-toolbar class="toolbar-filtros">
+    <!-- Filtros generales (no delivery) -->
+    <ion-toolbar class="toolbar-filtros" *ngIf="!esDelivery">
       <ion-segment scrollable="true" [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
         <ion-segment-button value="todos">Todos</ion-segment-button>
         <ion-segment-button value="solicitado">Solicitado</ion-segment-button>
@@ -21,9 +22,20 @@
         <ion-segment-button value="confirmado">Confirmado</ion-segment-button>
         <ion-segment-button value="en_preparacion">En prep.</ion-segment-button>
         <ion-segment-button value="listo">Listo</ion-segment-button>
+        <ion-segment-button value="entregado_a_repartidor">Para retirar</ion-segment-button>
+        <ion-segment-button value="repartidor">En camino</ion-segment-button>
         <ion-segment-button value="entregado">Entregado</ion-segment-button>
         <ion-segment-button value="pago_pendiente">Pend. de pago</ion-segment-button>
         <ion-segment-button value="finalizado">Finalizado</ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+
+    <!-- Filtros especiales para el rol Delivery -->
+    <ion-toolbar class="toolbar-filtros" *ngIf="esDelivery">
+      <ion-segment [value]="estado()" (ionChange)="cambiarEstadoFiltro($event)">
+        <ion-segment-button [value]="PedidoEstado.EntregadoARepartidor">📦 Para retirar</ion-segment-button>
+        <ion-segment-button [value]="PedidoEstado.Repartidor">🛵 En camino</ion-segment-button>
+        <ion-segment-button [value]="PedidoEstado.Entregado">✅ Entregados</ion-segment-button>
       </ion-segment>
     </ion-toolbar>
   </div>
@@ -50,10 +62,9 @@
           <div class="izq">
             <div class="tit">
               <strong class="numero">#{{ p.id }}</strong>
-              <ion-badge [color]="badgeColor(p.estado)" class="estado">
-                {{ p.estado | titlecase }}
-              </ion-badge>
-              <!-- Badge tipo: Salon / Delivery -->
+<ion-badge [color]="badgeColor(p.estado)" class="estado">
+  {{ (p.estado || '').split('_').join(' ') | titlecase }}
+</ion-badge>
               <ion-badge class="tipo" [color]="p.tipo_pedido === 'delivery' ? 'tertiary' : 'warning'">
                 {{ p.tipo_pedido | titlecase }}
               </ion-badge>
@@ -66,7 +77,6 @@
                   <ng-template #sinMesa>—</ng-template>
                 </span>
               }
-
               <span class="dot">•</span>
               <span>Cliente: <strong>{{ p.usuario_nombre || '—' }}</strong></span>
             </div>
@@ -90,19 +100,54 @@
             CONFIRMAR
           </ion-button>
 
+          <!-- Dueño/Supervisor: LISTO -> ENTREGADO_A_REPARTIDOR -->
           <ion-button *ngIf="mostrarEntregar(p.estado)" fill="outline" color="primary" (click)="entregarPedido(p.id)">
             ENTREGAR
           </ion-button>
+
+          <!-- Confirmar pago (solo delivery, estado pago_pendiente) -->
+          <ion-button
+            *ngIf="mostrarConfirmarPagoDelivery(p)"
+            [disabled]="isConfirmando(p.id)"
+            color="success"
+            (click)="confirmarPagoDelivery(p.id)">
+            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO (DELIVERY)' }}
+            <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
+          </ion-button>
+
+          <!-- Acciones del rol Delivery -->
+          <ng-container *ngIf="esDelivery">
+            <!-- Entregado_a_repartidor -> Repartidor -->
+            <ion-button
+              *ngIf="mostrarConfirmarRetiro(p.estado)"
+              color="primary"
+              (click)="confirmarRetiroPorDelivery(p.id)">
+              LO TENGO / SALGO
+            </ion-button>
+
+            <!-- Repartidor -> Entregado -->
+            <ion-button
+              *ngIf="mostrarMarcarEntregado(p.estado)"
+              color="success"
+              (click)="marcarEntregadoPorDelivery(p.id)">
+              ENTREGAR
+            </ion-button>
+
+            <ion-badge *ngIf="p.estado === PedidoEstado.Entregado" color="success" class="entregado-badge">
+              ✅ Entregado al cliente
+            </ion-badge>
+
+            <!-- 🗺️ Ver ruta (solo Delivery, estado Repartidor, con coordenadas) -->
+            <ion-button
+              *ngIf="p.tipo_pedido === 'delivery' && p.estado === PedidoEstado.Repartidor && p.lat && p.lng"
+              color="success"
+              (click)="abrirRuta(p)">
+              🗺️ Ver ruta
+            </ion-button>
+          </ng-container>
         </div>
 
-        <!-- Confirmar pago y liberar mesa (solo si está en PagoPendiente y hay mesa asociada) -->
-        <ion-button *ngIf="mostrarConfirmarPago(p.estado) && p.mesa_id != null" [disabled]="isConfirmando(p.id)"
-          (click)="confirmarPagoYLiberarMesa(p.id)">
-          {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO Y LIBERAR MESA' }}
-          <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
-        </ion-button>
-
-        <!-- 👇 BOTÓN PARA ABRIR / CERRAR DETALLE -->
+        <!-- BOTÓN PARA ABRIR / CERRAR DETALLE -->
         <div class="detalle-cta">
           <ion-button class="ver-detalle-btn" expand="block" fill="solid" (click)="toggleDetalle(p.id)">
             {{ expandedIds().has(p.id) ? 'OCULTAR DETALLE' : 'VER DETALLE' }}
@@ -178,4 +223,29 @@
   <ng-container *ngIf="toast() as t">
     <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   </ng-container>
+
+  <!-- 🗺️ Modal: mapa de ruta (fuera del *ngFor*) -->
+  <ion-modal [isOpen]="verRutaOpen()" (didDismiss)="cerrarRuta()">
+    <ng-template>
+      <ion-toolbar>
+        <ion-title>Ruta hacia el cliente</ion-title>
+        <ion-buttons slot="end">
+          <ion-button class="btn-cerrar-saosa" fill="solid" size="small" (click)="cerrarRuta()">
+            CERRAR
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+
+      <app-route-map
+        *ngIf="selectedPedido()"
+        [origenLat]="ORIGEN_LOCAL.lat"
+        [origenLng]="ORIGEN_LOCAL.lng"
+        [destinoLat]="selectedPedido()!.lat!"
+        [destinoLng]="selectedPedido()!.lng!"
+        [direccionCliente]="selectedPedido()!.direccion_texto || ''"
+        [pedidoId]="selectedPedido()!.id">
+      </app-route-map>
+    </ng-template>
+  </ion-modal>
+
 </ion-content>

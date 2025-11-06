@@ -1,0 +1,57 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" text="Volver"></ion-back-button>
+    </ion-buttons>
+    <ion-title>💬 Sala de conversación</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="bg-saosa">
+  <div class="estado" *ngIf="cargando()">
+    <ion-spinner name="dots"></ion-spinner>
+    <span>Cargando chat…</span>
+  </div>
+
+  <ion-list *ngIf="!cargando()">
+    <div *ngFor="let m of mensajes()"
+         class="msg"
+         [class.me]="m.sender_role === myRole()"
+         [class.them]="m.sender_role !== myRole()">
+
+      <!-- Byline: solo cuando ve el DELIVERY y el mensaje es del cliente -->
+      <div class="byline"
+           *ngIf="myRole()==='delivery' && m.sender_role==='cliente_registrado' && clienteDisplay()">
+        {{ clienteDisplay() }}
+      </div>
+
+      <div class="bubble">
+        <div class="text">{{ m.message }}</div>
+        <div class="meta">
+          <small>{{ m.created_at | date:'shortTime' }}</small>
+        </div>
+      </div>
+    </div>
+  </ion-list>
+</ion-content>
+
+<!-- 📝 Composer -->
+<div class="composer">
+  <ion-textarea
+    autoGrow="true"
+    maxlength="2000"
+    [disabled]="cargando() || !myRole()"
+    [ngModel]="texto()"
+    (ngModelChange)="texto.set($event)"
+    [placeholder]="(myRole()==='delivery' && clienteDisplay())
+                    ? 'Escribile a ' + clienteDisplay() + '…'
+                    : 'Escribí tu mensaje…'">
+  </ion-textarea>
+
+  <ion-button
+    class="btn-enviar"
+    (click)="enviar()"
+    [disabled]="!texto().trim() || !(myRole() || '')">
+    Enviar
+  </ion-button>
+</div>

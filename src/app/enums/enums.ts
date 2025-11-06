@@ -7,6 +7,8 @@ export enum Rol {
     Bartender = "bartender",
     ClienteRegistrado = "cliente_registrado",
     ClienteAnonimo = "cliente_anonimo",
+    Delivery = 'delivery', 
+
 }
 
 // (opcional) alias para no romper imports antiguos que usaban EstadoPedido
@@ -20,6 +22,8 @@ export enum PedidoEstado {
   EnPreparacion = "en_preparacion",   // cocina/bar lo están elaborando
   Listo = "listo",                    // cocina/bar terminaron, esperando entrega
   Entregado = "entregado",            // mozo lo llevó a la mesa
+  EntregadoARepartidor = "entregado_a_repartidor",
+  Repartidor = "repartidor",          //  nuevo estado (Delivery) en camino al domicilio
   Recibido = 'recibido',                // cliente lo recibe
   PagoPendiente = 'pago_pendiente',     // cliente pide pagar cuenta   
   Finalizado = "finalizado"           // cuenta pagada y mesa liberada

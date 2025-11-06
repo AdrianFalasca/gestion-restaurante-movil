@@ -1,3 +1,4 @@
+import { lastValueFrom } from 'rxjs';
 import { Component, inject, OnInit, OnDestroy, signal, NgZone } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner, ToastController, IonBadge, IonCardHeader, IonCard, IonCardTitle, IonCardContent } from '@ionic/angular/standalone';
@@ -16,6 +17,7 @@ import { SaosaSpinnerComponent } from 'src/app/componentes/saosa-spinner/saosa-s
 import { Browser } from '@capacitor/browser';
 import { ProductoService } from 'src/app/servicios/producto-service';
 import { dentroDeVentana } from 'src/app/utils/ventana-reserva';
+
 
 @Component({
   selector: 'app-home',
@@ -95,25 +97,34 @@ export class HomePage implements OnInit, OnDestroy {
   async ionViewDidEnter() {
     await this.iniciarWatcherMesaAsignada();
 
-    // 🔹 Cargar y observar pedido DELIVERY si existe
-    const uid = this.auth.usuarioActual?.id;
-    if (uid && this.auth.usuarioActual?.rol === Rol.ClienteRegistrado) {
+    const usuario = this.auth.usuarioActual;
+    const uid = usuario?.id ?? null;
+
+    // 👤 CLIENTE REGISTRADO: tu lógica actual
+    if (uid && usuario?.rol === Rol.ClienteRegistrado) {
       const ped = await this.pedidos.obtenerUltimoDeliveryNoFinalizado(uid);
       this.deliveryPedido.set(ped);
 
       if (ped?.id) {
         await this.calcularEsperaPrepDelivery(ped.id);
         this.iniciarWatcherDelivery(ped.id);
-        this.iniciarWatcherDeliveryDetalles(ped.id); 
+        this.iniciarWatcherDeliveryDetalles(ped.id);
       } else {
         this.iniciarWatcherDelivery(null);
-        this.iniciarWatcherDeliveryDetalles(null);  
+        this.iniciarWatcherDeliveryDetalles(null);
       }
     }
 
+    // 🛵 DELIVERY: cargar pedido en curso (estado Repartidor)
+    if (usuario?.rol === Rol.Delivery) {
+      await this.cargarPedidoActualDeDelivery(); // <- la función que ajustamos antes
+    }
+
+    // Watcher del pedido de mesa (si existe)
     const pid = (this.pedidos as any)?.getPedidoActualId?.() ?? null;
     if (pid) this.iniciarWatcherPedido(pid);
   }
+
 
   private iniciarWatcherDeliveryDetalles(pedidoId: number | null) {
     if (this.deliveryDetalleChannel) {
@@ -861,6 +872,84 @@ async verMiMesaEscaneando() {
     // Hay mesa asignada y el pedido aún no terminó
     return !!mesa && est !== null && est !== this.PedidoEstado.Finalizado;
   }
+
+
+  async confirmarRecepcionDelivery() {
+    const ped = this.deliveryPedido?.();
+    if (!ped?.id) return;
+    try {
+      await this.pedidos.confirmarRecepcionCliente(ped.id); // Entregado -> Recibido
+      this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
+    } catch (e:any) {
+      this.mostrarToast(e?.message ?? 'No se pudo confirmar la recepción.', 'danger');
+    }
+  }
+
+  async pedirCuentaDelivery() {
+    const ped = this.deliveryPedido?.();
+    if (!ped?.id) return;
+    try {
+      // Recibido -> PagoPendiente
+      await this.pedidos.cambiarEstadoPedido(ped.id, PedidoEstado.PagoPendiente);
+
+      // (Opcional) avisar a due/sup
+      this.push.enviarPushPorRol(
+        ['duenio','supervisor'],
+        'Pago pendiente (delivery)',
+        `El cliente pidió la cuenta del pedido #${ped.id}.`
+      ).subscribe();
+
+      this.mostrarToast('Listo. Tu pedido quedó en Pago pendiente.', 'success');
+    } catch (e:any) {
+      this.mostrarToast(e?.message ?? 'No se pudo pedir la cuenta.', 'danger');
+    }
+  }
+
+  async salirDeDeliveryFinalizado() {
+    try {
+      // 🔹 Limpia el signal correctamente
+      this.deliveryPedido.set(null);
+
+      // 🔹 Limpia storage si lo usás
+      localStorage.removeItem('deliveryPedidoWatched');
+
+      // 🔹 Mensaje
+      this.mostrarToast('Delivery finalizado. Podés hacer un nuevo pedido.', 'info');
+
+      // 🔹 Redirige a home
+      this.router.navigate(['/home']);
+    } catch (e: any) {
+      console.warn('Error al salir del delivery:', e);
+    }
+  }
+
+
+  private async cargarPedidoActualDeDelivery() {
+    if (this.auth.usuarioActual?.rol !== Rol.Delivery) return;
+
+    try {
+      const { data, error } = await this.supa
+        .from('pedidos')
+        .select('*')
+        .eq('tipo_pedido', 'delivery')
+        .eq('estado', PedidoEstado.Repartidor) // usa el enum que ya usás en el resto
+        .order('fecha_hora', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const ped = data ?? null;
+      this.deliveryPedido.set(ped);
+
+      if (ped?.id) this.iniciarWatcherDelivery(ped.id);
+    } catch (e) {
+      console.warn('[Delivery] No se pudo cargar pedido en curso:', e);
+      this.deliveryPedido.set(null);
+    }
+  }
+
+
 
 
 

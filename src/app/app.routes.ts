@@ -144,7 +144,17 @@ export const routes: Routes = [
   {
     path: 'mapa-elegir',
     loadComponent: () => import('./componentes/mapa-elegir/mapa-elegir.page').then( m => m.MapaElegirPage)
-  }
-
-
+  },
+  {
+    path: 'chat-delivery',
+    loadComponent: () =>
+      import('./componentes/chat-delivery/chat-delivery.page')
+        .then(m => m.ChatDeliveryPage)
+  },
+  {
+    path: 'chat-delivery/:pedidoId',
+    loadComponent: () =>
+      import('./componentes/chat-delivery/chat-delivery.page')
+        .then(m => m.ChatDeliveryPage)
+  },
 ];

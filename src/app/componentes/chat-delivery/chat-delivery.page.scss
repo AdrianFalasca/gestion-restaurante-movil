@@ -1,0 +1,126 @@
+/* 🌆 Fondo Saosa */
+ion-content.bg-saosa {
+  --background:
+    linear-gradient(0deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+    url("/assets/imgs/fondo.jpg") center/cover no-repeat fixed;
+}
+
+/* 📜 Lista de mensajes */
+ion-list {
+  background: transparent !important;
+  padding-bottom: 80px;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+}
+
+.msg.me { align-items: flex-end; }
+.msg.them { align-items: flex-start; }
+
+/* 👤 Byline (nombre del cliente) */
+.byline {
+  display: inline-block;
+  margin: 6px 12px 4px;
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: #ffe6cc;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* 💬 Burbujas */
+.bubble {
+  max-width: 82%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  color: #fff;
+  backdrop-filter: blur(3px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* Mensajes del otro (cliente o delivery contrario) */
+.msg.them .bubble {
+  background: rgba(0, 0, 0, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Mensajes míos (sobre fondo naranja) */
+.msg.me .bubble {
+  background: #f48c2b;
+  color: #000;
+  font-weight: 500;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.msg.me .bubble .meta {
+  color: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ⏰ Meta (hora) */
+.meta {
+  margin-top: 4px;
+  text-align: right;
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+
+/* 📝 Composer */
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(15, 15, 15, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  z-index: 9999;
+  isolation: isolate;
+  will-change: transform;
+}
+
+.composer ion-textarea {
+  --background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 15px;
+}
+
+/* ✅ Botón Enviar */
+.composer .btn-enviar {
+  --background: #00d26a;
+  --color: #0b0b0b;
+  --border-radius: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  transition: all 0.2s ease-in-out;
+  --opacity: 1 !important;
+  opacity: 1 !important;
+}
+
+/* 🌑 Estado apagado (cuando está deshabilitado) */
+.composer .btn-enviar.button-disabled,
+.composer .btn-enviar[disabled] {
+  --background: #145a3a;  /* verde más oscuro y desaturado */
+  --color: #333;          /* texto gris oscuro */
+  opacity: 0.6;           /* más tenue */
+  filter: brightness(0.8);
+  cursor: not-allowed;
+}
+
+/* 🌟 Activo / hover (resalta un poco más) */
+.composer .btn-enviar:not(.button-disabled):hover::part(native) {
+  filter: brightness(1.2);
+  box-shadow: 0 6px 20px rgba(0, 210, 106, 0.4);
+}

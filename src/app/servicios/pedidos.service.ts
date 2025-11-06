@@ -752,6 +752,23 @@ export class PedidosService {
 
     return () => this.sb.supabase.removeChannel(channel);
   }
+  
+
+  // Listo -> EntregadoARepartidor (acción del dueño/supervisor)
+  async entregarAlRepartidor(pedidoId: number): Promise<void> {
+    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.EntregadoARepartidor);
+  }
+
+  // EntregadoARepartidor -> Repartidor (acción del repartidor: “Lo tengo / salgo”)
+  async repartidorConfirmaRetiro(pedidoId: number): Promise<void> {
+    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Repartidor);
+  }
+
+  // Repartidor -> Entregado (acción del repartidor: “Entregado al cliente”)
+  async repartidorMarcaEntregado(pedidoId: number): Promise<void> {
+    await this.cambiarEstadoPedido(pedidoId, PedidoEstado.Entregado);
+  }
+
 
   // ===== Delivery helpers =====
   async obtenerPedidoVisibleDelivery(usuarioId: number): Promise<Pedido | null> {
