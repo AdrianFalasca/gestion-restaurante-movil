@@ -696,8 +696,26 @@ async verMiMesaEscaneando() {
   }
 
   irASalaDeJuegos() {
-    this.router.navigate(['/juegos/sala-de-juegos']);
+    // 1️⃣ Si el usuario tiene un pedido activo en mesa (salón)
+    const pedSalon = this.pedidoActual?.();
+    if (this.verMenu?.() && pedSalon?.id) {
+      this.pedidos.setPedidoActualId(pedSalon.id);
+      this.router.navigate(['/juegos/sala-de-juegos']);
+      return;
+    }
+
+    // 2️⃣ Si tiene un pedido de delivery activo
+    const pedDelivery = this.deliveryPedido?.();
+    if (pedDelivery?.id && pedDelivery.estado !== PedidoEstado.Finalizado) {
+      this.pedidos.setPedidoActualId(pedDelivery.id);
+      this.router.navigate(['/juegos/sala-de-juegos']);
+      return;
+    }
+
+    // 3️⃣ Si no tiene ningún pedido activo
+    console.warn('No se detectó un pedido activo (mesa o delivery).');
   }
+
 
   badgeColor(estado: PedidoEstado | string | number | null): string {
     switch (estado) {
@@ -968,7 +986,6 @@ async verMiMesaEscaneando() {
     this.pedidos.setCurrentPedidoId(id);
     this.router.navigate(['/cuenta-delivery']);
   }
-
 
 
 }
