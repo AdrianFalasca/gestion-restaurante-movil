@@ -34,10 +34,7 @@ export class ChatDeliveryPage implements OnInit, OnDestroy {
   pedidoId = signal<number | null>(null);
   cargando = signal(true);
   mensajes = signal<ChatMessage[]>([]);
-  
-  texto = signal<string>(''); // <- importante
-
-  // texto = signal('');
+  texto = signal('');
 
   myRole = computed<ChatSenderRole | null>(() => {
     const r = this.auth.usuarioActual?.rol;
