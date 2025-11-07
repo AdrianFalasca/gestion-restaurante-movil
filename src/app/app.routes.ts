@@ -157,4 +157,9 @@ export const routes: Routes = [
       import('./componentes/chat-delivery/chat-delivery.page')
         .then(m => m.ChatDeliveryPage)
   },
+  {
+  path: 'cuenta-delivery',
+  loadComponent: () => import('./componentes/cuenta-delivery/cuenta-delivery.component')
+    .then(m => m.CuentaDeliveryComponent)
+}
 ];

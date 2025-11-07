@@ -122,12 +122,16 @@
         @if (deliveryPedido()?.estado === PedidoEstado.Recibido) {
           <ion-button
             expand="block"
-            [routerLink]="['/delivery']"
-            [queryParams]="{ openCart: 1, pago: 1 }">
+            (click)="irACuentaDelivery()">
             REVISAR Y PAGAR
           </ion-button>
         }
 
+
+        <!-- 
+            [routerLink]="['/delivery']"
+
+        -->
 
         <ion-button expand="block" (click)="irADeliveryCliente()">
           VER / SEGUIR DELIVERY

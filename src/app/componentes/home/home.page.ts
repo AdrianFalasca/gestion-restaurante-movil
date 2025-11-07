@@ -962,7 +962,12 @@ async verMiMesaEscaneando() {
     }
   }
 
-
+  irACuentaDelivery() {
+    const id = this.deliveryPedido()?.id;
+    if (!id) return;
+    this.pedidos.setCurrentPedidoId(id);
+    this.router.navigate(['/cuenta-delivery']);
+  }
 
 
 
