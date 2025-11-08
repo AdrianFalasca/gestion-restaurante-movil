@@ -8,11 +8,17 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="bg-saosa">
-  <div class="estado" *ngIf="cargando()">
-    <ion-spinner name="dots"></ion-spinner>
-    <span>Cargando chat…</span>
-  </div>
 
+  <!-- 🌀 Spinner SAOSA -->
+  <saosa-spinner
+    [show]="cargando()"
+    text=""
+    backdrop="dark"
+    [size]="120"
+    [speedSec]="2.5">
+  </saosa-spinner>
+
+  <!-- Lista de mensajes -->
   <ion-list *ngIf="!cargando()">
     <div *ngFor="let m of mensajes()"
          class="msg"

@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { ChatDeliveryService, ChatMessage, ChatSenderRole } from 'src/app/servicios/chat-delivery.service';
 import { AuthService } from 'src/app/servicios/auth-service';
 import { Rol } from 'src/app/enums/enums';
+import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component";
 
 @Component({
   selector: 'app-chat-delivery',
@@ -19,8 +20,9 @@ import { Rol } from 'src/app/enums/enums';
   imports: [
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonList, IonTextarea, IonButton, IonSpinner,
-    CommonModule, DatePipe, NgIf, NgFor, FormsModule
-  ],
+    CommonModule, DatePipe, NgIf, NgFor, FormsModule,
+    SaosaSpinnerComponent
+],
 })
 export class ChatDeliveryPage implements OnInit, OnDestroy {
   @ViewChild(IonContent) content?: IonContent;

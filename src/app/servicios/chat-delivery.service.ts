@@ -2,7 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from './auth-service';
-import { PushService } from './push-service'; // 👈 importa tu servicio de push
+import { PushService } from './push-service';
 
 export type ChatSenderRole = 'cliente_registrado' | 'delivery';
 
