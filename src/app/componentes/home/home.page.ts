@@ -987,5 +987,7 @@ async verMiMesaEscaneando() {
     this.router.navigate(['/cuenta-delivery']);
   }
 
+  
+
 
 }
