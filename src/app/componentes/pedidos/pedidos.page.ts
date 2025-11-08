@@ -170,6 +170,19 @@ export class PedidosPage implements OnInit, OnDestroy {
       && p.estado === PedidoEstado.PagoPendiente;
   }
 
+// Mostrar botón "Confirmar pago y liberar mesa" SOLO para Mozo en SALÓN cuando está PAGO_PENDIENTE
+    mostrarConfirmarPagoSalon(p: any): boolean {
+      if (!p) return false;
+      const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
+      const esMozo = this.esRol(rol, Rol.Mozo);
+      return esMozo
+        && p.tipo_pedido === 'salon'
+        && p.mesa_id != null
+        && p.estado === PedidoEstado.PagoPendiente;
+    }
+
+
+
   // estado de botones asincrónicos
   private confirmando = new Set<number>();
   isConfirmando(id: number): boolean {
