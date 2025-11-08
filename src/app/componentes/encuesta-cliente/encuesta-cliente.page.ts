@@ -69,7 +69,7 @@ export class EncuestaClientePage implements OnInit {
   campos: Campo[] = [
     { key: 'satisfaccion', label: 'Satisfacción general', requerido: false, tipo: 'slider', hint: '1 = Muy baja, 5 = Muy alta' },
     { key: 'calidad_comida', label: 'Calidad de la comida', requerido: true, tipo: 'radio' },
-    { key: 'limpieza_establecimiento', label: 'Limpieza del establecimiento', requerido: true, tipo: 'radio' },
+    { key: 'limpieza_establecimiento', label: 'Limpieza', requerido: true, tipo: 'radio' },
     { key: 'rapidez_atencion', label: 'Rapidez en atender', requerido: true, tipo: 'radio' },
     { key: 'rapidez_entrega', label: 'Rapidez en entregar', requerido: true, tipo: 'slider' },
     { key: 'amabilidad_personal', label: 'Amabilidad del personal', requerido: true, tipo: 'radio' },

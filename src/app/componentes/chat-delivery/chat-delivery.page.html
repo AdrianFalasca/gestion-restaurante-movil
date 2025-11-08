@@ -8,21 +8,44 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="bg-saosa">
-  <div class="estado" *ngIf="cargando()">
-    <ion-spinner name="dots"></ion-spinner>
-    <span>Cargando chat…</span>
-  </div>
 
+  <!-- 🌀 Spinner SAOSA -->
+  <saosa-spinner
+    [show]="cargando()"
+    text=""
+    backdrop="dark"
+    [size]="120"
+    [speedSec]="2.5">
+  </saosa-spinner>
+
+  <!-- Lista de mensajes -->
   <ion-list *ngIf="!cargando()">
     <div *ngFor="let m of mensajes()"
          class="msg"
          [class.me]="m.sender_role === myRole()"
          [class.them]="m.sender_role !== myRole()">
 
-      <!-- Byline: solo cuando ve el DELIVERY y el mensaje es del cliente -->
+      <!-- Byline cuando ve el DELIVERY y el mensaje es del CLIENTE -->
       <div class="byline"
            *ngIf="myRole()==='delivery' && m.sender_role==='cliente_registrado' && clienteDisplay()">
-        {{ clienteDisplay() }}
+        <ng-container *ngIf="clienteDisplay().includes('—'); else soloNombre">
+          <span style="text-transform: uppercase;">
+            {{ clienteDisplay().split('—')[0].trim() }}
+          </span>
+          — {{ clienteDisplay().split('—')[1].trim() }}
+        </ng-container>
+        <ng-template #soloNombre>
+          <span style="text-transform: uppercase;">{{ clienteDisplay() }}</span>
+        </ng-template>
+      </div>
+
+      <!-- Byline cuando ve el CLIENTE y el mensaje es del DELIVERY -->
+      <div class="byline"
+           *ngIf="myRole()==='cliente_registrado' && m.sender_role==='delivery'">
+        <span style="text-transform: uppercase;">
+          {{ deliveryDisplay() || '' }}
+        </span>
+        {{ deliveryDisplay() ? ' — Tu Repartidor' : 'Tu Repartidor' }}
       </div>
 
       <div class="bubble">
@@ -43,9 +66,13 @@
     [disabled]="cargando() || !myRole()"
     [ngModel]="texto()"
     (ngModelChange)="texto.set($event)"
-    [placeholder]="(myRole()==='delivery' && clienteDisplay())
-                    ? 'Escribile a ' + clienteDisplay() + '…'
-                    : 'Escribí tu mensaje…'">
+    [placeholder]="
+      myRole()==='delivery' && clienteDisplay()
+        ? 'Escribile a ' + clienteDisplay().split('—')[0].trim().toUpperCase() + '…'
+        : (myRole()==='cliente_registrado'
+            ? 'Escribile a ' + ((deliveryDisplay() || '').toUpperCase() + (deliveryDisplay() ? ' — Tu Repartidor' : 'Tu Repartidor')) + '…'
+            : 'Escribí tu mensaje…')
+    ">
   </ion-textarea>
 
   <ion-button

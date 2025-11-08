@@ -49,6 +49,9 @@ export class CuentaDeliveryComponent {
   total = signal(0);
   propinaPct = signal<number | null>(null);
 
+  // 👉 Flag local: pago bloqueado hasta escanear QR válido en esta sesión
+  qrPropinaValidada = signal(false);
+
   // ===== Helpers (idénticos a salón) =====
   private calcularBasePropina(): number {
     const subtotal = Number(this.totalSinDesc?.() ?? 0);
@@ -86,6 +89,9 @@ export class CuentaDeliveryComponent {
       const base = this.calcularBasePropina();
       const prop = Number(data.propina || 0);
       this.propinaPct.set(base > 0 ? Math.round((prop / base) * 100) : 0);
+
+      // 👉 Siempre arrancamos bloqueando el pago hasta escanear QR ahora
+      this.qrPropinaValidada.set(false);
     } catch (e) {
       console.error('[CuentaDelivery] load error', e);
       this.cerrar();
@@ -98,14 +104,16 @@ export class CuentaDeliveryComponent {
   async escanearPropina() {
     this.cargando.set(true);
     try {
-      const raw = await this.qr.leerTextoQR(); 
+      const raw = await this.qr.leerTextoQR();
       const percent = this.parseTipPercentFromQRStrict(String(raw ?? ''));
       if (percent === null) {
+        this.qrPropinaValidada.set(false);
         this.toast('QR de propina inválido', 'danger');
         return;
       }
       this.propinaPct.set(percent);
-      const base = this.calcularBasePropina(); 
+
+      const base = this.calcularBasePropina();
       const monto = Math.round((base * percent / 100) * 100) / 100;
 
       const pedidoId = this.pedidos.getCurrentPedidoId();
@@ -117,16 +125,29 @@ export class CuentaDeliveryComponent {
       this.propina.set(Number(data.propina || 0));
       this.total.set(Number(data.total || 0));
 
+      this.qrPropinaValidada.set(true); // 👉 habilita el botón
       this.toast('Seleccionaste propina', 'success');
     } catch {
+      this.qrPropinaValidada.set(false);
       this.toast('No se pudo escanear', 'danger');
     } finally {
       this.cargando.set(false);
     }
   }
 
+  // 👉 Helper usado por el [disabled] del botón
+  pagarHabilitado() {
+    return this.qrPropinaValidada();
+  }
+
   // ===== Pago =====
   async pagarAhora() {
+    // 👉 Guardia extra
+    if (!this.pagarHabilitado()) {
+      this.toast('Primero escaneá el QR de propina para pagar.', 'info');
+      return;
+    }
+
     this.cargando.set(true);
     try {
       const pedidoId = this.pedidos.getCurrentPedidoId();
