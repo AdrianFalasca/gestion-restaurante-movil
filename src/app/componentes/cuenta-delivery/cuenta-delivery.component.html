@@ -70,6 +70,11 @@
         </div>
       </ion-item>
 
+      <!-- Hint: por qué está bloqueado -->
+      <p class="hint" style="margin:8px 0 0;" *ngIf="!pagarHabilitado()">
+        🔒 Escaneá el QR de propina para habilitar el pago.
+      </p>
+
       <hr class="saosa-hr" />
 
       <ion-item class="total-item total-destacado">
@@ -84,7 +89,8 @@
           expand="block"
           color="success"
           class="confirm-btn"
-          (click)="pagarAhora()">
+          (click)="pagarAhora()"
+          [disabled]="!pagarHabilitado()">
           Pagar cuenta
         </ion-button>
       </div>
