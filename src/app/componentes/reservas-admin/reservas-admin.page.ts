@@ -163,7 +163,7 @@ async confirmar(r: Reserva, mesaId: number, mesaNumero?: string) {
       await this.enviarEmailConfirmacion(r, nombreCliente, mesaNumero);
 
       await this.mostrarToast(
-        `Email enviado por reserva confirmada mesa #${mesaNumero}`, 'success');
+        `Correo electrónico enviado por reserva confirmada mesa #${mesaNumero}`, 'success');
       await this.refrescar();
   } catch (e: any) {
       await this.mostrarToast(`Error en la reserva`, 'danger');
@@ -187,7 +187,7 @@ async confirmar(r: Reserva, mesaId: number, mesaNumero?: string) {
       const nombreCliente = this.nombreDeUsuario(r.cliente_id); 
       await this.reservas.rechazar(r.id, texto);
       await this.enviarEmailRechazo(r, nombreCliente, texto);   
-      await this.mostrarToast(`Email enviado por pedido de reserva rechazado.`, 'danger');
+      await this.mostrarToast(`Correo electrónico enviado por pedido de reserva rechazado.`, 'danger');
       const next = { ...this.motivo() }; delete next[r.id]; this.motivo.set(next);
       await this.refrescar();
   } catch (e: any) {
@@ -253,7 +253,7 @@ private async enviarEmailRechazo(
   nombreCliente: string,
   motivo: string
 ) {
-  const clienteMail = 'adrifalasca@hotmail.com';
+  const clienteMail = 'fernandojose595@gmail.com';
   const fecha = fechaAdminDisplay(r.fecha_hora);
 
   const inner = `
@@ -279,7 +279,7 @@ private async enviarEmailConfirmacion(
   nombreCliente: string,
   mesaNumero?: string
 ) {
-  const clienteMail = 'adrifalasca@hotmail.com';
+  const clienteMail = 'fernandojose595@gmail.com';
   const fecha = fechaAdminDisplay(r.fecha_hora);
 
   const inner = `
