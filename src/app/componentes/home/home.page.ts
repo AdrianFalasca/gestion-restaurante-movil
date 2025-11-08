@@ -582,7 +582,7 @@ async verMiMesaEscaneando() {
       });
 
       (await this.toast.create({
-        message: `¡Bienvenido! Check-in realizado en mesa #${numeroQR}.`,
+        message: `¡Bienvenido! Ingreso realizado en mesa #${numeroQR}.`,
         duration: 2200, color: 'success',
       })).present();
 

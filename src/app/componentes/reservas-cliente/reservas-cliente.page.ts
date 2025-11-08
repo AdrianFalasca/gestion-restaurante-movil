@@ -14,6 +14,7 @@ import { toReservaUI, ReservaUI } from 'src/app/utils/reservas-view.utils';
 import { ViewChild, ElementRef } from '@angular/core';
 import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component';
 import { listOutline } from 'ionicons/icons';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   standalone: true,
@@ -134,18 +135,25 @@ export class ReservasClientePage implements OnDestroy {
       return this.mostrarToast(`Dentro de los próximos ${this.diasVentana} días`, 'danger');
 
     try {
-      this.creando.set(true);
-      await this.reservasSrv.crear(this.r()!); // el service guarda ISO UTC (toISOString)
-      await this.pushService.enviarPushPorRol(['duenio','supervisor'], 'Notificación de reservas', 'Pedido de reserva');
-      await this.mostrarToast('Reserva solicitada. Te enviaremos un email con la respuesta.', 'success');
-      this.r.set('');
-      await this.cargarLista();
-    } catch (e: any) {
-      this.mostrarToast(e?.message ?? 'Error creando la reserva', 'danger');
-    } finally {
-      this.creando.set(false);
-    }
-  }
+  this.creando.set(true);
+
+  await this.reservasSrv.crear(this.r()!); // el service guarda ISO UTC
+  this.mostrarToast('Reserva solicitada. Te enviaremos un correo con la respuesta.', 'success');
+
+  // Esperar la push y ver el resultado real
+  const res = await firstValueFrom(
+    this.pushService.enviarPushPorRol(['duenio'], 'Notificación de reservas', 'Pedido de reserva')
+  );
+  console.log('Push enviada:', res);
+
+  this.r.set('');
+  await this.cargarLista();
+} catch (e: any) {
+  console.error('Error reserva/push:', e);
+  this.mostrarToast(e?.message ?? 'Error creando la reserva', 'danger');
+} finally {
+  this.creando.set(false);
+}}
 
   irAMisReservas() {
       const el = this.misReservasRef?.nativeElement;
