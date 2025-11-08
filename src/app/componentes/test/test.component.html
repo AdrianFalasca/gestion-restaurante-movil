@@ -40,7 +40,7 @@
 
   <ion-item class="ion-padding">
     <ion-input label="numeroMesa" placeholder="0" [(ngModel)]="numeroMesa"></ion-input>
-    <ion-button [routerLink]="['/mesa/:{{numeroMesa}}']"> mesa/:{{numeroMesa}}</ion-button>
+    <ion-button (click)="irAlMenu()"> mesa/:{{numeroMesa}}</ion-button>
   </ion-item>
 
   <ion-button class="ion-padding" expand="block" [routerLink]="['/recepcion-pedidos']"> recepcion pedidos</ion-button>

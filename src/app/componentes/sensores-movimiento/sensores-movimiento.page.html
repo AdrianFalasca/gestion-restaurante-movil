@@ -1,5 +1,21 @@
 <ion-header>
   <ion-toolbar color="primary">
+    <ion-title>Menú por Movimiento</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding ion-text-center">
+  <h2>{{ productos[productoIndex] }}</h2>
+  <img
+    [src]="'assets/' + fotos[fotoIndex]"
+    alt="foto"
+    style="width: 80%; border-radius: 16px;"
+  />
+  <p>📱 Mueve el teléfono para cambiar productos o fotos</p>
+</ion-content>
+
+<!-- <ion-header>
+  <ion-toolbar color="primary">
     <ion-title>Sensores</ion-title>
   </ion-toolbar>
 </ion-header>
@@ -10,4 +26,4 @@
 
   <h2 class="ion-margin-top">Giroscopio</h2>
   <canvas id="orientChart" width="400" height="200"></canvas>
-</ion-content>
+</ion-content> -->

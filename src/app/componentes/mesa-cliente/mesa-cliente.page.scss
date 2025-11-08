@@ -152,15 +152,15 @@ ion-content::part(scroll) {
 }
 
 /* Cada card ocupa casi una pantalla útil y alinea al inicio */
-.producto-card {
-  scroll-snap-align: start;
-  scroll-margin-top: var(--header-offset);
-  min-height: calc(85vh - var(--header-offset));
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  margin: 6px;
-  margin-bottom: 2vh;
-}
+// .producto-card {
+//   scroll-snap-align: start;
+//   scroll-margin-top: var(--header-offset);
+//   min-height: calc(85vh - var(--header-offset));
+//   display: grid;
+//   grid-template-rows: auto 1fr auto;
+//   margin: 6px;
+//   margin-bottom: 2vh;
+// }
 
 /* Separación mínima entre cards */
 .producto-card + .producto-card { margin-top: 6px; }
@@ -193,3 +193,14 @@ ion-content { --padding-top: env(safe-area-inset-top); }
   margin-top: 5vh;
 }
 
+.fotos-snapm {
+  display: flex;
+  overflow-x: scroll;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+}
+
+.snap-itemm {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}

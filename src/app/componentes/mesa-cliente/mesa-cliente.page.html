@@ -15,7 +15,44 @@
   </ion-grid>
 </ion-toolbar>
 
-<ion-content [fullscreen]="true" class="bg-saosa" [scrollEvents]="true" (ionScroll)="onScroll($event)">
+  
+
+<ion-content [fullscreen]="true" class="bg-saosa" [scrollEvents]="true" >
+
+  <div class="grid">
+    <ion-card *ngFor="let p of productosTest" class="producto-card">
+      <ion-card-header class="ion-text-center">
+        <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
+      </ion-card-header>
+
+      <ion-card-content>
+        <p>{{ p.descripcion }}</p>
+
+        <div #fotosContainer class="fotos-snapm" *ngIf="p.fotos.length">
+          <ion-img *ngFor="let f of p.fotos" [src]="f" class="snap-itemm"></ion-img>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- <ion-card class="producto-card" *ngIf="productosTest.length">
+    <ion-card-header class="ion-text-center">
+      <ion-card-title>
+         {{ productoIndex+1 + " - " + productosTest[productoIndex].nombre }} — ${{ productosTest[productoIndex].precio }}
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <p>{{ productosTest[productoIndex].descripcion }}</p>
+
+      <ion-img
+        [src]="productosTest[productoIndex].fotos[fotoIndex]"
+        class="foto-activa"
+      ></ion-img>
+
+      <p class="ion-text-center">Foto {{ fotoIndex + 1 }} de {{ productosTest[productoIndex].fotos.length }}</p>
+    </ion-card-content>
+  </ion-card> -->
 
   <ng-container *ngIf="!mostrarVistaPostEntrega(); else postEntrega">
     <div class="wrap">
