@@ -140,4 +140,105 @@ export class ChatDeliveryService {
     if (error) throw error;
     return data?.usuario_id ?? null;
   }
+
+
+  async obtenerInfoDeliveryDePedido(pedidoId: number): Promise<{ nombre: string } | null> {
+    // --- 1) Campo directo en 'pedidos' (si existe), p.ej. delivery_nombre ---
+    try {
+      const { data, error } = await this.supa
+        .from('pedidos')
+        .select('delivery_nombre')
+        .eq('id', pedidoId)
+        .maybeSingle();
+
+      if (!error && data?.delivery_nombre) {
+        const nombre = String(data.delivery_nombre).trim();
+        if (nombre) return { nombre };
+      }
+    } catch (e) {
+      // Ignorar; no todos los esquemas tienen este campo
+    }
+
+    // --- 2) Relación a usuario delivery (si existe la FK), p.ej. delivery_usuario_id → usuario(nombre) ---
+    try {
+      const { data, error } = await this.supa
+        .from('pedidos')
+        .select(`
+          id,
+          delivery_usuario_id,
+          delivery_usuario:delivery_usuario_id ( nombre )
+        `)
+        .eq('id', pedidoId)
+        .maybeSingle();
+
+      if (!error) {
+        const rel = (data as any)?.delivery_usuario;
+        const nombre = Array.isArray(rel) ? rel[0]?.nombre : rel?.nombre;
+        if (nombre && String(nombre).trim()) {
+          return { nombre: String(nombre).trim() };
+        }
+      }
+    } catch (e) {
+      // Ignorar; puede no existir la relación o el campo en tu esquema
+    }
+
+    // --- 3) Inferir por último mensaje del delivery (sender_id = auth_user_id del delivery) ---
+    try {
+      // a) último mensaje del delivery en este pedido
+      const { data: ultimoMsg, error: errMsg } = await this.supa
+        .from('chat_delivery_messages')
+        .select('sender_id')
+        .eq('pedido_id', pedidoId)
+        .eq('sender_role', 'delivery')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!errMsg && ultimoMsg?.sender_id) {
+        const authUserId = String(ultimoMsg.sender_id);
+
+        // b1) intentar en 'usuario' (ya usás esta tabla para el cliente)
+        try {
+          const { data: u1, error: e1 } = await this.supa
+            .from('usuario')
+            .select('nombre')
+            .eq('auth_user_id', authUserId)
+            .maybeSingle();
+          if (!e1 && u1?.nombre && String(u1.nombre).trim()) {
+            return { nombre: String(u1.nombre).trim() };
+          }
+        } catch { /* noop */ }
+
+        // b2) intentar en 'usuarios' (si tu esquema usa plural)
+        try {
+          const { data: u2, error: e2 } = await this.supa
+            .from('usuarios')
+            .select('nombre')
+            .eq('auth_user_id', authUserId)
+            .maybeSingle();
+          if (!e2 && u2?.nombre && String(u2.nombre).trim()) {
+            return { nombre: String(u2.nombre).trim() };
+          }
+        } catch { /* noop */ }
+
+        // b3) si tenés 'perfiles' con auth_user_id
+        try {
+          const { data: u3, error: e3 } = await this.supa
+            .from('perfiles')
+            .select('nombre')
+            .eq('auth_user_id', authUserId)
+            .maybeSingle();
+          if (!e3 && u3?.nombre && String(u3.nombre).trim()) {
+            return { nombre: String(u3.nombre).trim() };
+          }
+        } catch { /* noop */ }
+      }
+    } catch (e) {
+      // Ignorar fallos; última alternativa más tolerante
+    }
+
+    // Si nada funcionó:
+    return null;
+  }
+
 }
