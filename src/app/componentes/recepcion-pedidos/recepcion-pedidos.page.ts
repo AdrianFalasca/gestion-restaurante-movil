@@ -9,7 +9,6 @@ import { IonicModule } from "@ionic/angular";
 import { ConfirmacionModalComponent } from '../modales/confirmacion-modal/confirmacion-modal.component';
 import { ToastComponent } from 'src/app/comp-reutilizables/toast/toast.component';
 import { EstadoItem, PedidoEstado, Rol } from 'src/app/enums/enums';
-import { SaosaCardComponent } from "src/app/comp-reutilizables/saosa-card/saosa-card.component";
 import { Pedido, PedidoDetalle, Producto } from 'src/app/interfaces/interfaces';
 import { PedidoDetalleService } from 'src/app/servicios/pedido-detalle.service';
 import { ProductoService } from 'src/app/servicios/producto-service';
@@ -40,6 +39,7 @@ export class RecepcionPedidosPage implements OnInit {
   pedidoDetallesNoCancelados: PedidoDetalle[] = [];
   productos: Producto[] = [];
 
+  // (Deprecated: ya no se usan, pero se mantienen para no romper otras refs)
   pedidosFiltradosSector: Pedido[] = [];
   pedidoDetallesFiltradosSector: PedidoDetalle[] = [];
   productosFiltradosSector: Producto[] = [];
@@ -54,9 +54,9 @@ export class RecepcionPedidosPage implements OnInit {
   // Modal: inicializacion
   tituloModal = '';
   mensajeModal = '';
-  // variables que muestra los distintos modales
   mostrarModalOk = false;
   mostrarModalConfirm = false;
+
   // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
@@ -87,6 +87,8 @@ export class RecepcionPedidosPage implements OnInit {
     this.traerDatos();
   }
 
+  // =================== GETTERS REACTIVOS (usan estado actual) ===================
+
   get getProductosFiltradosSector(): Producto[] {
     return this.productos.filter(p => p.tipo == this.filtroTipoProducto) as Producto[];
   }
@@ -95,19 +97,25 @@ export class RecepcionPedidosPage implements OnInit {
     return this.getProductosFiltradosSector.map(p => p.id) as number[];
   }
 
+  /** Filtra detalles: sin cancelados, sin listos (ocultamos), y del sector */
   get getPedidosDetalleConProductosFiltradosSector(): PedidoDetalle[] {
     return this.pedidoDetallesNoCancelados.filter(p =>
-      (p.estado != this.detalleEstadoCancelado) &&
-      this.getIdProductosFiltradosSegunSector.includes(p.producto_id)) as PedidoDetalle[];
+      p.estado !== this.detalleEstadoCancelado &&
+      p.estado !== this.detalleEstadoListo && // 👈 oculta los “listo”
+      this.getIdProductosFiltradosSegunSector.includes(p.producto_id)
+    ) as PedidoDetalle[];
   }
 
   get getIdpedidosFiltradosSector(): number[] {
     return this.getPedidosDetalleConProductosFiltradosSector.map(p => p.pedido_id) as number[];
   }
 
+  /** Filtra pedidos que (aún) tienen algún detalle no cancelado y no listo del sector */
   get getPedidosFiltradosSector(): Pedido[] {
     return this.pedidosConfirmados.filter(p => this.getIdpedidosFiltradosSector.includes(p.id)) as Pedido[];
   }
+
+  // ============================================================================
 
   marcarTodosListos(id_detalle_pedido: number) {
     console.log("listo! ", id_detalle_pedido);
@@ -121,11 +129,9 @@ export class RecepcionPedidosPage implements OnInit {
     this.detalleAModificar = pedidoDetalleAlter;
     this.anteriorEstadoDetalle = this.detalleAModificar.estado;
     this.nuevoEstadoDetalle = nuevoEstadoDetalle;
-
   }
 
   cerrarModalConfirm(respuesta: boolean) {
-
     if (respuesta) {
       this.detalleAModificar!.estado = this.nuevoEstadoDetalle!;
       this.pedidoDetalleService.modificarPedidoDetalle(this.detalleAModificar!).then(({ error }) => {
@@ -145,26 +151,25 @@ export class RecepcionPedidosPage implements OnInit {
               PedidoEstado.EnPreparacion
             );
           }
-          // y para listo!!
+
+          // si quedó en “listo” actualizar y chequear si el pedido completo quedó listo
           if (this.nuevoEstadoDetalle == "listo") {
             this.pedidosService.verificarPedidoCompleto(this.detalleAModificar!.pedido_id);
 
             this.pedidoDetalleService.consultarSiDetallesListosPedidoId(this.detalleAModificar!.pedido_id).then(({ data, error }) => {
-              if (!error) {
-                if (data) {
+              if (!error && data) {
+                if (data.length > 0) {
                   this.consultarTodosListos(this.detalleAModificar!).then((respuesta) => {
                     if (respuesta) {
-                      let pedidoModificar = this.pedidosFiltradosSector.find(d => d.id == this.detalleAModificar!.pedido_id)! as Pedido;
+                      const pedidoModificar = this.pedidosConfirmados.find(d => d.id == this.detalleAModificar!.pedido_id)! as Pedido;
                       pedidoModificar.estado = PedidoEstado.Listo;
                       this.pedidosService.modificarPedido(pedidoModificar);
                       this.enviarNotiMozo(this.detalleAModificar!.pedido_id);
-                      // this.mostrarToast('todos listos!', 'success');
                       console.log("LISTOS");
                     } else {
-                      // this.mostrarToast('no todos listos', 'danger');
-                      console.log("no todos los pedidos estan listos");
-                    };
-                  })
+                      console.log("no todos los pedidos están listos");
+                    }
+                  });
                 }
               }
             });
@@ -174,17 +179,19 @@ export class RecepcionPedidosPage implements OnInit {
           this.mostrarToast('error, no se pudo modificar estado del pedido!', 'danger')
         }
       });
-      // this.marcarTodosListos(this.detalleAModificar);
     } else {
-      // this.mostrarToast('modal cancelado', 'danger')
       console.log('Modal Confirmacion: ❌');
     }
     this.mostrarModalConfirm = false;
   }
 
   async traerDatos() {
-    this.pedidosConfirmados = ((await this.pedidosService.traerPedidos()) as Pedido[]).filter((p => p.estado == PedidoEstado.Confirmado || p.estado == PedidoEstado.EnPreparacion));
-    this.pedidoDetallesNoCancelados = ((await this.pedidoDetalleService.traerPedidoDetalle()) as PedidoDetalle[]).filter((p => p.estado != "cancelado"));
+    this.pedidosConfirmados = ((await this.pedidosService.traerPedidos()) as Pedido[])
+      .filter((p => p.estado == PedidoEstado.Confirmado || p.estado == PedidoEstado.EnPreparacion));
+
+    this.pedidoDetallesNoCancelados = ((await this.pedidoDetalleService.traerPedidoDetalle()) as PedidoDetalle[])
+      .filter((p => p.estado != "cancelado"));
+
     this.productos = await this.productoService.traerProductos();
     this.mesas = await this.mesaService.listarMesas();
     console.log("mesas ", this.mesas);
@@ -192,35 +199,21 @@ export class RecepcionPedidosPage implements OnInit {
     // 👇 NUEVO: pre-cargar nombres de clientes para pedidos Delivery
     await this.cargarNombresClientesDelivery(this.pedidosConfirmados);
 
-    this.productosFiltradosSector = this.getProductosFiltradosSector;
-    console.log("this.productosFiltradosSector ", this.productosFiltradosSector);
+    // ✅ Ya no seteamos caches locales; todo sale de los getters reactivos
+    // this.productosFiltradosSector = this.getProductosFiltradosSector;
+    // this.pedidoDetallesFiltradosSector = this.getPedidosDetalleConProductosFiltradosSector;
+    // this.pedidosFiltradosSector = this.getPedidosFiltradosSector;
 
-    this.pedidoDetallesFiltradosSector = this.getPedidosDetalleConProductosFiltradosSector;
-    console.log("this.pedidoDetallesFiltradosSector ", this.pedidoDetallesFiltradosSector);
-
-    this.pedidosFiltradosSector = this.getPedidosFiltradosSector;
-    console.log("this.pedidosFiltradosSector ", this.pedidosFiltradosSector);
-
-    console.log("pedidosFiltradosSector", this.pedidosFiltradosSector);
+    console.log("pedidos (confirmados/en prep)", this.pedidosConfirmados);
   }
 
   async consultarTodosListos(detallePedido: PedidoDetalle): Promise<boolean> {
     let retorno = false;
-    console.log("detallePedido ---: ", detallePedido);
     await this.pedidoDetalleService.consultarSiDetallesListosPedidoId(detallePedido.pedido_id).then(({ data, error }) => {
-      console.log("listos?? ", data);
-      if (!error && data) {
-        if (data.length > 0) {
-          let detallesNoCancelados = (data.filter((p => p.estado != "cancelado"))) as PedidoDetalle[];
-          console.log("detallesNoCancelados ---: ", detallesNoCancelados);
-
-          let todosDetallesListos = detallesNoCancelados.every(p => p.estado == "listo");
-          console.log("todosDetallesListos ---: ", todosDetallesListos);
-
-          if (todosDetallesListos) {
-            retorno = true;
-          }
-        }
+      if (!error && data && data.length > 0) {
+        const detallesNoCancelados = (data.filter((p => p.estado != "cancelado"))) as PedidoDetalle[];
+        const todosDetallesListos = detallesNoCancelados.every(p => p.estado == "listo");
+        if (todosDetallesListos) retorno = true;
       }
     });
     return retorno;
@@ -232,7 +225,6 @@ export class RecepcionPedidosPage implements OnInit {
       .subscribe({
         next: (res) => {
           console.log('Push mozo:', res);
-          // this.mostrarToast('Push enviada al mozo', 'success');
         },
         error: (err) => {
           console.error('Error push mozo:', err);
@@ -250,8 +242,6 @@ export class RecepcionPedidosPage implements OnInit {
   mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
     const id = this.nextId++;
     this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
-
-    // limpiar cuando desaparezca
     setTimeout(() => {
       this.toasts = this.toasts.filter(t => t.id !== id);
     }, 3000);
