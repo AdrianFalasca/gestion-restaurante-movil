@@ -343,3 +343,11 @@ ion-modal::part(content) {
 @media (max-width: 380px) {
   .estado { font-size: 10px; padding: 2px 6px; }
 }
+
+/* Texto negro específico para el botón "LO TENGO / SALGO" */
+.btn-texto-negro {
+  --color: #000 !important;           /* color del texto y del icono */
+}
+.btn-texto-negro::part(native) {
+  color: #000 !important;             /* refuerzo por si el tema fuerza contrastes */
+}

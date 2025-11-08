@@ -132,12 +132,13 @@
           <!-- Acciones del rol Delivery -->
           <ng-container *ngIf="esDelivery">
             <!-- Entregado_a_repartidor -> Repartidor -->
-            <ion-button
-              *ngIf="mostrarConfirmarRetiro(p.estado)"
-              color="primary"
-              (click)="confirmarRetiroPorDelivery(p.id)">
-              LO TENGO / SALGO
-            </ion-button>
+<ion-button 
+  *ngIf="mostrarConfirmarRetiro(p.estado)"
+  color="primary"
+  class="btn-texto-negro"
+  (click)="confirmarRetiroPorDelivery(p.id)">
+  LO TENGO / SALGO
+</ion-button>
 
             <!-- Repartidor -> Entregado -->
             <ion-button
