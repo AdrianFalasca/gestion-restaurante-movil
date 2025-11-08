@@ -100,8 +100,7 @@
             CONFIRMAR
           </ion-button>
 
-          <!-- Dueño/Supervisor: LISTO -> ENTREGADO_A_REPARTIDOR -->
-          <!-- Dueño/Supervisor: LISTO -> ENTREGADO_A_REPARTIDOR -->
+          <!-- Dueño/Supervisor: LISTO -> ENTREGADO_A_REPARTIDOR (o ENTREGAR en salón) -->
           <ion-button
             *ngIf="mostrarEntregar(p.estado)"
             fill="outline"
@@ -110,16 +109,15 @@
             {{ esDuenoOSupervisor() ? 'DAR A REPARTIDOR' : 'ENTREGAR' }}
           </ion-button>
 
-                  <!-- Confirmar pago y liberar mesa (SALÓN) - SOLO Mozo cuando está CONFIRMADO -->
-        <ion-button
-          *ngIf="mostrarConfirmarPagoSalon(p)"
-          [disabled]="isConfirmando(p.id)"
-          color="success"
-          (click)="confirmarPagoYLiberarMesa(p.id)">
-          {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO Y LIBERAR MESA' }}
-          <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
-        </ion-button>
-
+          <!-- Confirmar pago y liberar mesa (SALÓN) - SOLO Mozo cuando está PAGO_PENDIENTE -->
+          <ion-button
+            *ngIf="mostrarConfirmarPagoSalon(p)"
+            [disabled]="isConfirmando(p.id)"
+            color="success"
+            (click)="confirmarPagoYLiberarMesa(p.id)">
+            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO Y LIBERAR MESA' }}
+            <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
+          </ion-button>
 
           <!-- Confirmar pago (solo delivery, estado pago_pendiente) -->
           <ion-button

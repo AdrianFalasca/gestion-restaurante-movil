@@ -170,18 +170,16 @@ export class PedidosPage implements OnInit, OnDestroy {
       && p.estado === PedidoEstado.PagoPendiente;
   }
 
-// Mostrar botón "Confirmar pago y liberar mesa" SOLO para Mozo en SALÓN cuando está PAGO_PENDIENTE
-    mostrarConfirmarPagoSalon(p: any): boolean {
-      if (!p) return false;
-      const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
-      const esMozo = this.esRol(rol, Rol.Mozo);
-      return esMozo
-        && p.tipo_pedido === 'salon'
-        && p.mesa_id != null
-        && p.estado === PedidoEstado.PagoPendiente;
-    }
-
-
+  // Mostrar botón "Confirmar pago y liberar mesa" SOLO para Mozo en SALÓN cuando está PAGO_PENDIENTE
+  mostrarConfirmarPagoSalon(p: any): boolean {
+    if (!p) return false;
+    const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
+    const esMozo = this.esRol(rol, Rol.Mozo);
+    return esMozo
+      && p.tipo_pedido === 'salon'
+      && p.mesa_id != null
+      && p.estado === PedidoEstado.PagoPendiente;
+  }
 
   // estado de botones asincrónicos
   private confirmando = new Set<number>();
@@ -372,12 +370,14 @@ export class PedidosPage implements OnInit, OnDestroy {
         });
       } else if (nuevoEstado === PedidoEstado.Repartidor) {
         this.showToast(`Pedido #${pedidoId} en camino.`, 'success');
-        // ya notificamos arriba al cliente con "en camino"
       } else if (nuevoEstado === PedidoEstado.Entregado) {
         this.showToast(`Se marcó como ENTREGADO el pedido #${pedidoId}.`, 'success');
       } else {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
+
+      // ✅ Actualización optimista de la UI: refleja el cambio inmediato
+      this.actualizarPedidoLocal(pedidoId, { estado: nuevoEstado as any });
 
     } catch (e: any) {
       console.error(e);
@@ -422,7 +422,7 @@ export class PedidosPage implements OnInit, OnDestroy {
         error: (err) => console.warn('[Push] Error mozo/supervisor', err),
       });
 
-      // 2Cliente (sin necesidad de pedidoActual)
+      // Cliente
       this.push.enviarPushPorRol(
         ['cliente_registrado'],
         'Tu pedido ya está en camino 🚚',
@@ -431,15 +431,12 @@ export class PedidosPage implements OnInit, OnDestroy {
         next: () => console.log('[Push] Enviada a cliente'),
         error: (err) => console.warn('[Push] Error cliente', err),
       });
-      // ==============================
 
     } catch (e) {
       console.warn('No se pudo confirmar el retiro', e);
       this.showToast('No se pudo confirmar el retiro.', 'danger');
     }
   }
-
-
 
   // Delivery: marca entregado al cliente (Repartidor -> Entregado)
   async marcarEntregadoPorDelivery(pedidoId: number) {
@@ -600,6 +597,10 @@ export class PedidosPage implements OnInit, OnDestroy {
 
       if (urlFactura) console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
 
+      // ✅ Optimista: si la pantalla está filtrada por estado, esto
+      // sacará el pedido de la lista si ya no coincide.
+      this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Finalizado as any });
+
     } catch (e: any) {
       console.error('[ConfirmarPagoYLiberarMesa] error:', e);
       this.showToast(e?.message ?? 'No se pudo confirmar el pago', 'danger');
@@ -650,8 +651,9 @@ export class PedidosPage implements OnInit, OnDestroy {
     const filtros = this.filtrosPorRol();
     if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) return;
 
+    // 🔧 Suscribir SIEMPRE con 'todos' para no perder updates cuando cambia el estado.
     this.unsubLista = this.pedidosSrv.subscribePedidosLista(
-      this.estado(),
+      'todos',
       (ev) => this.onPedidosRealtime(ev),
       { ...filtros }
     );
@@ -894,6 +896,9 @@ export class PedidosPage implements OnInit, OnDestroy {
           : `Pedido #${pedidoId} finalizado. (Factura no generada)`
       ).subscribe({ error: (err)=>console.warn('[Push due/sup] error', err) });
 
+      // ✅ Optimista
+      this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Finalizado as any });
+
       await this.cargar();
 
     } catch (e:any) {
@@ -921,7 +926,7 @@ export class PedidosPage implements OnInit, OnDestroy {
   }
 
   esDuenoOSupervisor(): boolean {
-    const rol = this.auth.usuarioActual?.rol ?? '';
-    return rol === 'duenio' || rol === 'supervisor';
+    const rol = this.auth.usuarioActual?.rol as Rol | string | undefined;
+    return this.esRol(rol, Rol.Duenio) || this.esRol(rol, Rol.Supervisor);
   }
 }
