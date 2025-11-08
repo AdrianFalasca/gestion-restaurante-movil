@@ -60,7 +60,7 @@ export function toReservaUI(r: Reserva, graceMinutes = 45): ReservaUI {
       else { chipTone = 'danger'; subtitulo = 'La ventana de ingreso finalizó.'; }
       break;
     case 'checkin':
-      titulo = 'En curso'; chipTone = 'success'; subtitulo = 'Check-in realizado.';
+      titulo = 'En curso'; chipTone = 'success'; subtitulo = 'Ingreso realizado.';
       break;
     case 'rechazada':
       titulo = 'Reserva rechazada'; chipTone = 'danger'; subtitulo = 'No disponible para ese horario.';
