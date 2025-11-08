@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild, inject, signal, computed } from '@angular/core';
 import {
   IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-  IonList, IonTextarea, IonButton, IonSpinner
+  IonList, IonTextarea, IonButton
 } from '@ionic/angular/standalone';
 import { CommonModule, DatePipe, NgIf, NgFor } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,7 +19,7 @@ import { SaosaSpinnerComponent } from "../saosa-spinner/saosa-spinner.component"
   styleUrls: ['./chat-delivery.page.scss'],
   imports: [
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-    IonList, IonTextarea, IonButton, IonSpinner,
+    IonList, IonTextarea, IonButton,
     CommonModule, DatePipe, NgIf, NgFor, FormsModule,
     SaosaSpinnerComponent
 ],
