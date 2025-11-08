@@ -16,7 +16,7 @@
         <div style="font-size: 12px; color: #444;">
           {{
             ubicacionValida()
-              ? '(prep ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')'
+              ? '(preparación ' + esperaPedido() + ' + envío ' + (envioETAmin() ?? 0) + ')'
               : '(solo preparación — falta ubicación)'
           }}
         </div>
@@ -211,7 +211,7 @@
           <ng-container *ngIf="!(esRecibido() || pagoAbierto())">
             @if (ubicacionValida()) {
               <ion-item class="total-item espera-total">
-                <ion-label>⏱️ Espera total (prep {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})</ion-label>
+                <ion-label>⏱️ Espera total (preparación {{ esperaPedido() }} + envío {{ envioETAmin() ?? 0 }})</ion-label>
                 <div slot="end" class="total-monto">{{ esperaTotal() | number:'1.0-0' }} min</div>
               </ion-item>
             } @else {
