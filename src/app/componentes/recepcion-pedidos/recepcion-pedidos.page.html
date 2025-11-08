@@ -6,133 +6,98 @@
   <app-saosa-hero title="Pedidos pendientes" img=""></app-saosa-hero>
 
   @if(mensajeError){
-  <h1 class="container-saosa" style="color: red;">{{mensajeError}}</h1>
+    <h1 class="container-saosa" style="color: red;">{{mensajeError}}</h1>
   }
 
-  @if(pedidosFiltradosSector.length){
+  @if(getPedidosFiltradosSector.length){
     <div class="cards-scroll">
-  @for(pedido of pedidosFiltradosSector; track pedido.id){
-  <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
-  <ion-card-header>
-    <ion-card-title>
-    <ng-container *ngIf="pedido.mesa_id; else tituloDelivery">
-      <div class="titulo-delivery">
-        Mesa {{ buscarMesa(pedido.mesa_id)?.numero_de_mesa || '—' }} – 
-        <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
-      </div>
-    </ng-container>
-      <ng-template #tituloDelivery>
-        <div class="titulo-delivery">
-          Delivery – <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
-        </div>
-        <div class="cliente-delivery">
-          Cliente: <strong>{{ nombreClienteDe(pedido) || 'Cliente' }}</strong>
-        </div>
-      </ng-template>
 
-    </ion-card-title>
-  </ion-card-header>
-    <ion-card-content class="mesa-card">
-      <ion-list class="mesa-card">
-        <!-- <div> -->
-        <!-- <h1 class="ion-text-center" style="white-space: pre-line"> 👉 MESA
-      {{this.buscarMesa(pedido.mesa_id!).numero_de_mesa}} {{'\n'}}
-      ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</h1> -->
-        @for(pedidoDetalle of pedidoDetallesFiltradosSector; track pedidoDetalle.id){
-        @if(pedidoDetalle.pedido_id == pedido.id){
-        @for(producto of productosFiltradosSector; track producto.id){
-        @if(producto.id == pedidoDetalle.producto_id){
+      @for(pedido of getPedidosFiltradosSector; track pedido.id){
+        <ion-card class="mesa-card" style="border-style: solid; border-color: var(--ion-color-primary); border-width: 1px;">
+          <ion-card-header>
+            <ion-card-title>
+              <ng-container *ngIf="pedido.mesa_id; else tituloDelivery">
+                <div class="titulo-delivery">
+                  Mesa {{ buscarMesa(pedido.mesa_id)?.numero_de_mesa || '—' }} –
+                  <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                </div>
+              </ng-container>
 
+              <ng-template #tituloDelivery>
+                <div class="titulo-delivery">
+                  Delivery – <span>{{ pedido.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                </div>
+                <div class="cliente-delivery">
+                  Cliente: <strong>{{ nombreClienteDe(pedido) || 'Cliente' }}</strong>
+                </div>
+              </ng-template>
+            </ion-card-title>
+          </ion-card-header>
 
-        <ion-item lines="none">
-          <ion-label>
-            <h2>{{producto.nombre | titlecase}}</h2>
-            <h5 style="margin-left: 20px;">Cantidad: {{pedidoDetalle.cantidad}}</h5>
-          </ion-label>
+          <ion-card-content class="mesa-card">
+            <ion-list class="mesa-card">
+              @for(pedidoDetalle of getPedidosDetalleConProductosFiltradosSector; track pedidoDetalle.id){
+                @if(pedidoDetalle.pedido_id == pedido.id){
+                  @for(producto of getProductosFiltradosSector; track producto.id){
+                    @if(producto.id == pedidoDetalle.producto_id){
 
-          @if(pedidoDetalle.estado == detalleEstadoPendiente){
-          <ion-button size="small" color="secondary"
-            (click)="abrirModalConfirm('Confirmacion', `¿Empezar a preparar ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoPreparacion)">
-            Preparar</ion-button>
-          } @else if(pedidoDetalle.estado == detalleEstadoPreparacion){
-          <ion-button size="small" color="success"
-            (click)="abrirModalConfirm('Confirmacion', `¿Terminó ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoListo)">
-            Terminar</ion-button>
-          } @else if (pedidoDetalle.estado == detalleEstadoListo){
-          <ion-button size="small" disabled="true"> ✔️ Listo </ion-button>
-          }
-        </ion-item>
+                      <ion-item lines="none">
+                        <ion-label>
+                          <h2>{{producto.nombre | titlecase}}</h2>
+                          <h5 style="margin-left: 20px;">Cantidad: {{pedidoDetalle.cantidad}}</h5>
+                        </ion-label>
 
-        <!-- <app-saosa-card img="" title="{{producto.nombre}}" class="container-saosa"
-            subtitle="Cantidad: {{pedidoDetalle.cantidad}}">
-          </app-saosa-card> -->
+                        @if(pedidoDetalle.estado == detalleEstadoPendiente){
+                          <ion-button size="small" color="secondary"
+                                      (click)="abrirModalConfirm('Confirmacion', `¿Empezar a preparar ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoPreparacion)">
+                            Preparar
+                          </ion-button>
+                        } @else if(pedidoDetalle.estado == detalleEstadoPreparacion){
+                          <ion-button size="small" color="success"
+                                      (click)="abrirModalConfirm('Confirmacion', `¿Terminó ${pedidoDetalle.cantidad} ${producto.nombre}?`, pedidoDetalle, detalleEstadoListo)">
+                            Terminar
+                          </ion-button>
+                        }
+                        <!-- No hay rama 'listo' porque ya no llegan acá -->
+                      </ion-item>
 
-        }
-        }
+                    }
+                  }
+                }
+              }
+            </ion-list>
+          </ion-card-content>
+        </ion-card>
+      }
+    </div>
 
-        }
-        }
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-  }
-  </div>
-
-  <!-- @for(pedido of listaPendientes; track pedido.id){
-  <div class="container-saosa">
-    <ion-card-title style="white-space: pre-line">👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}} {{'\n'}} ⏱️ {{ pedido.fecha_hora | date: 'HH:mm:ss' }}</ion-card-title>
-        @for(producto of pedido.pedido_detalle; track producto.id){
-          @if(producto.tipo == tipoProductos){
-            <ion-label class="ion-text-center">
-              <h1>{{ producto.nombre }}</h1>
-              <h2>Cantidad: {{producto.cantidad}}</h2>
-            </ion-label>
-          }
-        }
-      <ion-button expand="block" (click)="abrirModalConfirm('Confirmacion', '¿Ya terminó el pedido?.')">
-        ✅ Marcar todos como listos
-      </ion-button>
-  </div>
-  } -->
-
-  <!-- Muestra modal confirmacion -->
-  @if (mostrarModalConfirm) {
-  <app-confirmacion-modal titulo={{tituloModal}} mensaje={{mensajeModal}} botonAceptar="Aceptar"
-    botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
-  }
-
-  <!-- Muestra toasts -->
-  @for (t of toasts; track t.id) {
-  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
-  }
-
-  <!-- <h1> 👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}}</h1> -->
-  <!-- <h1> cantidad: {{producto.cantidad}} nombre: {{producto.nombre}} precio {{producto.precio}} tipo {{producto.tipo}}</h1> -->
-  <!-- @for(pedido of listaPendientes; track pedido.id){
-  <div class="container-saosa">
-  @for(producto of pedido.pedido_detalle; track producto.id){
-    <app-saosa-card 
-    img="{{producto.producto_foto[0].url}}"
-    title="👉 MESA {{pedido.numero_de_mesa}} - PEDIDO {{pedido.id_pedido}}" 
-    subtitle="{{pedido.fecha_hora | date:'hh:mm:ss'}}"
-    content=" {{producto.nombre}} Cantidad: {{producto.cantidad}} {{'\n'}} " 
-    buttonText="✔️ Marcar como listo">
-    </app-saosa-card>
-  }
-</div>
-  } -->
   } @else {
 
-  <div class="lista-vacia-container">
-    <ion-card class="container-saosa">
-      <ion-card-content>
-        <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
-        <h2>No hay pedidos pendientes</h2>
-        <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
-      </ion-card-content>
-    </ion-card>
-  </div>
+    <div class="lista-vacia-container">
+      <ion-card class="container-saosa">
+        <ion-card-content>
+          <img src="assets\imgs\peraqueespera.png" alt="Sin pedidos" />
+          <h2>No hay pedidos pendientes</h2>
+          <h4>Los pedidos aparecerán aquí cuando se generen.</h4>
+        </ion-card-content>
+      </ion-card>
+    </div>
 
+  }
+
+  <!-- Modal confirmación -->
+  @if (mostrarModalConfirm) {
+    <app-confirmacion-modal
+      titulo={{tituloModal}}
+      mensaje={{mensajeModal}}
+      botonAceptar="Aceptar"
+      botonCancelar="Cancelar"
+      (cerrar)="cerrarModalConfirm($event)" />
+  }
+
+  <!-- Toasts -->
+  @for (t of toasts; track t.id) {
+    <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   }
 
 </ion-content>
