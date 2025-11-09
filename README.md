@@ -137,11 +137,13 @@ Integrantes:
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/clientes%20pendientes.jpg" alt="clientes pendientes " width="300" />
 </p>
 
-### Agregar producto (cocinero / bartender)
+### Agregar nuevo producto (bebida / plato)
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20bebida.jpg" alt="Agregar plato" width="300" />
+</p> 
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20plato.jpg" alt="Agregar plato" width="300" />
 </p>
-
 ### Recepcion de pedidos (cocinero / bartender)
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/recepcion%20de%20pedidos%20cocina.jpg" alt="Recepcion de pedidos" width="300" />
@@ -192,13 +194,40 @@ Integrantes:
 
 ### Correo de Aprobación Cliente Registrado
 <p align="center">
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20aprobacion.jpg" alt="mail aprobación" width="300" />
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20aprobacion%20cliente.jpg" alt="mail aprobación" width="300" />
 </p>
 
 ### Correo de Rechazo Cliente Registrado
 <p align="center">
-  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20rechazo.jpg" alt="mail rechazo" width="300" />
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20rechazo%20cliente.jpg" alt="mail rechazo" width="300" />
 </p>
+
+### Envío de factura en PDF por correo / factura
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20factura.jpg" alt="mail rechazo" width="300" />
+</p>
+
+<!-- <p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mail%20factura%20pdf%202.jpg" alt="mail rechazo" width="300" />
+</p> -->
+
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/detalle%20factura%20pdf.jpg" alt="mail rechazo" width="300" />
+</p>
+
+### TICKET CON DETALLE COMPLETO PARA SER ABONADO (CLIENTE)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/ticket%20para%20ser%20abonado%20cliente.jpg" alt="mail rechazo" width="300" />
+</p>
+
+
+### MAPA PEDIDO POR DELIVERY (CLIENTE/DELIVERY)
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mapa%20delivery.jpg" alt="mail rechazo" width="300" />
+</p>
+
+
+
 
 
 

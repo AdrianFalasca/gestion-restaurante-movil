@@ -166,7 +166,7 @@ export class AprobacionClientesPage implements OnInit {
         `${emailDestinatario}`,
         `${emailAsunto}`,
                 `
-          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif; font-size: 2em;">
+          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif; font-size: 1.1em;">
                 <p>Hola <b> ${nombreTitleCase}</b></p>
               <div style="background-color: ${this.clienteSeleccionadoEnMemoria?.aprobado ? "rgba(27, 234, 4, 0.293)" : "rgba(234, 4, 4, 0.293)"};
               border-radius: 5px; padding: 10px">
