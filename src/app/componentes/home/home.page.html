@@ -149,10 +149,17 @@
             [routerLink]="['/delivery']"
 
         -->
-
-        <ion-button expand="block" (click)="irADeliveryCliente()">
-          VER / SEGUIR DELIVERY
-        </ion-button>
+          @if (
+            deliveryPedido()
+            && deliveryPedido()!.estado !== PedidoEstado.Recibido
+            && deliveryPedido()!.estado !== PedidoEstado.Entregado
+            && deliveryPedido()!.estado !== PedidoEstado.PagoPendiente
+            && deliveryPedido()!.estado !== PedidoEstado.Finalizado
+          ) {
+            <ion-button expand="block" (click)="irADeliveryCliente()">
+              VER / SEGUIR DELIVERY
+            </ion-button>
+          }
 
         <!-- Mostrar botón de chat cuando el pedido está en Repartidor -->
         @if (deliveryPedido()?.estado === PedidoEstado.Repartidor) {
@@ -188,7 +195,7 @@
 
 
 
-        @if (!scanned() && !enFila() && !verMenu()) {
+        @if (!scanned() && !enFila() && !verMenu() && !deliveryPedido()) {
           <div class="ion-margin-top">
             <ion-button
               expand="block"
