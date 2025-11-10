@@ -73,13 +73,21 @@
 
       <!-- Si es Delivery que muestre el boton de Ver Pedidos y lleve a /pedidos -->
 
+    @let pSalon = pedidoActual();
+    @let pDel   = deliveryPedido();
 
-    @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
-        
-      <ion-button expand="block" class="ion-margin-top"  [routerLink]="['/reservas']">
+    @if (
+      auth.usuarioActual.rol === Rol.ClienteRegistrado &&
+      !(
+        (pSalon && pSalon.estado !== PedidoEstado.Finalizado && pSalon.estado !== PedidoEstado.PagoPendiente && pSalon.estado !== PedidoEstado.Rechazado) ||
+        (pDel   && pDel.estado   !== PedidoEstado.Finalizado && pDel.estado   !== PedidoEstado.PagoPendiente && pDel.estado   !== PedidoEstado.Rechazado)
+      )
+    ) {
+      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/reservas']">
         🗓️ Reservar
       </ion-button>
     }
+
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
 
@@ -191,7 +199,6 @@
     </ion-card-content>
   </ion-card>
 }
-
 
 
 
