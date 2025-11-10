@@ -189,6 +189,8 @@
             || deliveryPedido()?.estado === PedidoEstado.EnPreparacion
             || deliveryPedido()?.estado === PedidoEstado.Listo
             || deliveryPedido()?.estado === PedidoEstado.Entregado 
+            || deliveryPedido()?.estado === PedidoEstado.EntregadoARepartidor 
+            || deliveryPedido()?.estado === PedidoEstado.Repartidor 
             || deliveryPedido()?.estado === PedidoEstado.Recibido
             || deliveryPedido()?.estado === PedidoEstado.PagoPendiente)) {
           <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">

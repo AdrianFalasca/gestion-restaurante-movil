@@ -19,8 +19,6 @@ import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 
-
-
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private _token: string | null = null;
@@ -36,7 +34,6 @@ export class PushService {
   private router = inject(Router);
   private zone   = inject(NgZone);
   private pushSvc = inject(UserPushTokensService);
-
 
   // Edge Function URLs
   private functionUrlPorRol     = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
@@ -55,7 +52,6 @@ export class PushService {
   }
 
   private registrationHooked = false;
-
 
   constructor() {
     // Adjuntamos listeners lo más temprano posible (idempotente)
@@ -103,33 +99,18 @@ export class PushService {
 
       console.log('[Push][FG] parsed:', { title, body, url });
 
-      // Si aún no hay canal, encolamos para drenar luego
+      // Si aún no hay canal, encolar para drenar luego
       if (!this.channelReady) {
         this.enqueueEarly(notif);
         console.log('[Push][FG] canal no listo: encolada para drenar luego');
         return;
       }
 
+      // Guardamos la URL para que la app pueda mostrar un botón interno si quisiera
       if (url) this.setLastFacturaUrl(url);
 
-      // Toast con botón "Descargar" que abre el PDF (sin navegar dentro de la app)
-      await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
-
-      // Dejar además una notificación local con el mismo URL para que quede en el panel
-      try {
-        await LocalNotifications.schedule({
-          notifications: [{
-            id: Date.now() % 2147483647,
-            title,
-            body,
-            channelId: 'saosa_default',
-            extra: { url },
-          }]
-        });
-        console.log('[Push][FG] LocalNotifications.schedule OK');
-      } catch (e) {
-        console.error('[Push][FG] LocalNotifications.schedule ERROR:', e);
-      }
+      // 🧹 Cambio clave: NO mostramos toast ni programamos LocalNotification en FG.
+      // La acción principal debe ocurrir desde la PUSH del sistema.
     });
 
     // === TAP PUSH (BG / cold start) ===
@@ -140,11 +121,12 @@ export class PushService {
       if (!url) return;
 
       this.setLastFacturaUrl(url);
-      // Abrir navegador del sistema → dispara descarga inmediata (porque viene con ?download=)
+      // Abrir navegador del sistema → descarga inmediata si viene con ?download=
       try { await Browser.open({ url }); } catch (e) { console.warn('[Push] Browser.open error:', e); }
     });
 
     // === TAP en notificación local ===
+    // (Dejamos el handler por compatibilidad, aunque ya no generamos notificaciones locales en FG)
     LocalNotifications.addListener('localNotificationActionPerformed', async (event) => {
       console.log('[Push][LocalTap]', event);
       const url = (event?.notification?.extra as any)?.url || '';
@@ -179,27 +161,9 @@ export class PushService {
       console.log('[Push] Draining early FG queue:', q.length);
 
       for (const { notif } of q) {
-        const title = notif?.title ?? notif?.data?.title ?? 'Notificación';
-        const body  = notif?.body  ?? notif?.data?.body  ?? '';
         const url   = notif?.data?.url || '';
-
         if (url) this.setLastFacturaUrl(url);
-
-        await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
-
-        try {
-          await LocalNotifications.schedule({
-            notifications: [{
-              id: Date.now() % 2147483647,
-              title, body,
-              channelId: 'saosa_default',
-              extra: { url },
-            }]
-          });
-          console.log('[Push] Drained -> LocalNotifications.schedule OK');
-        } catch (e) {
-          console.error('[Push] Drained -> schedule ERROR:', e);
-        }
+        // 🧹 Cambio clave: SIN toast y SIN LocalNotification aquí también.
       }
 
       localStorage.removeItem(PushService.EARLY_FG_QUEUE);
@@ -208,7 +172,7 @@ export class PushService {
     }
   }
 
-  // Toast con botón opcional que abre URL en navegador
+  // (Dejamos el helper por si lo usás en otras partes de la app)
   private async presentToast(
     title: string,
     body: string,
@@ -307,7 +271,7 @@ export class PushService {
     }, { headers: this.buildHeaders() });
   }
 
-    async guardarPushToken(rol?: Rol, usuarioId?: number) {
+  async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
     if (!rk || !usuarioId) return;
 
@@ -364,7 +328,6 @@ export class PushService {
       console.warn('[Push] Permiso NO concedido');
       return;
     }
-
 
     await PushNotifications.register();
 
