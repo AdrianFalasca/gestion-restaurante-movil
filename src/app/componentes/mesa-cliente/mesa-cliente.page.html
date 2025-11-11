@@ -12,23 +12,18 @@
         <div style="color: black;"><strong>{{ esperaPedido() }} min</strong></div>
       </ion-col>
     </ion-row>
+    <ion-button class="cart-btn" expand="block" (click)="abrirCarrito()" [disabled]="!estaLogueado() || isProcesando()"
+      aria-label="Abrir carrito">
+      Tu Pedido - bloqueo: {{this.bloqueado}}
+    </ion-button>
   </ion-grid>
+
 </ion-toolbar>
 
-<ion-content [fullscreen]="true" class="bg-saosa" [scrollEvents]="true" (ionScroll)="onScroll($event)">
+<ion-content [fullscreen]="true" class="bg-saosa" [scrollEvents]="true">
 
   <ng-container *ngIf="!mostrarVistaPostEntrega(); else postEntrega">
     <div class="wrap">
-
-      <!-- Header con botón de carrito -->
-      <div class="header-line">
-        <div class="pedido-status-wrap">
-          <ion-button class="cart-btn" expand="block" (click)="abrirCarrito()"
-            [disabled]="!estaLogueado() || isProcesando()" aria-label="Abrir carrito">
-            Tu Pedido
-          </ion-button>
-        </div>
-      </div>
 
       <ng-container *ngIf="cargando(); else listo">
         <saosa-spinner *ngIf="cargando()" [show]="true" backdrop="none" [size]="96" [speedSec]="1.4"
@@ -37,50 +32,53 @@
       </ng-container>
 
       <ng-template #listo>
-        <div class="grid">
-          <ion-card *ngFor="let p of productos()" class="producto-card container-saosa">
-            <ion-card-header class="ion-text-center">
-              <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
-            </ion-card-header>
+        <div class="menu-wrapper">
+          <div class="grid" #grid>
+            <ion-card *ngFor="let p of productos(); let i = index" [id]="'producto-' + i"
+              class="producto-card container-saosa">
+              <ion-card-header class="ion-text-center card-snap">
+                <ion-card-title>{{ p.nombre }} — ${{ p.precio }}</ion-card-title>
+              </ion-card-header>
 
-            <ion-card-content>
-              <p class="tiempo">Tiempo de preparación: <strong>{{ p.tiempo_prep_min }} minutos</strong></p>
-              <p class="desc">{{ p.descripcion }}</p>
+              <ion-card-content>
+                <p class="tiempo">Tiempo de preparación: <strong>{{ p.tiempo_prep_min }} minutos</strong></p>
+                <p class="desc">{{ p.descripcion }}</p>
 
-              <!-- Carrusel horizontal con snap: una foto por “pantalla” -->
-              <div class="fotos-snap" *ngIf="p.fotos?.length">
-                <ion-img *ngFor="let f of p.fotos" class="snap-item" [src]="f" alt="{{ p.nombre }}" loading="lazy">
-                </ion-img>
-              </div>
+                <!-- Carrusel horizontal con snap: una foto por “pantalla” -->
+                <div class="fotos-snap" *ngIf="p.fotos?.length" #fotosContainer>
+                  <ion-img *ngFor="let f of p.fotos" class="snap-item" [src]="f" alt="{{ p.nombre }}" loading="lazy">
+                  </ion-img>
+                </div>
 
-              <div class="acciones">
-                @if(!(!numero() || !estaLogueado() || isProcesando() || edicionBloqueada())){
+                <div class="acciones">
+                  @if(!(!numero() || !estaLogueado() || isProcesando() || edicionBloqueada())){
 
-                <ion-button expand="block" (click)="agregarProducto(p)"
-                  [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
-                  ➕ Agregar
-                </ion-button>
+                  <ion-button expand="block" (click)="agregarProducto(p)"
+                    [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
+                    ➕ Agregar
+                  </ion-button>
 
-                <!-- Quitar SOLO si hay al menos 1 de este producto -->
-                <ion-button *ngIf="getCantidad(p) > 0" expand="block" fill="outline" (click)="quitarProducto(p)"
-                  [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
-                  ➖ Quitar ({{ getCantidad(p) }})
-                </ion-button>
-                }
+                  <!-- Quitar SOLO si hay al menos 1 de este producto -->
+                  <ion-button *ngIf="getCantidad(p) > 0" expand="block" fill="outline" (click)="quitarProducto(p)"
+                    [disabled]="!numero() || !estaLogueado() || isProcesando() || edicionBloqueada()">
+                    ➖ Quitar ({{ getCantidad(p) }})
+                  </ion-button>
+                  }
 
-                <p *ngIf="edicionBloqueada()" class="hint">
-                  Ya enviaste tu pedido. Podés verlo desde “Tu Pedido”.
-                </p>
+                  <p *ngIf="edicionBloqueada()" class="hint">
+                    Ya enviaste tu pedido. Podés verlo desde “Tu Pedido”.
+                  </p>
 
-                <p *ngIf="!numero() && !edicionBloqueada()" class="hint">
-                  Escaneá tu mesa para realizar pedidos.
-                </p>
-                <p *ngIf="numero() && !estaLogueado() && !edicionBloqueada()" class="hint">
-                  Iniciá sesión para realizar pedidos.
-                </p>
-              </div>
-            </ion-card-content>
-          </ion-card>
+                  <p *ngIf="!numero() && !edicionBloqueada()" class="hint">
+                    Escaneá tu mesa para realizar pedidos.
+                  </p>
+                  <p *ngIf="numero() && !estaLogueado() && !edicionBloqueada()" class="hint">
+                    Iniciá sesión para realizar pedidos.
+                  </p>
+                </div>
+              </ion-card-content>
+            </ion-card>
+          </div>
         </div>
       </ng-template>
     </div>
@@ -161,7 +159,8 @@
             </ion-button>
 
             <p *ngIf="pedidoActual()?.estado === PedidoEstado.Recibido" class="hint" style="margin:8px 0;">
-              Ya confirmaste que tu pedido fué <strong>recibido</strong>. Cuando desees, en Inicio, puedes "Pedir la cuenta".
+              Ya confirmaste que tu pedido fué <strong>recibido</strong>. Cuando desees, en Inicio, puedes "Pedir la
+              cuenta".
               Buen provecho!.
             </p>
 

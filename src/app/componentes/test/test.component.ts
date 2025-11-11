@@ -158,7 +158,7 @@ export class TestComponent {
         }
       });
   }
-  
+
 
   enviarNotiSupervisor() {
     this.pushService.enviarPushPorRol(['supervisor'], 'Noti de prueba', 'Hola supervisor!')
@@ -188,8 +188,8 @@ export class TestComponent {
       });
   }
 
-  enviarNotiMozo(){
-        this.pushService.enviarPushPorRol(['mozo'], 'Noti de prueba mozo', 'Hola Mozo!')
+  enviarNotiMozo() {
+    this.pushService.enviarPushPorRol(['mozo'], 'Noti de prueba mozo', 'Hola Mozo!')
       .subscribe({
         next: (res) => {
           console.log('Push mozo:', res);
@@ -202,7 +202,7 @@ export class TestComponent {
       });
   }
 
-  
+
 
   // === NUEVO: MAITRE ===
   // simple (sin botón en el toast)
@@ -243,42 +243,47 @@ export class TestComponent {
   }
 
 
-      // en TestComponent
-    testLocalNoti() {
-      LocalNotifications.schedule({
-        notifications: [{
-          id: Date.now() % 100000,
-          title: 'Local test',
-          body: 'Validando canal y permisos',
-          channelId: 'saosa_default',
-          extra: { route: '/test' }
-        }]
-      });
-    }
+  // en TestComponent
+  testLocalNoti() {
+    LocalNotifications.schedule({
+      notifications: [{
+        id: Date.now() % 100000,
+        title: 'Local test',
+        body: 'Validando canal y permisos',
+        channelId: 'saosa_default',
+        extra: { route: '/test' }
+      }]
+    });
+  }
 
 
-    // ---------------------- JUEGOS ---------------------
-    irAJuegos(){
-      this.router.navigateByUrl('/juegos/sala-de-juegos');
-    }
+  // ---------------------- JUEGOS ---------------------
+  irAJuegos() {
+    this.router.navigateByUrl('/juegos/sala-de-juegos');
+  }
 
-    // ---------------------- JUEGOS ---------------------
-    clickCard(){
-      this.mostrarToast("Click boton card", 'success')
-    }
+  // ---------------------- JUEGOS ---------------------
+  clickCard() {
+    this.mostrarToast("Click boton card", 'success')
+  }
 
-    irAMayorMenor(){
-      this.router.navigateByUrl('/juegos/mayor-menor');
-    }
+  irAMayorMenor() {
+    this.router.navigateByUrl('/juegos/mayor-menor');
+  }
 
 
-    hoy(){
-      const ahora = fechaHoraArgentinaNow();
-      console.log("ahora: ", ahora);
-      this.mostrarToast(ahora, 'success')
-      console.log(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    }
+  hoy() {
+    const ahora = fechaHoraArgentinaNow();
+    console.log("ahora: ", ahora);
+    this.mostrarToast(ahora, 'success')
+    console.log(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }
   // vibrar(){
   //   this.vib.error();
   // }
+
+  irAlMenu() {
+    if (!this.numeroMesa) return;
+    this.router.navigate(['/mesa', this.numeroMesa]);
+  }
 }
