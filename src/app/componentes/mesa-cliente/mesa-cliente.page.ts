@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, NgZone, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, NgZone, ViewChild, ElementRef, ViewChildren, QueryList } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -22,6 +22,7 @@ import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido } from 'src/app/interfaces/interfaces';
 import { AcelerometroService } from 'src/app/servicios/acelerometro-service';
 import { Motion } from '@capacitor/motion';
+import { ToastService } from 'src/app/servicios/toast-service';
 
 
 @Component({
@@ -49,6 +50,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   private pushService = inject(PushService);
   private zone = inject(NgZone);
+
+  private toastService = inject(ToastService);
 
   PedidoEstado = PedidoEstado;
 
@@ -99,44 +102,119 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // === Flag para abrir carrito al entrar con ?carrito=1 ===
   private openCartOnInit = false;
 
-  productoIndex = 0;
-  fotoIndex = 0;
   lastShakeTime = 0;
   shakeCount = 0;
   private delay = 1000; //
   now = Date.now();
   private lastChangeTime = 0;
 
+  productoIndex = 0;
+  fotoIndex = 0;
+  movimientoHistorial: ('izq' | 'der')[] = [];
+  bloqueado = false; // evita que los gestos se repitan demasiado rápido
+
+
   @ViewChild(IonContent) content!: IonContent;
-  @ViewChild('fotosContainer', { static: false }) fotosContainer!: ElementRef<HTMLDivElement>;
-
-  private scrollY = 0; // posición vertical actual
-  private debounce = false; // evita exceso de eventos
+  @ViewChild('grid', { static: false }) gridRef!: ElementRef<HTMLDivElement>;
+  @ViewChildren('fotosContainer') fotosContainers!: QueryList<ElementRef<HTMLDivElement>>;
 
 
-  productosTest = [
-    {
-      nombre: '1 Hamburguesa',
-      precio: 2500,
-      tiempo_prep_min: 10,
-      descripcion: 'Doble carne, cheddar y panceta.',
-      fotos: ['assets/foto1.jpg', 'assets/foto2.jpg', 'assets/foto3.jpg']
-    },
-    {
-      nombre: '2 Pizza',
-      precio: 3000,
-      tiempo_prep_min: 15,
-      descripcion: 'Muzza con orégano.',
-      fotos: ['assets/foto1.jpg', 'assets/foto2.jpg', 'assets/foto3.jpg']
-    },
-    {
-      nombre: '3 Papas Fritas',
-      precio: 1800,
-      tiempo_prep_min: 8,
-      descripcion: 'Clásicas con sal.',
-      fotos: ['assets/foto1.jpg', 'assets/foto2.jpg', 'assets/foto3.jpg']
+  async ngOnInit() {
+    this.init().catch(console.error);
+    await Motion.addListener('accel', (event) => {
+      const x = event.acceleration?.x ?? 0;
+      const y = event.acceleration?.y ?? 0;
+      const z = event.acceleration?.z ?? 0;
+      this.detectarMovimiento(x, y, z);
+    });
+    // Motion.addListener('accel', event => this.handleMotion(event.acceleration));
+  }
+
+  detectarMovimiento(x: number, y: number, z: number) {
+    if (this.bloqueado) return;
+    const UMBRAL = 5;
+    this.detectarRepetidos(x);
+    if (Math.abs(x) < UMBRAL && Math.abs(y) < UMBRAL) return;
+
+    if (x > UMBRAL) this.cambiarFoto('anterior');
+    if (x < -UMBRAL) this.cambiarFoto('siguiente');
+    // if (z < -UMBRAL) this.productoAnterior();
+    // if (z > UMBRAL) this.siguienteProducto();
+    if (y < -UMBRAL) this.siguienteProducto();
+    if (y > UMBRAL) this.productoAnterior();
+
+  }
+
+  async siguienteProducto() {
+    if (this.productoIndex < this.productos().length - 1) {
+      this.productoIndex++;
+      this.fotoIndex = 0;
+      this.scrollToProducto();
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+
     }
-  ];
+  }
+
+  async productoAnterior() {
+    if (this.productoIndex > 0) {
+      this.productoIndex--;
+      this.fotoIndex = 0;
+      this.scrollToProducto();
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    }
+  }
+
+  async scrollToProducto() {
+    const grid = this.gridRef?.nativeElement;
+    if (!grid) return;
+
+    const card = document.getElementById('producto-' + this.productoIndex);
+    if (!card) return;
+
+    const y = card.offsetTop;
+    grid.scrollTo({ top: y, behavior: 'smooth' });
+  }
+
+  cambiarFoto(direccion: 'siguiente' | 'anterior') {
+    const containers = this.fotosContainers?.toArray();
+    const container = containers?.[this.productoIndex]?.nativeElement;
+    if (!container) return;
+
+    const width = container.clientWidth;
+
+    if (direccion === 'siguiente') {
+      container.scrollBy({ left: width, behavior: 'smooth' });
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    } else {
+      container.scrollBy({ left: -width, behavior: 'smooth' });
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    }
+    // this.toastService.runToast("Foto " + direccion + " prod " + this.productoIndex);
+  }
+
+  detectarRepetidos(x: number) {
+    const UMBRAL = 5;
+    if (x > UMBRAL) this.movimientoHistorial.push('der');
+    else if (x < -UMBRAL) this.movimientoHistorial.push('izq');
+
+    if (this.movimientoHistorial.length > 6) this.movimientoHistorial.shift();
+
+    if (this.movimientoHistorial.slice(-4).join('') === 'derizqderizq') {
+      this.irAlPrincipio();
+      // this.toastService.runToast("detectarRepetidos");
+    }
+  }
+
+  async irAlPrincipio() {
+    this.productoIndex = 0;
+    this.fotoIndex = 0;
+    await this.scrollToProducto();
+    this.movimientoHistorial = [];
+  }
 
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
@@ -172,16 +250,13 @@ export class MesaClientePage implements OnInit, OnDestroy {
   //   this.showFab.set(y > 240);
   // }
 
-  async ngOnInit() {
-    this.init().catch(console.error);
-    Motion.addListener('accel', event => this.handleMotion(event.acceleration));
-  }
+
 
   ngOnDestroy() {
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     if (this.unsubscribePedido) this.unsubscribePedido();
 
-    Motion.removeAllListeners();
+    // Motion.removeAllListeners();
   }
 
   async init() {
@@ -531,83 +606,4 @@ export class MesaClientePage implements OnInit, OnDestroy {
     return !!(p && p.estado === PedidoEstado.Entregado && (p as any).cliente_recibio);
   }
 
-
-
-
-
-  async handleMotion(accel: any) {
-    if (!accel) return;
-    const { x, y } = accel;
-
-    if (this.debounce) return;
-    this.debounce = true;
-    // if (Math.abs(y) < 0.8 && Math.abs(x) < 0.8) return;
-    setTimeout(() => (this.debounce = false), 100); // evita que se dispare todo el tiempo
-
-    // --- EJE Y: scroll vertical (lista de productos)
-    if (Math.abs(y) > 1 && this.content) {
-      const scrollElement = await this.content.getScrollElement();
-      const currentY = scrollElement.scrollTop; // posición actual
-      const newY = currentY - y * 50; // invertir signo si se mueve al revés
-      this.content.scrollToPoint(0, newY, 200);
-    }
-
-    // --- EJE X: scroll horizontal (carrusel fotos)
-    if (Math.abs(x) > 1 && this.fotosContainer) {
-      const container = this.fotosContainer.nativeElement;
-      const newScrollLeft = container.scrollLeft + x * 100;
-      container.scrollTo({ left: newScrollLeft, behavior: 'smooth' });
-    }
-  }
-
-  detectarShake(x: number, y: number, z: number) {
-    const magnitude = Math.sqrt(x * x + y * y + z * z);
-    const now = Date.now();
-    
-
-    if (magnitude > 15) {
-      if (now - this.lastShakeTime < 1000) {
-        this.shakeCount++;
-        if (this.shakeCount > 3) {
-          this.reiniciarMenu();
-        }
-      } else {
-        this.shakeCount = 1;
-      }
-      this.lastShakeTime = now;
-    }
-  }
-
-  // 📸 Fotos
-  fotoSiguiente() {
-    const fotos = this.productosTest[this.productoIndex].fotos;
-    this.fotoIndex = (this.fotoIndex + 1) % fotos.length;
-    this.lastChangeTime = this.now;
-  }
-
-  fotoAnterior() {
-    const fotos = this.productosTest[this.productoIndex].fotos;
-    this.fotoIndex = (this.fotoIndex - 1 + fotos.length) % fotos.length;
-    this.lastChangeTime = this.now;
-  }
-
-  // 🍔 Productos
-  productoSiguiente() {
-    this.productoIndex = (this.productoIndex + 1) % this.productosTest.length;
-    this.fotoIndex = 0;
-    this.lastChangeTime = this.now;
-  }
-
-  productoAnterior() {
-    this.productoIndex = (this.productoIndex - 1 + this.productosTest.length) % this.productosTest.length;
-    this.fotoIndex = 0;
-    this.lastChangeTime = this.now;
-  }
-
-  // 🔄 Reiniciar
-  reiniciarMenu() {
-    this.productoIndex = 0;
-    this.fotoIndex = 0;
-    this.shakeCount = 0;
-  }
 }

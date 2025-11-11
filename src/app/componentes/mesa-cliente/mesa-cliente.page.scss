@@ -7,7 +7,10 @@
 .wrap {
   padding: 0px;
   padding-top: calc(env(safe-area-inset-top)); /* pequeño respiro para el botón superior */
-  display: grid;
+  // display: grid;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* evita doble scroll */
   gap: 5px;
 }
 
@@ -18,27 +21,6 @@ ion-card-header{
   font-size: xx-large !important;
 }
 
-/* ===== Carrusel horizontal con scroll-snap (una imagen por vista) ===== */
-.fotos-snap {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x proximity; /* más suave en horizontal también */
-  -webkit-overflow-scrolling: touch;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .03);
-  padding: 3px;
-}
-.fotos-snap .snap-item {
-  flex: 0 0 100%;
-  max-width: 100%;
-  max-height: 36vh;
-  scroll-snap-align: start;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 12px;
-}
-.fotos-snap::-webkit-scrollbar { height: 0; }
-.fotos-snap { scrollbar-width: none; }
 
 /* ====== Modal del carrito ====== */
 .cart-modal { background: #0f0f0f; --backdrop-opacity: .1; }
@@ -193,14 +175,84 @@ ion-content { --padding-top: env(safe-area-inset-top); }
   margin-top: 5vh;
 }
 
-.fotos-snapm {
-  display: flex;
-  overflow-x: scroll;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
+// .fotos-snapm {
+//   display: flex;
+//   overflow-x: scroll;
+//   scroll-snap-type: x mandatory;
+//   scroll-behavior: smooth;
+// }
+
+// .snap-itemm {
+//   flex: 0 0 100%;
+//   scroll-snap-align: center;
+// }
+
+
+.cart-btn{
+  --color: black !important;
+  font-size: larger;
 }
 
-.snap-itemm {
-  flex: 0 0 100%;
-  scroll-snap-align: center;
+.grid {
+  flex: 1;                        /* llena el wrapper */
+  display: flex;
+  flex-direction: column;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
+
+.menu-wrapper {
+  height: 75vh;                   /* controla la altura fija visible */
+  overflow: hidden;               /* evita doble scroll */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cada tarjeta ocupa toda la pantalla y “encaja” automáticamente */
+.producto-card {
+  flex: 0 0 100%;                 /* ocupa el 100% de la vista del wrapper */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  margin: 0;
+  padding: 0;
+
+}
+
+/* Opcional: estética */
+ion-card-content {
+  height: 90%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.card-snap{
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* ===== Carrusel horizontal con scroll-snap (una imagen por vista) ===== */
+.fotos-snap {
+  display: flex;
+  overflow-x: auto;
+  background: rgba(255, 255, 255, .03);
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+
+}
+.fotos-snap .snap-item {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  object-fit: cover;
+  width: 100%;
+  max-height: 36vh;
+  // aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  scroll-snap-stop: always; /* 👈 evita que quede entre dos fotos */
+}
+.fotos-snap::-webkit-scrollbar { height: 0; }
+// .fotos-snap { scrollbar-width: none; }
