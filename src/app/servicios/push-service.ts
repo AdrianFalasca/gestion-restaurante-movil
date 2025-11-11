@@ -19,8 +19,6 @@ import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 import { UserPushTokensService } from 'src/app/servicios/user-push-tokens.service';
 
-
-
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private _token: string | null = null;
@@ -37,7 +35,6 @@ export class PushService {
   private zone   = inject(NgZone);
   private pushSvc = inject(UserPushTokensService);
 
-
   // Edge Function URLs
   private functionUrlPorRol     = 'https://swquydrhgbqepahokscj.functions.supabase.co/send-push-by-role';
   private functionUrlPorUsuario = this.functionUrlPorRol;
@@ -51,11 +48,10 @@ export class PushService {
   private appReady = false;
   public markAppReady() {
     this.appReady = true;
-    // Antes encolábamos rutas; ya no navegamos por route sino que abrimos Browser por URL directa.
+    // ya no navegamos por route sino que abrimos Browser por URL directa.
   }
 
   private registrationHooked = false;
-
 
   constructor() {
     // Adjuntamos listeners lo más temprano posible (idempotente)
@@ -99,9 +95,10 @@ export class PushService {
 
       const title = notif.title ?? (notif as any)?.data?.title ?? 'Notificación';
       const body  = notif.body  ?? (notif as any)?.data?.body  ?? '';
-      const url   = (notif as any)?.data?.url || '';
-
-      console.log('[Push][FG] parsed:', { title, body, url });
+      const data  = (notif as any)?.data ?? {};
+      const url   = (data?.url || '').toString();
+      const kind  = (data?.kind || '').toString();
+      const esFactura = kind === 'factura' || !!url;
 
       // Si aún no hay canal, encolamos para drenar luego
       if (!this.channelReady) {
@@ -110,37 +107,38 @@ export class PushService {
         return;
       }
 
-      if (url) this.setLastFacturaUrl(url);
-
-      // Toast con botón "Descargar" que abre el PDF (sin navegar dentro de la app)
-      await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
-
-      // Dejar además una notificación local con el mismo URL para que quede en el panel
-      try {
-        await LocalNotifications.schedule({
-          notifications: [{
-            id: Date.now() % 2147483647,
-            title,
-            body,
-            channelId: 'saosa_default',
-            extra: { url },
-          }]
-        });
-        console.log('[Push][FG] LocalNotifications.schedule OK');
-      } catch (e) {
-        console.error('[Push][FG] LocalNotifications.schedule ERROR:', e);
+      if (esFactura) {
+        // 👉 SIN toast. Solo notificación del sistema para que el tap dispare la descarga.
+        if (url) this.setLastFacturaUrl(url);
+        try {
+          await LocalNotifications.schedule({
+            notifications: [{
+              id: Date.now() % 2147483647,
+              title,
+              body: body || 'Factura disponible para descargar',
+              channelId: 'saosa_default',
+              extra: { url },
+            }]
+          });
+          console.log('[Push][FG] LocalNotifications (factura) OK');
+        } catch (e) {
+          console.error('[Push][FG] LocalNotifications ERROR:', e);
+        }
+        return; // importante: NO mostrar toast en FG para factura
       }
+
+      // Caso general (sin URL/kind factura): se puede usar toast como antes
+      await this.presentToast(title, body || '', 6000);
     });
 
     // === TAP PUSH (BG / cold start) ===
     PushNotifications.addListener('pushNotificationActionPerformed', async (action: ActionPerformed) => {
       console.log('[Push][BG] actionPerformed:', action);
       const data: any = action?.notification?.data ?? {};
-      const url = (data.url || '').toString();  // 👈 usamos el enlace directo
+      const url = (data.url || '').toString();  // enlace directo (idealmente con ?download=)
       if (!url) return;
 
       this.setLastFacturaUrl(url);
-      // Abrir navegador del sistema → dispara descarga inmediata (porque viene con ?download=)
       try { await Browser.open({ url }); } catch (e) { console.warn('[Push] Browser.open error:', e); }
     });
 
@@ -181,25 +179,32 @@ export class PushService {
       for (const { notif } of q) {
         const title = notif?.title ?? notif?.data?.title ?? 'Notificación';
         const body  = notif?.body  ?? notif?.data?.body  ?? '';
-        const url   = notif?.data?.url || '';
+        const data  = notif?.data ?? {};
+        const url   = (data?.url || '').toString();
+        const kind  = (data?.kind || '').toString();
+        const esFactura = kind === 'factura' || !!url;
 
-        if (url) this.setLastFacturaUrl(url);
-
-        await this.presentToast(title, body || 'Factura disponible', 6000, url, 'Descargar');
-
-        try {
-          await LocalNotifications.schedule({
-            notifications: [{
-              id: Date.now() % 2147483647,
-              title, body,
-              channelId: 'saosa_default',
-              extra: { url },
-            }]
-          });
-          console.log('[Push] Drained -> LocalNotifications.schedule OK');
-        } catch (e) {
-          console.error('[Push] Drained -> schedule ERROR:', e);
+        if (esFactura) {
+          if (url) this.setLastFacturaUrl(url);
+          // 👉 Solo notificación del sistema; SIN toast
+          try {
+            await LocalNotifications.schedule({
+              notifications: [{
+                id: Date.now() % 2147483647,
+                title, body: body || 'Factura disponible para descargar',
+                channelId: 'saosa_default',
+                extra: { url },
+              }]
+            });
+            console.log('[Push] Drained -> LocalNotifications (factura) OK');
+          } catch (e) {
+            console.error('[Push] Drained -> schedule ERROR:', e);
+          }
+          continue;
         }
+
+        // Caso general
+        await this.presentToast(title, body || '', 6000);
       }
 
       localStorage.removeItem(PushService.EARLY_FG_QUEUE);
@@ -208,7 +213,7 @@ export class PushService {
     }
   }
 
-  // Toast con botón opcional que abre URL en navegador
+  // Toast con botón opcional que abre URL en navegador (se mantiene para casos no-factura)
   private async presentToast(
     title: string,
     body: string,
@@ -291,7 +296,7 @@ export class PushService {
 
   enviarPushPorRolConLink(roles: string[], title: string, body: string, link: string) {
     return this.http.post(this.functionUrlPorRol, {
-      roles, title, body, data: { url: link } // 👈 si querés mandar un link genérico
+      roles, title, body, data: { url: link } // link genérico
     }, { headers: this.buildHeaders() });
   }
 
@@ -307,7 +312,7 @@ export class PushService {
     }, { headers: this.buildHeaders() });
   }
 
-    async guardarPushToken(rol?: Rol, usuarioId?: number) {
+  async guardarPushToken(rol?: Rol, usuarioId?: number) {
     const rk = rolKey(rol);
     if (!rk || !usuarioId) return;
 
@@ -365,20 +370,19 @@ export class PushService {
       return;
     }
 
-
     await PushNotifications.register();
 
     // segunda garantía por si el WebView cambió de estado durante register()
     this.ensureListeners();
   }
 
-  // Envío para factura: manda enlace DIRECTO de descarga (con ?download=)
+  // Envío para factura: agrega kind=factura y manda enlace DIRECTO de descarga
   enviarPushDescargaFactura(userId: number, urlFactura: string) {
     return this.enviarPushAUsuario(
       userId,
       'Factura disponible',
       'Tocá para descargar ahora.',
-      { url: urlFactura }
+      { url: urlFactura, kind: 'factura' }
     );
   }
 }

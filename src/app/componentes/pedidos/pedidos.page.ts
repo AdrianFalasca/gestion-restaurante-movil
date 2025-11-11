@@ -376,7 +376,7 @@ export class PedidosPage implements OnInit, OnDestroy {
         this.showToast(`Pedido #${pedidoId} actualizado.`, 'info');
       }
 
-      // ✅ Actualización optimista de la UI: refleja el cambio inmediato
+      // ✅ Actualización optimista de la UI
       this.actualizarPedidoLocal(pedidoId, { estado: nuevoEstado as any });
 
     } catch (e: any) {
@@ -412,7 +412,7 @@ export class PedidosPage implements OnInit, OnDestroy {
       // ==============================
       // 🟢 PUSHES
       // ==============================
-      // duenio y Supervisor
+      // dueño y supervisor
       this.push.enviarPushPorRol(
         ['duenio', 'supervisor'],
         'Pedido en camino 🚚',
@@ -566,39 +566,24 @@ export class PedidosPage implements OnInit, OnDestroy {
         });
 
       } else if (rolUsuario === 'cliente_anonimo') {
-        this.showToast('Enviamos una notificación al cliente con acceso a la factura.', 'info', 2500);
-
-        console.time('F: pushClienteAnonimo');
+        // ✔️ No mostramos toast extra aquí; solo enviamos la push con link:
         if (urlFactura) {
           this.push.enviarPushDescargaFactura(usuarioId, urlFactura).subscribe({
-            next: () => {
-              console.timeEnd('F: pushClienteAnonimo');
-              console.log('Push enviada a cliente anónimo.');
-            },
-            error: (err) => {
-              console.timeEnd('F: pushClienteAnonimo');
-              console.error('Error enviando push:', err);
-            }
+            next: () => console.log('[Push] Link de factura enviado (anónimo)'),
+            error: (err) => console.error('[Push] error envío link factura (anónimo):', err),
           });
         } else {
           this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
             .subscribe({
-              next: () => {
-                console.timeEnd('F: pushClienteAnonimo');
-                console.log('Push enviada (sin factura).');
-              },
-              error: (err) => {
-                console.timeEnd('F: pushClienteAnonimo');
-                console.error('Error enviando push:', err);
-              }
+              next: () => console.log('[Push] Enviada push genérica (anónimo, sin factura)'),
+              error: (err) => console.error('[Push] error push genérica (anónimo):', err),
             });
         }
       }
 
       if (urlFactura) console.log('[FACTURA]', { numero: numeroFactura, url: urlFactura });
 
-      // ✅ Optimista: si la pantalla está filtrada por estado, esto
-      // sacará el pedido de la lista si ya no coincide.
+      // ✅ Optimista: mover a Finalizado
       this.actualizarPedidoLocal(pedidoId, { estado: PedidoEstado.Finalizado as any });
 
     } catch (e: any) {
@@ -651,7 +636,7 @@ export class PedidosPage implements OnInit, OnDestroy {
     const filtros = this.filtrosPorRol();
     if (!('soloConMesa' in filtros) && !('soloSinMesa' in filtros)) return;
 
-    // 🔧 Suscribir SIEMPRE con 'todos' para no perder updates cuando cambia el estado.
+    // Suscribir SIEMPRE con 'todos' para no perder updates cuando cambia el estado.
     this.unsubLista = this.pedidosSrv.subscribePedidosLista(
       'todos',
       (ev) => this.onPedidosRealtime(ev),
@@ -854,7 +839,7 @@ export class PedidosPage implements OnInit, OnDestroy {
         const asunto = 'Factura de tu pedido - Saosa App';
         const mensajeHTML = `
           <div style="font-family: Verdana, Geneva, Tahoma, sans-serif">
-            <p>Hola <b>${pedido.usuario_nombre ?? ''}</b> 👋</p>
+            <p>Hola <b>${pedido?.usuario_nombre ?? ''}</b> 👋</p>
             <p>Adjuntamos la factura correspondiente a tu pedido.</p>
             <p>Gracias por elegir <b style="color:#f48c2b;">Saosa App</b>.</p>
             <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png"
@@ -876,12 +861,12 @@ export class PedidosPage implements OnInit, OnDestroy {
         ).subscribe({ error: (err)=>console.warn('[Push cliente] error', err) });
 
       } else if (rolUsuario === 'cliente_anonimo') {
+        // ✔️ No mostrar toast adicional; solo push con link si la hay
         if (urlFactura) {
           this.push.enviarPushDescargaFactura(usuarioId, urlFactura).subscribe({
             next: () => console.log('[Push] Link de factura enviado (anónimo)'),
             error: (err) => console.warn('[Push] error envío link factura:', err),
           });
-          this.showToast('Enviamos una notificación con acceso a la factura.', 'info', 2500);
         } else {
           this.push.enviarPushAUsuario(usuarioId, 'Pago confirmado', 'Gracias por usar Saosa App.')
             .subscribe({ error: (err)=>console.warn('[Push cliente] error', err) });

@@ -174,6 +174,7 @@
 
 
 
+
         @if (!scanned() && !enFila() && !verMenu() && !deliveryPedido()) {
           <div class="ion-margin-top">
             <ion-button
@@ -228,15 +229,15 @@
         ✅ Tu mesa es la <strong>N° {{ verMenu()!.numero_de_mesa }}</strong>
       </h3>
 
-      @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente) {
+    @if (pedidoActual() && pedidoActual()?.estado !== PedidoEstado.Pendiente) {
       <div class="estado-pedido">
         Estado de tu pedido:
         <ion-badge class="estado-badge"
-          [color]="pedidoActual()?.estado === PedidoEstado.Recibido ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
-          {{ pedidoActual()?.estado === PedidoEstado.Recibido ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
+          [color]="badgeColor(pedidoActual()?.estado ?? '')">
+          {{ (pedidoActual()?.estado ?? '') | titlecase }}
         </ion-badge>
       </div>
-      }
+    }
 
       <!-- Spinner SAOSA mientras se verifica y antes de mostrar "Ver menú" -->
       <saosa-spinner [show]="isVerificandoMesa() && !mesaVerificada()" backdrop="dark" [size]="96" [speedSec]="1.2"
