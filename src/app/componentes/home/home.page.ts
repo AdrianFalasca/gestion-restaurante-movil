@@ -900,20 +900,22 @@ async verMiMesaEscaneando() {
       // Entregado -> Recibido en backend
       await this.pedidos.confirmarRecepcionCliente(ped.id);
 
-      // Reflejar en UI inmediatamente (opcional, pero se ve mejor)
+      // Reflejar en UI inmediatamente
       this.deliveryPedido.set({ ...(ped as any), estado: this.PedidoEstado.Recibido });
 
       this.mostrarToast('¡Gracias! Confirmaste la recepción.', 'success');
 
-      // 👇 Ir directo al detalle con el pago abierto
-      this.router.navigate(['/delivery'], {
-        queryParams: { openCart: 1, pago: 1 },
-        replaceUrl: true,
-      });
+      // Asegurar que no queden query params colgados (por si venías con ?openCart=1&pago=1)
+      if (this.router.url.includes('?')) {
+        this.router.navigate(['/home'], { replaceUrl: true }); // permanece en Home, sin params
+      }
+
+      // Importante: NO navegar a /delivery ni setear openCart/pago acá.
     } catch (e: any) {
       this.mostrarToast(e?.message ?? 'No se pudo confirmar la recepción.', 'danger');
     }
   }
+
 
 
   async pedirCuentaDelivery() {
