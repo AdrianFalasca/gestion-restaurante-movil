@@ -13,7 +13,6 @@
   backdrop="dark">
 </saosa-spinner>
 
-
 <ion-content class="bg-saosa">
   <div class="wrap" >
     <div class="container-saosa" >
@@ -22,20 +21,11 @@
       <div class="scroll-area">
         <ion-list class="pedido-list" *ngIf="items().length; else vacio">
           <ion-item *ngFor="let it of items()">
-                            <ion-label>
-                  <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.producto }}  </h2>
-                  <h2 style="margin-left: 18px; font-size: large;"><em> ${{ it.unitario }} c/u</em></h2>
-                  <!-- <p>x{{ it.cantidad }} · ${{ it.precio_unitario }}</p> -->
-                </ion-label>
-                <div slot="end" class="monto" style="font-size: larger;">${{ it.importe }}</div>
-
-            <!-- <ion-label>
-              <h3>{{ it.producto }}</h3>
-              <p>{{ it.cantidad }} × ${{ it.unitario | number:'1.2-2' }}</p>
+            <ion-label>
+              <h2 style="font-size: large;">{{ it.cantidad }} - {{ it.producto }}</h2>
+              <h2 style="margin-left: 18px; font-size: large;"><em>${{ it.unitario }} c/u</em></h2>
             </ion-label>
-            <div slot="end" class="monto">
-              ${{ it.importe | number:'1.2-2' }}
-            </div> -->
+            <div slot="end" class="monto" style="font-size: larger;">${{ it.importe }}</div>
           </ion-item>
         </ion-list>
 
@@ -52,38 +42,43 @@
         </div>
       </ion-item>
 
-        <!-- Descuento -->
-     <ion-item class="total-item descuento-item">
-      <ion-label>Descuento por juego</ion-label>
-      <div slot="end" class="total-monto" [class.text-muted]="descPct() === 0">
-        <ng-container *ngIf="descPct() > 0; else sinDescVal">
-          <strong> -{{ descPct() }}%</strong>
-        </ng-container>
-        <ng-template #sinDescVal>No aplica</ng-template>
-      </div>
-    </ion-item>
+      <!-- Descuento -->
+      <ion-item class="total-item descuento-item">
+        <ion-label>Descuento por juego</ion-label>
+        <div slot="end" class="total-monto" [class.text-muted]="descPct() === 0">
+          <ng-container *ngIf="descPct() > 0; else sinDescVal">
+            <strong>-{{ descPct() }}%</strong>
+          </ng-container>
+          <ng-template #sinDescVal>No aplica</ng-template>
+        </div>
+      </ion-item>
 
-    
-    <!-- PROPINA -->
-    <ion-item class="total-item propina-item">
-      <ion-label>Propina</ion-label>
+      <!-- PROPINA -->
+      <ion-item class="total-item propina-item">
+        <ion-label>Propina</ion-label>
 
-      <div slot="end" class="total-monto">
-        <ion-button
-          class="qr-inline"
-          fill="solid"
-          (click)="escanearPropina()"
-          aria-label="Escanear QR para propina">
-          QR
-        </ion-button>
+        <div slot="end" class="total-monto">
+          <ion-button
+            class="qr-inline"
+            fill="solid"
+            (click)="escanearPropina()"
+            aria-label="Escanear QR para propina">
+            QR
+          </ion-button>
 
-        <span [class.text-muted]="!propinaPct() || propinaPct() === 0">
-          <strong>{{ propinaPct() && propinaPct()! > 0 ? ('+' + propinaPct() + '%') : 'No aplica' }}</strong>
-        </span>
-      </div>
-    </ion-item>
+          <!-- Muestra 0% si se escaneó 0; 'No aplica' si aún no se escaneó -->
+          <span [class.text-muted]="!propinaEscaneada()">
+            <strong>
+              {{ propinaEscaneada()
+                  ? (propinaPct()! > 0 ? ('+' + propinaPct() + '%') : (propinaPct() + '%'))
+                  : 'No aplica' }}
+            </strong>
+          </span>
+        </div>
+      </ion-item>
 
       <hr class="saosa-hr" >
+
       <!-- TOTAL -->
       <ion-item class="total-item total-destacado">
         <ion-label><strong style="font-size: x-large;">TOTAL</strong></ion-label>
@@ -97,16 +92,16 @@
           expand="block"
           color="success"
           class="confirm-btn"
-          (click)="pagarSimulado()">
+          (click)="pagarSimulado()"
+          [disabled]="cargando() || !propinaEscaneada()">
           Pagar cuenta
         </ion-button>
       </div>
     </div>
   </div>
   
-   <!-- Toasts -->
+  <!-- Toasts -->
   @for (t of toasts; track t.id) {
     <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
   }
-
 </ion-content>

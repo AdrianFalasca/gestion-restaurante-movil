@@ -43,32 +43,42 @@
 
       <!-- Si es Delivery que muestre el boton de Ver Pedidos y lleve a /pedidos -->
 
-    @let pSalon = pedidoActual();
-    @let pDel   = deliveryPedido();
+      @let pSalon = pedidoActual();
+      @let pDel   = deliveryPedido();
 
-    @if (
-      auth.usuarioActual.rol === Rol.ClienteRegistrado &&
-      !(
-        (pSalon && pSalon.estado !== PedidoEstado.Finalizado && pSalon.estado !== PedidoEstado.PagoPendiente && pSalon.estado !== PedidoEstado.Rechazado) ||
-        (pDel   && pDel.estado   !== PedidoEstado.Finalizado && pDel.estado   !== PedidoEstado.PagoPendiente && pDel.estado   !== PedidoEstado.Rechazado)
-      )
-    ) {
-      <ion-button expand="block" class="ion-margin-top" [routerLink]="['/reservas']">
-        🗓️ Reservar
-      </ion-button>
-    }
+      @let tieneMesa = !!verMenu();
+
+      @let hayPedidoActivo = (
+        (pSalon && pSalon.estado !== PedidoEstado.Pendiente) ||
+        (pDel   && pDel.estado   !== PedidoEstado.Pendiente)
+      );
+
+      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado && !hayPedidoActivo && !tieneMesa) {
+        <ion-button expand="block" class="ion-margin-top" [routerLink]="['/reservas']">
+          🗓️ Reservar
+        </ion-button>
+      }
 
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
 
-
-      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado && !scanned() &&
-          (!deliveryPedido() 
-            || deliveryPedido()!.estado === PedidoEstado.Pendiente)) {
-        <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+      @if (
+        auth.usuarioActual.rol === Rol.ClienteRegistrado &&
+        !scanned() &&
+        (!deliveryPedido() || deliveryPedido()!.estado === PedidoEstado.Pendiente) &&
+        (!pedidoActual()  || pedidoActual()!.estado  === PedidoEstado.Pendiente) &&
+        !tieneMesa
+      ) {
+        <ion-button
+          class="ion-margin-top"
+          color="success"
+          expand="block"
+          (click)="irADeliveryCliente()">
           🛵 Comida a Domicilio
         </ion-button>
       }
+
+
 
 
 <!-- BLOQUE NUEVO: mostrar estado del delivery activo -->

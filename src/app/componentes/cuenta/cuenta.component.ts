@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule, DecimalPipe, NgIf } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import {
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
-  IonContent, IonList, IonItem, IonLabel, IonBadge, IonInput, IonIcon, IonItemDivider } from '@ionic/angular/standalone';
+  IonContent, IonList, IonItem, IonLabel
+} from '@ionic/angular/standalone';
 import { ModalController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { PushService } from 'src/app/servicios/push-service';
@@ -30,7 +31,7 @@ export class CuentaComponent {
   private router = inject(Router);
   private qr = inject(QrScannerService);
 
-  mesaNumero = signal <number | null>(null);
+  mesaNumero = signal<number | null>(null);
   cargando = signal(false);
 
   items = signal<Array<{ producto: string; cantidad: number; unitario: number; importe: number }>>([]);
@@ -41,17 +42,17 @@ export class CuentaComponent {
   esModal = signal(false);
   propinaPct = signal<number | null>(null);
 
-    // Toast:
+  /** Debe escanearse un QR de propina (0/5/10/15/20) antes de pagar */
+  propinaEscaneada = signal(false);
+
+  // Toast:
   toasts: { id: number; mensaje: string; tipo: 'success' | 'danger' | 'info'; duracion: number }[] = [];
   private nextId = 0;
 
-  
-    // ---------------------- TOAST ----------------------
+  // ---------------------- TOAST ----------------------
   mostrarToast(mensaje: string, tipo: 'success' | 'danger' | 'info' = 'info') {
     const id = this.nextId++;
     this.toasts.push({ id, mensaje, tipo, duracion: 3000 });
-
-    
     setTimeout(() => {
       this.toasts = this.toasts.filter(t => t.id !== id);
     }, 3000);
@@ -62,64 +63,65 @@ export class CuentaComponent {
     try {
       this.esModal.set(!!(await this.modalCtrl?.getTop()));
 
+      // exigir escaneo nuevo en esta vista
+      this.propinaEscaneada.set(false);
+
       const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
+      if (!pedidoId) { await this.cerrar(); return; }
 
-       if (!pedidoId) { await this.cerrar(); return; }
+      await this.pedidosSrv.solicitarCuenta(pedidoId);
+      const data = await this.pedidosSrv.obtenerCuenta(pedidoId);
+      this.items.set(data.items);
+      this.totalSinDesc.set(Number(data.total_sin_descuento || 0));
+      this.descPct.set(Number(data.descuento_pct || 0));
+      this.propina.set(Number(data.propina || 0));
+      this.total.set(Number(data.total || 0));
 
-        await this.pedidosSrv.solicitarCuenta(pedidoId);
-        const data = await this.pedidosSrv.obtenerCuenta(pedidoId);
-        this.items.set(data.items);
-        this.totalSinDesc.set(Number(data.total_sin_descuento || 0));
-        this.descPct.set(Number(data.descuento_pct || 0));
-        this.propina.set(Number(data.propina || 0));
-        this.total.set(Number(data.total || 0));
+      const mesaNum = Number(data.mesa_numero ?? NaN);
+      this.mesaNumero.set(Number.isFinite(mesaNum) ? mesaNum : null);
 
-        const mesaNum = Number(data.mesa_numero ?? NaN);
-        this.mesaNumero.set(mesaNum);
-
-        const base = this.calcularBasePropina();
-        const prop = Number(data.propina || 0);
-        this.propinaPct.set(base > 0 ? Math.round((prop / base) * 100) : 0);
+      const base = this.calcularBasePropina();
+      const prop = Number(data.propina || 0);
+      this.propinaPct.set(base > 0 ? Math.round((prop / base) * 100) : 0);
     } catch (e) {
       console.error('[Cuenta] load error', e);
       await this.cerrar(); 
-    }finally{
+    } finally {
       this.cargando.set(false);
     }
   }
 
- 
+  async pagarSimulado() {
+    // 🔒 guarda extra: no permitir pagar si no se escaneó
+    if (!this.propinaEscaneada()) {
+      this.mostrarToast('Tenés que escanear el QR de propina antes de pagar.', 'danger');
+      return;
+    }
 
-async pagarSimulado() {
-  this.cargando.set(true);
-  const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
-  if (!pedidoId) return;
-  const mesaNum = this.mesaNumero();
+    this.cargando.set(true);
+    const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
+    if (!pedidoId) { this.cargando.set(false); return; }
+    const mesaNum = this.mesaNumero();
 
-
-  try {
-
-    await firstValueFrom(this.pushService.enviarPushPorRol(['mozo'],
+    try {
+      await firstValueFrom(this.pushService.enviarPushPorRol(
+        ['mozo'],
         'Cliente pide cuenta al mozo',
         `Cliente de la mesa ${mesaNum} pide la cuenta`
-      )
-    );
-    await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
+      ));
+      await this.pedidosSrv.marcarPagoPendienteDeConfirmacion(pedidoId);
 
-    await firstValueFrom(
-      this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', `Cliente de la mesa ${mesaNum} pagó la cuenta`)
-    );
-    this.mostrarToast('Pagaste la cuenta', 'success');
-
-    
-    await this.cerrar();
-  } catch (e) {
-    this.mostrarToast('Error. Cliente no pudo pagar la cuenta', 'danger');
-  } finally {
-    this.cargando.set(false);
+      await firstValueFrom(
+        this.pushService.enviarPushPorRol(['duenio', 'supervisor', 'mozo'], 'Pago iniciado', `Cliente de la mesa ${mesaNum} pagó la cuenta`)
+      );
+      this.mostrarToast('Pagaste la cuenta', 'success');
+      await this.cerrar();
+    } catch (e) {
+      this.mostrarToast('Error. Cliente no pudo pagar la cuenta', 'danger');
+    } finally {
+      this.cargando.set(false);
+    }
   }
-}
-
 
   async cerrar() {
     const top = await this.modalCtrl?.getTop();
@@ -127,10 +129,8 @@ async pagarSimulado() {
     else this.router.navigate(['/home']);
   }
 
-
-   async cambiarPropina(v: unknown) {
-   const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
-
+  async cambiarPropina(v: unknown) {
+    const pedidoId = this.pedidosSrv.getCurrentPedidoId() ?? null;
     if (!pedidoId) return;
 
     const monto = Math.max(0, Number(v ?? 0));
@@ -147,20 +147,17 @@ async pagarSimulado() {
     this.propinaPct.set(base > 0 ? Math.round((this.propina() / base) * 100) : 0)
   }
 
-private parseTipPercentFromQRStrict(raw: string): number | null {
-  if (!raw) return null;
-  try {
-    const obj = JSON.parse(raw);
-    if (obj && Object.prototype.hasOwnProperty.call(obj, 'tip')) {
-      const p = Number((obj as { tip: number | string }).tip);
-      return [0, 5, 10, 15, 20].includes(p) ? p : null;
-    }
-  } catch {
-    
+  private parseTipPercentFromQRStrict(raw: string): number | null {
+    if (!raw) return null;
+    try {
+      const obj = JSON.parse(raw);
+      if (obj && Object.prototype.hasOwnProperty.call(obj, 'tip')) {
+        const p = Number((obj as { tip: number | string }).tip);
+        return [0, 5, 10, 15, 20].includes(p) ? p : null;
+      }
+    } catch { /* noop */ }
+    return null;
   }
-  return null;
-}
-
 
   private calcularBasePropina(): number {
     const subtotal = Number(this.totalSinDesc?.() ?? 0);
@@ -169,28 +166,29 @@ private parseTipPercentFromQRStrict(raw: string): number | null {
     return Math.max(0, base);
   }
 
- 
-async escanearPropina() {
-  this.cargando.set(true);
-  try {
-    const raw = await this.qr.leerTextoQR(); 
-    const percent = this.parseTipPercentFromQRStrict(String(raw ?? ''));
-    if (percent === null) {
-      await this.mostrarToast('QR de propina inválido', 'danger');
-      return;
-    }
-    this.propinaPct.set(percent);
-    const base = this.calcularBasePropina(); 
-    const monto = Math.round((base * percent / 100) * 100) / 100;
-    await this.cambiarPropina(monto); 
-    this.mostrarToast('Seleccionaste propina', 'success');
-  } catch {
+  async escanearPropina() {
+    this.cargando.set(true);
+    try {
+      const raw = await this.qr.leerTextoQR(); 
+      const percent = this.parseTipPercentFromQRStrict(String(raw ?? ''));
+      if (percent === null) {
+        await this.mostrarToast('QR de propina inválido', 'danger');
+        this.propinaEscaneada.set(false);
+        return;
+      }
+      this.propinaPct.set(percent);
+      const base = this.calcularBasePropina(); 
+      const monto = Math.round((base * percent / 100) * 100) / 100;
+      await this.cambiarPropina(monto);
+
+      // ✅ recién acá habilitamos el pago (incluye 0%)
+      this.propinaEscaneada.set(true);
+      this.mostrarToast('Seleccionaste propina', 'success');
+    } catch {
       await this.mostrarToast('No se pudo escanear!!', 'danger');
-
-  }finally{
+      this.propinaEscaneada.set(false);
+    } finally {
       this.cargando.set(false);
+    }
+  }
 }
-
-}
-}
-

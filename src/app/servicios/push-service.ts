@@ -107,28 +107,17 @@ export class PushService {
         return;
       }
 
+      // Guardamos el link si vino (sirve para taps)
+      if (url) this.setLastFacturaUrl(url);
+
+      // 👉 Factura: notificación del sistema (sin toast)
       if (esFactura) {
-        // 👉 SIN toast. Solo notificación del sistema para que el tap dispare la descarga.
-        if (url) this.setLastFacturaUrl(url);
-        try {
-          await LocalNotifications.schedule({
-            notifications: [{
-              id: Date.now() % 2147483647,
-              title,
-              body: body || 'Factura disponible para descargar',
-              channelId: 'saosa_default',
-              extra: { url },
-            }]
-          });
-          console.log('[Push][FG] LocalNotifications (factura) OK');
-        } catch (e) {
-          console.error('[Push][FG] LocalNotifications ERROR:', e);
-        }
-        return; // importante: NO mostrar toast en FG para factura
+        await this.showSystemNotification(title, body || 'Factura disponible para descargar', url || undefined);
+        return;
       }
 
-      // Caso general (sin URL/kind factura): se puede usar toast como antes
-      await this.presentToast(title, body || '', 6000);
+      // 👉 Todas las demás: también notificación del sistema (sin toast)
+      await this.showSystemNotification(title, body, url || undefined);
     });
 
     // === TAP PUSH (BG / cold start) ===
@@ -184,27 +173,24 @@ export class PushService {
         const kind  = (data?.kind || '').toString();
         const esFactura = kind === 'factura' || !!url;
 
+        if (url) this.setLastFacturaUrl(url);
+
         if (esFactura) {
-          if (url) this.setLastFacturaUrl(url);
-          // 👉 Solo notificación del sistema; SIN toast
-          try {
-            await LocalNotifications.schedule({
-              notifications: [{
-                id: Date.now() % 2147483647,
-                title, body: body || 'Factura disponible para descargar',
-                channelId: 'saosa_default',
-                extra: { url },
-              }]
-            });
-            console.log('[Push] Drained -> LocalNotifications (factura) OK');
-          } catch (e) {
-            console.error('[Push] Drained -> schedule ERROR:', e);
-          }
+          // Factura: notificación del sistema (sin toast)
+          await LocalNotifications.schedule({
+            notifications: [{
+              id: Date.now() % 2147483647,
+              title,
+              body: body || 'Factura disponible para descargar',
+              channelId: 'saosa_default',
+              extra: { url },
+            }]
+          });
           continue;
         }
 
-        // Caso general
-        await this.presentToast(title, body || '', 6000);
+        // Todas las demás: notificación del sistema
+        await this.showSystemNotification(title, body, url || undefined);
       }
 
       localStorage.removeItem(PushService.EARLY_FG_QUEUE);
@@ -213,7 +199,7 @@ export class PushService {
     }
   }
 
-  // Toast con botón opcional que abre URL en navegador (se mantiene para casos no-factura)
+  // Toast con botón opcional que abre URL en navegador (queda para otros flujos que no sean push)
   private async presentToast(
     title: string,
     body: string,
@@ -233,6 +219,24 @@ export class PushService {
       }] : []
     });
     await t.present();
+  }
+
+  // Notificación del sistema (LocalNotifications) — se usa para TODAS las push en foreground
+  private async showSystemNotification(title: string, body: string, url?: string) {
+    try {
+      await LocalNotifications.schedule({
+        notifications: [{
+          id: Date.now() % 2147483647,
+          title,
+          body: body || '',
+          channelId: 'saosa_default',
+          extra: url ? { url } : {}
+        }]
+      });
+      console.log('[Push][FG] LocalNotifications OK');
+    } catch (e) {
+      console.error('[Push][FG] LocalNotifications ERROR:', e);
+    }
   }
 
   // === Init: permisos, registro FCM y canal ===
