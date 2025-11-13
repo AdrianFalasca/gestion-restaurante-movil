@@ -3,42 +3,14 @@
 <ion-content [fullscreen]="true" class="ion-padding bg-saosa">
   <ion-icon src="assets/icons/person-outline.svg"></ion-icon>
 
-
-  <!--<ion-button expand="block" class="ion-margin-top" [routerLink]="['/test']" [disabled]="isVerificandoMesa()">
-
-
-
+  <!-- <ion-button expand="block" class="ion-margin-top" [routerLink]="['/test']" [disabled]="isVerificandoMesa()">
     TEST
 
   </ion-button> -->
 
-<!-- //////// -->
-<!-- //////// -->
-<!-- //////// -->
-<!-- //////// -->
-
-
-  <!-- <ion-button [routerLink]="['/sensores-movimiento']">
-
-    grafico movimiento
-  </ion-button>
-
    <ion-button [routerLink]="['/direccion-test']">
     direcciones
-<<<<<<< HEAD
-  </ion-button> 
--->
-
-
-
-
-  <!-- //////// -->
-<!-- //////// -->
-<!-- //////// -->
-<!-- //////// -->
-
-
-
+  </ion-button> -->
 
   <div id="container">
     @if (auth.usuarioActual) {
@@ -73,24 +45,42 @@
 
       <!-- Si es Delivery que muestre el boton de Ver Pedidos y lleve a /pedidos -->
 
+      @let pSalon = pedidoActual();
+      @let pDel   = deliveryPedido();
 
-    @if (auth.usuarioActual.rol === Rol.ClienteRegistrado) {
-        
-      <ion-button expand="block" class="ion-margin-top"  [routerLink]="['/reservas']">
-        🗓️ Reservar
-      </ion-button>
-    }
+      @let tieneMesa = !!verMenu();
+
+      @let hayPedidoActivo = (
+        (pSalon && pSalon.estado !== PedidoEstado.Pendiente) ||
+        (pDel   && pDel.estado   !== PedidoEstado.Pendiente)
+      );
+
+      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado && !hayPedidoActivo && !tieneMesa) {
+        <ion-button expand="block" class="ion-margin-top" [routerLink]="['/reservas']">
+          🗓️ Reservar
+        </ion-button>
+      }
+
       <!-- Estado 1: aún no se escaneó nada -->
       @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
 
-
-      @if (auth.usuarioActual.rol === Rol.ClienteRegistrado && !scanned() &&
-          (!deliveryPedido() 
-            || deliveryPedido()!.estado === PedidoEstado.Pendiente)) {
-        <ion-button class="ion-margin-top" color="success" expand="block" (click)="irADeliveryCliente()">
+      @if (
+        auth.usuarioActual.rol === Rol.ClienteRegistrado &&
+        !scanned() &&
+        (!deliveryPedido() || deliveryPedido()!.estado === PedidoEstado.Pendiente) &&
+        (!pedidoActual()  || pedidoActual()!.estado  === PedidoEstado.Pendiente) &&
+        !tieneMesa
+      ) {
+        <ion-button
+          class="ion-margin-top"
+          color="success"
+          expand="block"
+          (click)="irADeliveryCliente()">
           🛵 Comida a Domicilio
         </ion-button>
       }
+
+
 
 
 <!-- BLOQUE NUEVO: mostrar estado del delivery activo -->
@@ -142,6 +132,12 @@
             (click)="irACuentaDelivery()">
             REVISAR Y PAGAR
           </ion-button>
+
+          <ion-button
+            expand="block"
+            [routerLink]="['/encuesta-cliente']">
+            📝 Completar encuesta
+          </ion-button>
         }
 
 
@@ -149,10 +145,17 @@
             [routerLink]="['/delivery']"
 
         -->
-
-        <ion-button expand="block" (click)="irADeliveryCliente()">
-          VER / SEGUIR DELIVERY
-        </ion-button>
+          @if (
+            deliveryPedido()
+            && deliveryPedido()!.estado !== PedidoEstado.Recibido
+            && deliveryPedido()!.estado !== PedidoEstado.Entregado
+            && deliveryPedido()!.estado !== PedidoEstado.PagoPendiente
+            && deliveryPedido()!.estado !== PedidoEstado.Finalizado
+          ) {
+            <ion-button expand="block" (click)="irADeliveryCliente()">
+              VER / SEGUIR DELIVERY
+            </ion-button>
+          }
 
         <!-- Mostrar botón de chat cuando el pedido está en Repartidor -->
         @if (deliveryPedido()?.estado === PedidoEstado.Repartidor) {
@@ -174,6 +177,8 @@
             || deliveryPedido()?.estado === PedidoEstado.EnPreparacion
             || deliveryPedido()?.estado === PedidoEstado.Listo
             || deliveryPedido()?.estado === PedidoEstado.Entregado 
+            || deliveryPedido()?.estado === PedidoEstado.EntregadoARepartidor 
+            || deliveryPedido()?.estado === PedidoEstado.Repartidor 
             || deliveryPedido()?.estado === PedidoEstado.Recibido
             || deliveryPedido()?.estado === PedidoEstado.PagoPendiente)) {
           <ion-button expand="block" color="success" class="ion-margin-top" (click)="irASalaDeJuegos()">
@@ -188,7 +193,7 @@
 
 
 
-        @if (!scanned() && !enFila() && !verMenu()) {
+        @if (!scanned() && !enFila() && !verMenu() && !deliveryPedido()) {
           <div class="ion-margin-top">
             <ion-button
               expand="block"
@@ -242,15 +247,15 @@
         ✅ Tu mesa es la <strong>N° {{ verMenu()!.numero_de_mesa }}</strong>
       </h3>
 
-      @if (ultimoPedidoEstado !== null && ultimoPedidoEstado !== PedidoEstado.Pendiente) {
+    @if (pedidoActual() && pedidoActual()?.estado !== PedidoEstado.Pendiente) {
       <div class="estado-pedido">
         Estado de tu pedido:
         <ion-badge class="estado-badge"
-          [color]="pedidoActual()?.estado === PedidoEstado.Recibido ? 'tertiary' : badgeColor(ultimoPedidoEstado)">
-          {{ pedidoActual()?.estado === PedidoEstado.Recibido ? 'Recibido' : (ultimoPedidoEstado | titlecase) }}
+          [color]="badgeColor(pedidoActual()?.estado ?? '')">
+          {{ (pedidoActual()?.estado ?? '') | titlecase }}
         </ion-badge>
       </div>
-      }
+    }
 
       <!-- Spinner SAOSA mientras se verifica y antes de mostrar "Ver menú" -->
       <saosa-spinner [show]="isVerificandoMesa() && !mesaVerificada()" backdrop="dark" [size]="96" [speedSec]="1.2"

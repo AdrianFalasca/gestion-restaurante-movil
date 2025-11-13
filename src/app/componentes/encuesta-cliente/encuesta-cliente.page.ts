@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import {
   IonContent, IonItem, IonLabel, IonTextarea,
-  IonButton, IonNote, IonRange
+  IonButton, IonNote, IonRange,
+  IonCard, IonCardHeader, IonCardTitle, IonCardContent
 } from '@ionic/angular/standalone';
 
 import { NavbarComponent } from '../../comp-reutilizables/navbar/navbar.component';
@@ -11,7 +12,6 @@ import { SaosaSpinnerComponent } from '../saosa-spinner/saosa-spinner.component'
 import { EncuestaService } from 'src/app/servicios/encuestas-service';
 import { Router } from '@angular/router';
 import { OkModalComponent } from 'src/app/componentes/modales/ok-modal/ok-modal.component';
-import { IonicModule } from '@ionic/angular';
 
 type CampoLikert =
   | 'calidad_comida'
@@ -37,9 +37,12 @@ type Campo = {
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule,
+    // Ionic standalone usados en el template
     IonContent, IonItem, IonLabel, IonTextarea,
     IonButton, IonNote, IonRange,
-    NavbarComponent, SaosaSpinnerComponent, OkModalComponent, IonicModule
+    IonCard, IonCardHeader, IonCardTitle, IonCardContent,
+    // Tus componentes
+    NavbarComponent, SaosaSpinnerComponent, OkModalComponent,
   ],
   templateUrl: './encuesta-cliente.page.html',
   styleUrls: ['./encuesta-cliente.page.scss'],
@@ -49,11 +52,9 @@ export class EncuestaClientePage implements OnInit {
   private encuestaSvc = inject(EncuestaService);
   encuestaHabilitadaEstadia = signal<boolean>(false);
 
-  isProcesando = signal(false); //spinner
+  isProcesando = signal(false); // spinner
 
-  constructor(private router: Router) { }
-
-
+  constructor(private router: Router) {}
 
   // estados
   isEnviando = signal(false);
@@ -113,7 +114,6 @@ export class EncuestaClientePage implements OnInit {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.msgErr.set('Completá los campos obligatorios con un valor entre 1 y 5.');
-      // también podés abrir modal de validación si querés
       return;
     }
 
@@ -145,7 +145,6 @@ export class EncuestaClientePage implements OnInit {
         comentario: ''
       });
 
-      // banner + modal de éxito
       this.msgOk.set('¡Gracias! Registramos tu encuesta de hoy.');
       this.modalTitulo.set('¡Encuesta enviada!');
       this.modalMensaje.set('Gracias por compartir tu opinión. Ya registramos tu encuesta de hoy ✅.');
@@ -158,8 +157,6 @@ export class EncuestaClientePage implements OnInit {
       } else {
         this.msgErr.set(e?.message || 'No se pudo enviar la encuesta.');
       }
-
-      // modal también en error (pediste “mostrar todo”)
       this.modalTitulo.set('Ups…');
       this.modalMensaje.set(this.msgErr() ?? 'No se pudo enviar la encuesta.');
       this.mostrarModal.set(true);
@@ -169,20 +166,19 @@ export class EncuestaClientePage implements OnInit {
       setTimeout(() => {
         this.consultarDisponibilidadEncuesta();
       }, 500);
+    }
   }
-}
 
-onCerrarModal() {
-  this.mostrarModal.set(false);
-  // Si querés volver al cerrar el modal:
-  // this.volver();
-}
+  onCerrarModal() {
+    this.mostrarModal.set(false);
+    // this.volver(); // si querés volver al cerrar
+  }
 
-trackByKey(index: number, item: Campo) {
-  return item.key;
-}
+  trackByKey(index: number, item: Campo) {
+    return item.key;
+  }
 
-volver() { this.router.navigateByUrl('/home'); }
+  volver() { this.router.navigateByUrl('/home'); }
 
   get f() { return this.form.controls; }
 }

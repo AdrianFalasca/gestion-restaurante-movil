@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, NgZone, ViewChild, ElementRef, ViewChildren, QueryList } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -20,6 +20,10 @@ import { SaosaHeroComponent } from "src/app/comp-reutilizables/saosa-hero/saosa-
 import { PushService } from 'src/app/servicios/push-service';
 import { PedidoEstado } from 'src/app/enums/enums';
 import { Pedido } from 'src/app/interfaces/interfaces';
+import { AcelerometroService } from 'src/app/servicios/acelerometro-service';
+import { Motion } from '@capacitor/motion';
+import { ToastService } from 'src/app/servicios/toast-service';
+
 
 @Component({
   standalone: true,
@@ -46,6 +50,8 @@ export class MesaClientePage implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   private pushService = inject(PushService);
   private zone = inject(NgZone);
+
+  private toastService = inject(ToastService);
 
   PedidoEstado = PedidoEstado;
 
@@ -96,6 +102,120 @@ export class MesaClientePage implements OnInit, OnDestroy {
   // === Flag para abrir carrito al entrar con ?carrito=1 ===
   private openCartOnInit = false;
 
+  lastShakeTime = 0;
+  shakeCount = 0;
+  private delay = 1000; //
+  now = Date.now();
+  private lastChangeTime = 0;
+
+  productoIndex = 0;
+  fotoIndex = 0;
+  movimientoHistorial: ('izq' | 'der')[] = [];
+  bloqueado = false; // evita que los gestos se repitan demasiado rápido
+
+
+  @ViewChild(IonContent) content!: IonContent;
+  @ViewChild('grid', { static: false }) gridRef!: ElementRef<HTMLDivElement>;
+  @ViewChildren('fotosContainer') fotosContainers!: QueryList<ElementRef<HTMLDivElement>>;
+
+
+  async ngOnInit() {
+    this.init().catch(console.error);
+    await Motion.addListener('accel', (event) => {
+      const x = event.acceleration?.x ?? 0;
+      const y = event.acceleration?.y ?? 0;
+      const z = event.acceleration?.z ?? 0;
+      this.detectarMovimiento(x, y, z);
+    });
+    // Motion.addListener('accel', event => this.handleMotion(event.acceleration));
+  }
+
+  detectarMovimiento(x: number, y: number, z: number) {
+    if (this.bloqueado) return;
+    const UMBRAL = 5;
+    this.detectarRepetidos(x);
+    if (Math.abs(x) < UMBRAL && Math.abs(y) < UMBRAL) return;
+
+    if (x > UMBRAL) this.cambiarFoto('anterior');
+    if (x < -UMBRAL) this.cambiarFoto('siguiente');
+    // if (z < -UMBRAL) this.productoAnterior();
+    // if (z > UMBRAL) this.siguienteProducto();
+    if (y < -UMBRAL) this.siguienteProducto();
+    if (y > UMBRAL) this.productoAnterior();
+
+  }
+
+  async siguienteProducto() {
+    if (this.productoIndex < this.productos().length - 1) {
+      this.productoIndex++;
+      this.fotoIndex = 0;
+      this.scrollToProducto();
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+
+    }
+  }
+
+  async productoAnterior() {
+    if (this.productoIndex > 0) {
+      this.productoIndex--;
+      this.fotoIndex = 0;
+      this.scrollToProducto();
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    }
+  }
+
+  async scrollToProducto() {
+    const grid = this.gridRef?.nativeElement;
+    if (!grid) return;
+
+    const card = document.getElementById('producto-' + this.productoIndex);
+    if (!card) return;
+
+    const y = card.offsetTop;
+    grid.scrollTo({ top: y, behavior: 'smooth' });
+  }
+
+  cambiarFoto(direccion: 'siguiente' | 'anterior') {
+    const containers = this.fotosContainers?.toArray();
+    const container = containers?.[this.productoIndex]?.nativeElement;
+    if (!container) return;
+
+    const width = container.clientWidth;
+
+    if (direccion === 'siguiente') {
+      container.scrollBy({ left: width, behavior: 'smooth' });
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    } else {
+      container.scrollBy({ left: -width, behavior: 'smooth' });
+      this.bloqueado = true;
+      setTimeout(() => (this.bloqueado = false), 1000);
+    }
+    // this.toastService.runToast("Foto " + direccion + " prod " + this.productoIndex);
+  }
+
+  detectarRepetidos(x: number) {
+    const UMBRAL = 5;
+    if (x > UMBRAL) this.movimientoHistorial.push('der');
+    else if (x < -UMBRAL) this.movimientoHistorial.push('izq');
+
+    if (this.movimientoHistorial.length > 6) this.movimientoHistorial.shift();
+
+    if (this.movimientoHistorial.slice(-4).join('') === 'derizqderizq') {
+      this.irAlPrincipio();
+      // this.toastService.runToast("detectarRepetidos");
+    }
+  }
+
+  async irAlPrincipio() {
+    this.productoIndex = 0;
+    this.fotoIndex = 0;
+    await this.scrollToProducto();
+    this.movimientoHistorial = [];
+  }
+
   getCantidad(p: any): number {
     return this.cantidades()[p.id] ?? 0;
   }
@@ -125,16 +245,18 @@ export class MesaClientePage implements OnInit, OnDestroy {
   }
 
   // ✅ onScroll solo maneja FAB (sin snap manual)
-  onScroll(ev: any) {
-    const y = ev?.detail?.scrollTop ?? 0;
-    this.showFab.set(y > 240);
-  }
+  // onScroll(ev: any) {
+  //   const y = ev?.detail?.scrollTop ?? 0;
+  //   this.showFab.set(y > 240);
+  // }
 
-  ngOnInit() { this.init().catch(console.error); }
+
 
   ngOnDestroy() {
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     if (this.unsubscribePedido) this.unsubscribePedido();
+
+    // Motion.removeAllListeners();
   }
 
   async init() {
@@ -483,4 +605,5 @@ export class MesaClientePage implements OnInit, OnDestroy {
     const p = this.pedidoActual();
     return !!(p && p.estado === PedidoEstado.Entregado && (p as any).cliente_recibio);
   }
+
 }
