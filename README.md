@@ -226,8 +226,15 @@ Integrantes:
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/mapa%20delivery.jpg" alt="mail rechazo" width="300" />
 </p>
 
+### Correo de reserva rechazada
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/reservaRechazada.png" alt="correo correo rechazada" width="300" />
+</p>
 
-
+### Correo de reserva confirmada
+<p align="center">
+  <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/reservaConfirmada.png" alt="reserva correo confirmada" width="300" />
+</p>
 
 
 
