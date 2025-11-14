@@ -144,6 +144,7 @@ Integrantes:
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/agregar%20plato.jpg" alt="Agregar plato" width="300" />
 </p>
+
 ### Recepcion de pedidos (cocinero / bartender)
 <p align="center">
   <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/captura_pantalla/recepcion%20de%20pedidos%20cocina.jpg" alt="Recepcion de pedidos" width="300" />
