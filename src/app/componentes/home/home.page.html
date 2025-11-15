@@ -8,9 +8,9 @@
 
   </ion-button> 
 
-   <ion-button [routerLink]="['/direccion-test']">
+   <!-- <ion-button [routerLink]="['/direccion-test']">
     direcciones
-  </ion-button> -->
+  </ion-button>  -->
 
   <div id="container">
     @if (auth.usuarioActual) {
@@ -91,7 +91,7 @@
   <ion-card class="ion-margin-top">
     <ion-card-header>
       <ion-card-title>
-        🛵 Tu Delivery —
+        🛵 Tu Pedido —
         <ion-badge [color]="badgeColor(deliveryPedido()?.estado ?? '')">
           {{ deliveryPedido()?.estado | titlecase }}
         </ion-badge>
@@ -140,6 +140,15 @@
           </ion-button>
         }
 
+        @if (deliveryPedido()?.estado === PedidoEstado.Recibido || deliveryPedido()?.estado === PedidoEstado.PagoPendiente) {
+
+          <ion-button
+            expand="block"
+            [routerLink]="['/encuestas']">
+            📝 Ver Encuesta
+          </ion-button>
+        }
+
 
         <!-- 
             [routerLink]="['/delivery']"
@@ -153,7 +162,7 @@
             && deliveryPedido()!.estado !== PedidoEstado.Finalizado
           ) {
             <ion-button expand="block" (click)="irADeliveryCliente()">
-              VER / SEGUIR DELIVERY
+              VER / SEGUIR PEDIDO
             </ion-button>
           }
 
@@ -193,25 +202,34 @@
 
 
 
-        @if (!scanned() && !enFila() && !verMenu() && !deliveryPedido()) {
-          <div class="ion-margin-top">
-            <ion-button
-              expand="block"
-              class="scan-qr-code btn-giant"
-              (click)="escanearListaEspera()"
-              [disabled]="isScanning()">
-              <ion-icon name="qr-code-outline" slot="start"></ion-icon>
-              {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
-              @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
-            </ion-button>
+      @if (
+        !scanned() &&
+        !enFila() &&
+        !verMenu() &&
+        (
+          !deliveryPedido() ||
+          deliveryPedido()!.estado === PedidoEstado.Pendiente
+        )
+      ) {
+        <div class="ion-margin-top">
+          <ion-button
+            expand="block"
+            class="scan-qr-code btn-giant"
+            (click)="escanearListaEspera()"
+            [disabled]="isScanning()">
+            <ion-icon name="qr-code-outline" slot="start"></ion-icon>
+            {{ isScanning() ? 'Escaneando...' : 'Escanear QR' }}
+            @if (isScanning()) { <ion-spinner name="dots" class="ml-2"></ion-spinner> }
+          </ion-button>
 
-      <!-- @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
-              <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
-                Completar Encuesta (test)
-              </ion-button>
-            } -->
-    </div>
-    }
+          <!-- @if (auth.usuarioActual.rol === Rol.ClienteRegistrado || auth.usuarioActual.rol === Rol.ClienteAnonimo) {
+            <ion-button class="ion-margin-top" expand="block" color="tertiary" [routerLink]="['/encuesta-cliente']">
+              Completar Encuesta (test)
+            </ion-button>
+          } -->
+        </div>
+      }
+
     }
 
     <!-- Estado 2: QR válido leído, todavía NO en fila -->

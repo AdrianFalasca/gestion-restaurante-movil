@@ -125,7 +125,7 @@
             [disabled]="isConfirmando(p.id)"
             color="success"
             (click)="confirmarPagoDelivery(p.id)">
-            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO (DELIVERY)' }}
+            {{ isConfirmando(p.id) ? 'PROCESANDO…' : 'CONFIRMAR PAGO' }}
             <ion-spinner *ngIf="isConfirmando(p.id)" name="dots" class="ml-2"></ion-spinner>
           </ion-button>
 
