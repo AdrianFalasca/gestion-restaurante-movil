@@ -37,6 +37,7 @@ export class MesasPage {
   isEnviando = signal(false);
   fotoFile?: File;
   fotoPreview?: string;
+  sinFoto = "assets/imgs/sin_imagen.jpg";
 
   // modal OK + QR (para cuando creás la mesa y generás el QR al final)
   mostrarOk = signal(false);

@@ -184,11 +184,13 @@ ion-content::part(scroll) {
 
 
 .preview-wrap {
-  width: 120px;
-  height: 120px;
+  width: 100vh;
+  height: 30vh;
+  border: #F48C2B solid 2px;
   border-radius: 12px;
   overflow: hidden;
-  margin: 8px auto;
+  margin-top: 12px;
+  margin-bottom: 12px;
   /* centrado */
   background: rgba(0, 0, 0, .06);
 }
