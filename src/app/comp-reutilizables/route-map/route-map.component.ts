@@ -18,33 +18,81 @@ type OSRMRouteResponse = {
   template: `
     <div class="map-header">
       <div class="pill">
-        <div><strong>Pedido #{{ pedidoId ?? '—' }}</strong></div>
-        <div *ngIf="etaSeg !== null">Tiempo Estimado: {{ (etaSeg!/60) | number:'1.0-0' }} min • {{ (distM!/1000) | number:'1.1-1' }} km</div>
-        <div *ngIf="direccionCliente" class="addr">📍 {{ direccionCliente }}</div>
+        <!-- ✅ Dirección en grande (lo más importante para el delivery) -->
+        <div class="addr-principal">
+          📍 {{ direccionCliente || 'Dirección no disponible' }}
+        </div>
+
+        <!-- ⏱️ ETA y distancia, en segundo plano -->
+        <div *ngIf="etaSeg !== null" class="eta-line">
+          Tiempo estimado: {{ (etaSeg!/60) | number:'1.0-0' }} min • {{ (distM!/1000) | number:'1.1-1' }} km
+        </div>
       </div>
     </div>
+
     <div #container id="route-map-container"></div>
   `,
   styles: [`
-    :host { display: grid; grid-template-rows: auto 1fr; min-height: 100%; background: #0f0f0f; }
-    .map-header { padding: 8px 10px 0; display: flex; justify-content: center; }
+    :host {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100%;
+      background: #0f0f0f;
+    }
+
+    .map-header {
+      padding: 10px 12px 0;
+      display: flex;
+      justify-content: center;
+    }
+
     .pill {
       background: rgba(255,255,255,.06);
       color: #f5f5f5;
       border: 1px solid #F48C2A;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
+      border-radius: 18px;
+      padding: 10px 14px;
       text-align: center;
+      max-width: 100%;
+      /* 👇👇👇 NUEVO */
+      margin-bottom: 6px;
     }
-    .addr { opacity:.85; font-size: 12px; }
-    #route-map-container { width: 100%; height: calc(100vh - 120px); }
-    @media (max-height: 700px){ #route-map-container { height: calc(100vh - 90px); } }
+
+    /* 🧠 Dirección bien grande y legible para el motoquero */
+    .addr-principal {
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    /* ETA + distancia, más chico */
+    .eta-line {
+      margin-top: 6px;
+      font-size: 13px;
+      opacity: .9;
+    }
+
+    #route-map-container {
+      width: 100%;
+      height: calc(100vh - 120px);
+    }
+
+    @media (max-height: 700px){
+      #route-map-container {
+        height: calc(100vh - 90px);
+      }
+    }
 
     /* Glow suave a los marcadores personalizados */
-    .saosa-marker { filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+    .saosa-marker {
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.6));
+    }
 
-    /* ✅ Fix: volver visibles los botones de zoom (+ / −) */
+    /* ✅ Botones de zoom visibles (+ / −) */
     :host ::ng-deep .leaflet-control-zoom a,
     :host ::ng-deep .leaflet-bar a {
       color: #0f0f0f !important;   /* negro sobre el fondo blanco */
@@ -52,6 +100,12 @@ type OSRMRouteResponse = {
       font-size: 18px;
       line-height: 26px;
       text-shadow: none;
+    }
+
+    @media (max-width: 400px) {
+      .addr-principal {
+        font-size: 20px;
+      }
     }
   `]
 })
@@ -63,7 +117,7 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
   @Input() destinoLat!: number;
   @Input() destinoLng!: number;
   @Input() direccionCliente?: string | null;
-  @Input() pedidoId?: number | null;
+  @Input() pedidoId?: number | null; // 👈 ya no se usa en el template, pero no molesta
 
   @ViewChild('container', { static: true }) containerRef!: ElementRef<HTMLDivElement>;
 
@@ -89,7 +143,12 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (![this.origenLat, this.origenLng, this.destinoLat, this.destinoLng].every(v => Number.isFinite(v))) {
-      console.warn('RouteMap: coordenadas inválidas', { oLat: this.origenLat, oLng: this.origenLng, dLat: this.destinoLat, dLng: this.destinoLng });
+      console.warn('RouteMap: coordenadas inválidas', {
+        oLat: this.origenLat,
+        oLng: this.origenLng,
+        dLat: this.destinoLat,
+        dLng: this.destinoLng
+      });
       return;
     }
 
@@ -162,7 +221,7 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
     if (!data?.routes?.length) throw new Error('Sin rutas');
 
     const r = data.routes[0];
-    this.distM = Math.round(r.distance);
+    this.distM  = Math.round(r.distance);
     this.etaSeg = Math.round(r.duration);
 
     if (this.routeLayer) this.routeLayer.remove();
@@ -211,7 +270,10 @@ export class RouteMapComponent implements AfterViewInit, OnDestroy {
     if (z < 8) {
       const center = (bounds as any).getCenter
         ? (bounds as any).getCenter()
-        : L.latLng((this.origenLat + this.destinoLat)/2, (this.origenLng + this.destinoLng)/2);
+        : L.latLng(
+            (this.origenLat + this.destinoLat) / 2,
+            (this.origenLng + this.destinoLng) / 2
+          );
       this.map.setView(center, 13, { animate: true });
     }
 
