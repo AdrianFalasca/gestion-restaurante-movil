@@ -1,39 +1,183 @@
-.foto {
-    margin-top: 1.5rem;
-    // width: 95%;
-    // height: 150px;
-    object-fit: cover;
-    object-position: top center; // toma la parte superior centrada
-    /* controla cómo se ajusta la imagen */
-    border-radius: 8px;
-    /* opcional */
-    margin: 0 auto;
-    /*centrada horizontalmente*/
-    border-radius: 10%;
-    /* mientras más grande, más redondo */
-    overflow: hidden;
-    /* importante para que no se desborde la imagen */
+/* ============================
+   HEADER
+   ============================ */
+.header-clientes {
+  padding: 8px 16px;
 }
 
+/* ============================
+   CONTENEDOR SCROLLEABLE (1 CARD POR PANTALLA)
+   ============================ */
 .cards-scroll {
+  height: calc(100vh - 56px - 56px); /* Ajustá si ves recortes */
+  overflow-y: auto;
+
   display: flex;
   flex-direction: column;
-  height: 86%;
-  overflow-y: auto; /* permite scroll */
+  gap: 0;       /* evita que se vea la card de abajo */
+
+  padding: 0;
+  margin: 0;
+
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
 }
 
-ion-card {
-  flex: 0 0 calc(50% - 8px);
-  margin: 1% 0;
-  border-radius: 8px;
+/* ============================
+   CARD DEL CLIENTE (ocupa pantalla completa)
+   ============================ */
+ion-card.cliente-card {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+
+  flex: 0 0 100%;   /* ocupar 100% del alto del contenedor */
+  max-height: 100%;
+
+  margin: 0;
+  border-radius: 18px;
+  padding-bottom: 16px;
+
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
   text-align: center;
+
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
-.card-lista-vacía{
+/* ============================
+   FOTO GRANDE TIPO AVATAR
+   ============================ */
+.foto-cliente {
+  margin-top: 1.4rem;
+  width: 78vw;        /* ANTES 70vw */
+  max-width: 340px;   /* ANTES 300px */
+  aspect-ratio: 1 / 1;
+
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+
+  margin-left: auto;
+  margin-right: auto;
+
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.30);
+}
+
+/* ============================
+   NOMBRE
+   ============================ */
+.cliente-header {
+  margin-top: 1rem;
+  padding: 0 10px;
+}
+
+.cliente-header ion-card-title {
+  font-size: 1.4rem;     /* más grande */
+  font-weight: 600;
+}
+
+/* ============================
+   CONTENIDO DE LA CARD
+   ============================ */
+.cliente-content {
+  margin-top: 1rem;
+  padding: 0 0 12px 0;
+  width: 100%;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1; /* Necesario para empujar botones hacia abajo */
+}
+
+/* ============================
+   BOTONES (CASI FULL PANTALLA)
+   ============================ */
+.btn-columna {
+  flex-direction: column;
+}
+
+.btn-columna ion-button {
+  /* 🟦 Mucho más alto */
+  --padding-top: 2.2rem;
+  --padding-bottom: 2.2rem;
+
+  /* 🟦 Mucho más ancho (expande la caja interna) */
+  --padding-start: 2.6rem;
+  --padding-end: 2.8rem;
+
+  /* Borde redondeado */
+  --border-radius: 26px;
+
+  /* 🔸 LETRA IGUAL (no se agranda) */
+  font-size: 1.05rem;
+  font-weight: 600;
+
+
+  width: calc(100vw - 50px);  
+  max-width: 100%;         
+  margin-left: auto;
+  margin-right: auto;
+
+  /* lo bajamos un poco para que quede más equilibrado */
+  transform: translateY(20px);
+}
+
+/* separación entre botones */
+.btn-columna ion-col + ion-col {
+  margin-top: 40px;
+}
+
+
+
+/* ============================
+   LISTA VACÍA
+   ============================ */
+.lista-vacia-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: calc(100vh - 120px);
+}
+
+.card-lista-vacía {
   flex: 0 0 calc(90% - 8px) !important;
 }
 
+/* ============================
+   SPINNER OVERLAY
+   ============================ */
+.saosa-loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.spinner-wrap {
+  width: 120px;
+  height: 120px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.spinner-svg {
+  width: 100px;
+  height: 100px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

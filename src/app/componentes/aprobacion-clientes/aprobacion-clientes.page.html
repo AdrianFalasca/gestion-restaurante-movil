@@ -3,144 +3,131 @@
 <ion-content class="bg-saosa">
 
   <!-- -------------HERO -------------- -->
-  <div class="ion-text-center" style="height: 10%; margin: 0px; padding: opx;">
+  <div class="ion-text-center header-clientes">
     <h1>Clientes pendientes</h1>
   </div>
-  <!-- <app-saosa-hero title="Clientes pendientes." img="">
-  </app-saosa-hero> -->
 
+  <!-- CONTENEDOR SCROLLEABLE CON SNAP -->
+  <div class="cards-scroll">
+    @for (cliente of clientesFiltrados; track cliente.id) {
 
-  <!-- <div class="container-saosa">
-    <h1 class="">Filtrar por:</h1>
-    <ion-button expand="block" [color]="filtro==='pending' ? 'primary' : 'medium'" (click)="setFiltro('pending')">
-      ❔ Pendientes
-    </ion-button>
-    <ion-button expand="block" [color]="filtro==='approved' ? 'primary' : 'medium'" (click)="setFiltro('approved')">
-      ✅ Aprobados
-    </ion-button>
-    <ion-button expand="block" [color]="filtro==='rejected' ? 'primary' : 'medium'" (click)="setFiltro('rejected')">
-      ❌ Rechazados
-    </ion-button>
-  </div> -->
+      <ion-card class="container-saosa cliente-card">
 
-  <ion-content class="ion-no-padding">
-    <div class="cards-scroll">
-      @for (cliente of clientesFiltrados; track cliente.id) {
-
-      <ion-card class="container-saosa">
         <!-- Imagen -->
-        @if(cliente.foto_url ){
-        <img class="foto" src="{{cliente.foto_url}}" alt="Imagen del card" />
-
+        @if (cliente.foto_url) {
+          <img class="foto-cliente" [src]="cliente.foto_url" alt="Foto del cliente" />
         } @else {
-        <img class="foto" src="assets\imgs\userAnon.png" alt="Imagen del card" />
-
+          <img class="foto-cliente" [src]="fotoDefault" alt="Foto del cliente" />
         }
 
-        <!-- Título -->
-        <ion-card-header style="margin: 0px; padding: 0px;">
-          <ion-card-title class="ion-text-center">{{cliente.nombre | uppercase}} {{cliente.apellido |
-            uppercase}}</ion-card-title>
+        <!-- Nombre -->
+        <ion-card-header class="cliente-header">
+          <ion-card-title class="ion-text-center">
+            {{ cliente.nombre | uppercase }} {{ cliente.apellido | uppercase }}
+          </ion-card-title>
         </ion-card-header>
 
-        <!-- Botones en una fila -->
-        <ion-card-content style="padding: 0px; margin: 0px;">
+        <!-- Botones -->
+        <ion-card-content class="cliente-content">
           <ion-grid>
-            <ion-row>
-              @if (filtro === "pending"){
-              <ion-col size="6">
-                <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
-                  ❌ Rechazar
-                </ion-button>
-              </ion-col>
+            <ion-row class="btn-columna">
 
-              <ion-col size="6">
-                <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
-                  ✅ Aprobar
-                </ion-button>
-              </ion-col>
+              @if (filtro === 'pending') {
+
+                <!-- siempre en columna -->
+                <ion-col size="12" class="ion-text-center">
+                  <ion-button
+                    expand="block"
+                    fill="outline"
+                    color="danger"
+                    (click)="setAprobado(cliente, false, true)">
+                    ❌ Rechazar
+                  </ion-button>
+                </ion-col>
+
+                <ion-col size="12" class="ion-text-center">
+                  <ion-button
+                    expand="block"
+                    fill="outline"
+                    color="success"
+                    (click)="setAprobado(cliente, true, true)">
+                    ✅ Aprobar
+                  </ion-button>
+                </ion-col>
 
               } @else {
-              @if (cliente.aprobado){
-              <ion-col size="6">
-                <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'"
-                  (click)="setAprobado(cliente, false)">
-                  ❌ Rechazar
-                </ion-button>
-              </ion-col>
 
-              } @else {
-              <ion-col size="6">
-                <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'"
-                  (click)="setAprobado(cliente, true)">
-                  ✅ Aprobar
-                </ion-button>
-              </ion-col>
+                @if (cliente.aprobado) {
 
-              }
+                  <ion-col size="12" class="ion-text-center">
+                    <ion-button
+                      expand="block"
+                      fill="outline"
+                      color="danger"
+                      (click)="setAprobado(cliente, false)">
+                      ❌ Rechazar
+                    </ion-button>
+                  </ion-col>
+
+                } @else {
+
+                  <ion-col size="12" class="ion-text-center">
+                    <ion-button
+                      expand="block"
+                      fill="outline"
+                      color="success"
+                      (click)="setAprobado(cliente, true)">
+                      ✅ Aprobar
+                    </ion-button>
+                  </ion-col>
+
+                }
+
               }
             </ion-row>
           </ion-grid>
         </ion-card-content>
       </ion-card>
-      <!-- <div class="">
-    <app-saosa-card title="{{cliente.nombre}} {{cliente.apellido}}"
-      img="{{cliente.foto_url}}">
-    </app-saosa-card>
-    @if (filtro === "pending"){
 
-    <ion-button fill="outline" [color]="'success'" (click)="setAprobado(cliente, true, true)">
-      ✅ Aprobar
-    </ion-button>
-
-    <ion-button fill="outline" [color]="'danger'" (click)="setAprobado(cliente, false, true)">
-      ❌ Rechazar
-    </ion-button>
-
-    } @else {
-    @if (cliente.aprobado){
-    <ion-button fill="outline" [color]="cliente.aprobado ? 'danger' : 'medium'" (click)="setAprobado(cliente, false)">
-      ❌ Rechazar
-    </ion-button>
-    } @else {
-    <ion-button fill="outline" [color]="!cliente.aprobado ? 'success' : 'medium'" (click)="setAprobado(cliente, true)">
-      ✅ Aprobar
-    </ion-button>
-    }
-    }
-  </div> -->
-      }
-      @empty {
+    } @empty {
       <div class="lista-vacia-container">
         <ion-card class="container-saosa card-lista-vacía">
           <ion-card-content>
-            <img src="assets/imgs/peraqueespera.png" alt="Sin pedidos" />
+            <img src="assets/imgs/peraqueespera.png" alt="Sin datos" />
             <h2>No hay datos en esta sección</h2>
             <h4>Los elementos aparecerán aquí cuando se generen.</h4>
           </ion-card-content>
         </ion-card>
       </div>
-      }
-    </div>
-  </ion-content>
+    }
+  </div>
 
-
+  <!-- TOASTS -->
   @for (t of toasts; track t.id) {
-  <app-toast [mensaje]="t.mensaje" [tipo]="t.tipo" [duracion]="t.duracion"></app-toast>
+    <app-toast
+      [mensaje]="t.mensaje"
+      [tipo]="t.tipo"
+      [duracion]="t.duracion">
+    </app-toast>
   }
 
-  <!-- Muestra modal confirmacion -->
+  <!-- MODAL CONFIRMACIÓN -->
   @if (mostrarModalConfirm) {
-  <app-confirmacion-modal [titulo]="miTituloModal" [mensaje]="miMensajeModal" botonAceptar="Aceptar"
-    botonCancelar="Cancelar" (cerrar)="cerrarModalConfirm($event)" />
+    <app-confirmacion-modal
+      [titulo]="miTituloModal"
+      [mensaje]="miMensajeModal"
+      botonAceptar="Aceptar"
+      botonCancelar="Cancelar"
+      (cerrar)="cerrarModalConfirm($event)">
+    </app-confirmacion-modal>
   }
 
   <!-- Overlay del spinner -->
   @if (isProcesando()) {
-  <div class="saosa-loading-overlay" aria-live="polite">
-    <div class="spinner-wrap">
-      <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+    <div class="saosa-loading-overlay" aria-live="polite">
+      <div class="spinner-wrap">
+        <img src="assets/imgs/logo_transparente.png" alt="Procesando…" class="spinner-svg spin" />
+      </div>
     </div>
-  </div>
   }
 </ion-content>
