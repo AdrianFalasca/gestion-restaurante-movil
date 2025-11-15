@@ -447,7 +447,7 @@ export class ReservasAdminPage implements OnInit, OnDestroy  {
     nombreCliente: string,
     motivo: string
   ) {
-    const clienteMail = 'adrifalasca@hotmail.com';
+    const clienteMail = 'fernandojose595@gmail.com';
     const fecha = fechaAdminDisplay(r.fecha_hora);
 
     const inner = `
@@ -472,7 +472,7 @@ export class ReservasAdminPage implements OnInit, OnDestroy  {
     nombreCliente: string,
     mesaNumero?: string
   ) {
-    const clienteMail = 'adrifalasca@hotmail.com';
+    const clienteMail = 'fernandojose595@gmail.com';
     const fecha = fechaAdminDisplay(r.fecha_hora);
 
     const inner = `
