@@ -43,10 +43,26 @@
       <ng-container *ngIf="f.tipo.errors['tipoInvalido']">Valor inválido.</ng-container>
     </ion-note>
 
-    <!-- Foto -->
+        <!-- Foto -->
     <ion-item lines="none" class="file-item">
-      <input class="botonFoto" type="file" accept="image/*" capture="environment" (change)="onFileChange($event)" />
+      
+      <!-- input oculto -->
+      <input 
+        #fileInput
+        type="file" 
+        accept="image/*"
+        capture="environment"
+        (change)="onFileChange($event)"
+        hidden
+      />
+
+      <!-- botón visible -->
+      <ion-button expand="block" (click)="fileInput.click()">
+        📸 Tomar foto
+      </ion-button>
+
     </ion-item>
+
 
     <ion-item lines="none" style="padding: 0px !important;">
       <div class="preview-wrap"><img [src]="fotoPreview ? fotoPreview : sinFoto" /></div>
