@@ -5,7 +5,7 @@
     <h1>Alta de Mesa</h1>
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa ">
+  <form [formGroup]="form" (ngSubmit)="enviar()" class="form-wrap container-saosa">
     <!-- Número de mesa -->
     <ion-item [class.err]="f.numero_de_mesa.invalid && (f.numero_de_mesa.dirty || f.numero_de_mesa.touched)">
       <ion-label class="campo-label">Número de Mesa:</ion-label>
@@ -48,8 +48,8 @@
       <input class="botonFoto" type="file" accept="image/*" capture="environment" (change)="onFileChange($event)" />
     </ion-item>
 
-    <ion-item *ngIf="fotoPreview" lines="none">
-      <div class="preview-wrap"><img [src]="fotoPreview" /></div>
+    <ion-item lines="none" style="padding: 0px !important;">
+      <div class="preview-wrap"><img [src]="fotoPreview ? fotoPreview : sinFoto" /></div>
     </ion-item>
 
     <div class="actions">
@@ -74,7 +74,7 @@
 
         <div class="qr-preview">
           <div class="qr-img-wrap">
-            <img *ngIf="qrPreviewUrl()" [src]="qrPreviewUrl()!" alt="QR de la mesa" (load)="onQrImgLoaded()" (error)="onQrImgError()" />
+            <img *ngIf="qrPreviewUrl()" [src]="qrPreviewUrl()!" alt="QR de la mesa" (load)="onQrImgLoaded()" (error)="onQrImgError()"/>
             <saosa-spinner *ngIf="qrCargando()" [show]="true" backdrop="none" [size]="80" [speedSec]="1.2"
               logoSrc="assets/imgs/logo_transparente.png" class="qr-spinner-overlay">
             </saosa-spinner>
