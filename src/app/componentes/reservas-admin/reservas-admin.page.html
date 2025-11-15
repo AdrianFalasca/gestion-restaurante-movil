@@ -53,153 +53,167 @@
     </ion-row>
   </ion-grid>
 
-  <!-- Modal Asignar -->
-  <ion-modal [isOpen]="modalAsignarAbierto()" (didDismiss)="cerrarModalAsignar()">
-    <ng-template>
-      <ion-content class="bg-saosa">
-        <ion-grid>
-          <ion-row>
-            <ion-col size="12">
-              <h2>Asignar mesa</h2>
-              <p>
-                Reserva de:
-                <b>{{ selected() ? nombreDeUsuario(selected()!.cliente_id) : '-' }}</b>
-                <br />
-                Fecha:
-                <b>{{ selected() ? fechaAdmin(selected()!.fecha_hora) : '-' }}</b>
-              </p>
-            </ion-col>
-          </ion-row>
+<!-- Modal Asignar -->
+<ion-modal [isOpen]="modalAsignarAbierto()" (didDismiss)="cerrarModalAsignar()">
+  <ng-template>
+    <ion-content class="bg-saosa modal-content">
+      <ion-grid class="modal-grid">
 
-          <ion-row>
-            <ion-col size="12">
-              <div class="tabla-wrap">
-                <table class="tabla">
-                  <colgroup>
-                    <col style="width: 20%">
-                    <col style="width: 20%">
-                    <col style="width: 30%">
-                    <col style="width: 30%">
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>Mesa</th>
-                      <th>Cap.</th>
-                      <th>Tipo</th>
-                      <th>Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      *ngFor="let m of mesasOrdenadas(); trackBy: trackByMesa"
-                      (click)="seleccionarMesa(m)"
-                      [class.sel]="mesaSeleccionada()?.id === m.id">
-                      <td>{{ m.numero_de_mesa ?? m.id }}</td>
-                      <td>{{ m.capacidad }}</td>
-                      <td>{{ tipoMesaLabel(m.tipo) }}</td>
-                      <td>
-                        <span class="estado-badge">
-                          {{ m.estado ?? 'disponible' }}
-                        </span>
-                      </td>
-                    </tr>
-                    <tr *ngIf="!mesasOrdenadas().length">
-                      <td colspan="4" class="empty">No hay mesas cargadas</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </ion-col>
-          </ion-row>
+        <!-- HEADER -->
+        <ion-row class="modal-header">
+          <ion-col size="12">
+            <h2>Asignar mesa</h2>
+            <p>
+              Reserva de:
+              <b>{{ selected() ? nombreDeUsuario(selected()!.cliente_id) : '-' }}</b>
+              <br />
+              Fecha:
+              <b>{{ selected() ? fechaAdmin(selected()!.fecha_hora) : '-' }}</b>
+            </p>
+          </ion-col>
+        </ion-row>
 
-          <ion-row>
-            <ion-col size="12" class="rechazo-actions">
-              <ion-button
-                fill="outline"
-                color="medium"
-                (click)="cerrarModalAsignar()"
-                [disabled]="cargando()">
-                Cancelar
-              </ion-button>
+        <!-- BODY -->
+        <ion-row class="modal-body-row">
+          <ion-col size="12">
+            <div class="tabla-wrap">
+              <table class="tabla">
+                <colgroup>
+                  <col style="width: 20%">
+                  <col style="width: 20%">
+                  <col style="width: 30%">
+                  <col style="width: 30%">
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>Mesa</th>
+                    <th>Cap.</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    *ngFor="let m of mesasOrdenadas(); trackBy: trackByMesa"
+                    (click)="seleccionarMesa(m)"
+                    [class.sel]="mesaSeleccionada()?.id === m.id">
+                    <td>{{ m.numero_de_mesa ?? m.id }}</td>
+                    <td>{{ m.capacidad }}</td>
+                    <td>{{ tipoMesaLabel(m.tipo) }}</td>
+                    <td>
+                      <span class="estado-badge">
+                        {{ m.estado ?? 'disponible' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr *ngIf="!mesasOrdenadas().length">
+                    <td colspan="4" class="empty">No hay mesas cargadas</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </ion-col>
+        </ion-row>
 
-              <ion-button
-                color="success"
-                (click)="confirmarAsignacionDesdeModal()"
-                [disabled]="cargando()">
-                Confirmar asignación
-              </ion-button>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+        <!-- FOOTER -->
+        <ion-row class="modal-footer-row">
+          <ion-col size="12" class="rechazo-actions">
+            <ion-button
+              fill="outline"
+              color="medium"
+              (click)="cerrarModalAsignar()"
+              [disabled]="cargando()">
+              Cancelar
+            </ion-button>
+
+            <ion-button
+              color="success"
+              (click)="confirmarAsignacionDesdeModal()"
+              [disabled]="cargando()">
+              Confirmar asignación
+            </ion-button>
+          </ion-col>
+        </ion-row>
+
+      </ion-grid>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
 
   <!-- Modal Rechazar -->
-  <ion-modal [isOpen]="modalRechazarAbierto()" (didDismiss)="cerrarModalRechazar()">
-    <ng-template>
-      <ion-content class="bg-saosa">
-        <ion-grid>
-          <ion-row>
-            <ion-col size="15">
-              <h2>Rechazar reserva</h2>
-              <p>
-                Usuario:
-                <b>{{ selected() ? nombreDeUsuario(selected()!.cliente_id) : '-' }}</b>
-                <br />
-                Fecha:
-                <b>{{ selected() ? fechaAdmin(selected()!.fecha_hora) : '-' }}</b>
-              </p>
-            </ion-col>
-          </ion-row>
+<ion-modal [isOpen]="modalRechazarAbierto()" (didDismiss)="cerrarModalRechazar()">
+  <ng-template>
+    <ion-content class="bg-saosa modal-content">
+      <ion-grid class="modal-grid">
 
-          <ion-row>
-            <ion-col size="12">
-              <div class="rechazo-card">
-                <div class="rechazo-body">
-                  <ion-item lines="none" class="rechazo-item">
-                    <ion-label
-                      style="margin: 10px; font-size: large;"
-                      position="stacked"
-                      class="rechazo-label">
-                      Motivo del rechazo
-                    </ion-label>
+        <!-- HEADER -->
+        <ion-row class="modal-header">
+          <ion-col size="12">
+            <h2>Rechazar reserva</h2>
+            <p>
+              Usuario:
+              <b>{{ selected() ? nombreDeUsuario(selected()!.cliente_id) : '-' }}</b>
+              <br />
+              Fecha:
+              <b>{{ selected() ? fechaAdmin(selected()!.fecha_hora) : '-' }}</b>
+            </p>
+          </ion-col>
+        </ion-row>
 
-                    <ion-textarea
-                      style="min-height: 130px;"
-                      class="rechazo-input"
-                      autoGrow="true"
-                      [value]="selected() ? motivo()[selected()!.id] : ''"
-                      (ionInput)="selected() && actualizarMotivo(selected()!.id, $any($event).detail.value)"
-                      [disabled]="cargando()"
-                      placeholder="Ej: No hay disponibilidad en ese horario">
-                    </ion-textarea>
-                  </ion-item>
+        <!-- BODY -->
+        <ion-row class="modal-body-row">
+          <ion-col size="12">
+            <div class="rechazo-card">
+              <div class="rechazo-body">
+                <ion-item lines="none" class="rechazo-item">
+                  <ion-label
+                    style="margin: 10px; font-size: large;"
+                    position="stacked"
+                    class="rechazo-label">
+                    Motivo del rechazo
+                  </ion-label>
 
-                  <div class="rechazo-actions">
-                    <ion-button
-                      fill="outline"
-                      color="medium"
-                      (click)="cerrarModalRechazar()"
-                      [disabled]="cargando()">
-                      Cancelar
-                    </ion-button>
-
-                    <ion-button
-                      color="danger"
-                      (click)="confirmarRechazoDesdeModal()"
-                      [disabled]="cargando()">
-                      Confirmar rechazo
-                    </ion-button>
-                  </div>
-                </div>
+                  <ion-textarea
+                    style="min-height: 150px;"
+                    class="rechazo-input"
+                    autoGrow="true"
+                    [value]="selected() ? motivo()[selected()!.id] : ''"
+                    (ionInput)="selected() && actualizarMotivo(selected()!.id, $any($event).detail.value)"
+                    [disabled]="cargando()"
+                    placeholder="Ej: No hay disponibilidad en ese horario">
+                  </ion-textarea>
+                </ion-item>
               </div>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+            </div>
+          </ion-col>
+        </ion-row>
+
+        <!-- FOOTER -->
+        <ion-row class="modal-footer-row">
+          <ion-col size="12" class="rechazo-actions">
+            <ion-button
+              fill="outline"
+              color="medium"
+              (click)="cerrarModalRechazar()"
+              [disabled]="cargando()">
+              Cancelar
+            </ion-button>
+
+            <ion-button
+              color="danger"
+              (click)="confirmarRechazoDesdeModal()"
+              [disabled]="cargando()">
+              Confirmar rechazo
+            </ion-button>
+          </ion-col>
+        </ion-row>
+
+      </ion-grid>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
 
   <saosa-spinner
     [show]="cargando()"

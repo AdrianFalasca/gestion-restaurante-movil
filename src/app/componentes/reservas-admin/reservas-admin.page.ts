@@ -134,7 +134,7 @@ export class ReservasAdminPage implements OnInit, OnDestroy  {
       return;
     }
     if (!m) {
-      await this.mostrarToast('Seleccioná una mesa para confirmar', 'danger');
+      await this.mostrarToast('Seleccioná una mesa disponible para confirmar', 'danger');
       return;
     }
     if (this.isReservada(m)) {
@@ -149,18 +149,28 @@ export class ReservasAdminPage implements OnInit, OnDestroy  {
     const mesaId = Number(m.id);
     const mesaNumero = String(m.numero_de_mesa ?? m.id);
 
-    await this.confirmar(r, mesaId, mesaNumero);
     this.cerrarModalAsignar();
+    await this.confirmar(r, mesaId, mesaNumero);
+    
   }
 
-  async confirmarRechazoDesdeModal() {
-    const r = this.selected();
-    if (!r) return;
-    await this.rechazar(r);
-    if ((this.motivo()[r.id] ?? '').trim()) {
-      this.cerrarModalRechazar();
-    }
+ async confirmarRechazoDesdeModal() {
+  const r = this.selected();
+  if (!r) return;
+
+  const texto = (this.motivo()[r.id] ?? '').trim();
+  if (!texto) {
+    await this.mostrarToast('Indicá el motivo del rechazo de la reserva', 'danger');
+    return; 
   }
+
+  
+  this.cerrarModalRechazar();
+
+  
+  await this.rechazar(r);
+}
+
 
   // ====== Ciclo de vida ======
 
@@ -301,7 +311,7 @@ export class ReservasAdminPage implements OnInit, OnDestroy  {
       await this.enviarEmailConfirmacion(r, nombreCliente, mesaNumero);
 
       await this.mostrarToast(
-        `Correo electrónico enviado por reserva confirmada mesa #${mesaNumero}`,
+        `Correo electrónico enviado por reserva confirmada mesa ${mesaNumero}`,
         'success'
       );
       await this.refrescar();

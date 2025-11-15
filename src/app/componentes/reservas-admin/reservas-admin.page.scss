@@ -234,3 +234,41 @@ ion-textarea.rechazo-input {
 }
 
 
+/* ====== LAYOUT DE MODALES ====== */
+
+
+
+
+.modal-grid {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header arriba con aire extra entre título y texto */
+.modal-header {
+  padding: 20px 20px 10px;
+
+  h2 {
+    margin-bottom: 20px;
+    text-align: center;  // más espacio entre título y "Usuario / Fecha"
+  }
+
+  p {
+    margin: 20;
+    line-height: 1.5;
+    text-align:center;
+  }
+}
+
+/* Body crece y si hace falta scrollea */
+.modal-body-row {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Footer pegado abajo */
+.modal-footer-row {
+  padding: 8px 16px 24px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
