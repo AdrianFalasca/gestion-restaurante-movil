@@ -44,6 +44,10 @@ export function toReservaUI(r: Reserva, graceMinutes = 45): ReservaUI {
   const fechaStr = fDiaHoraBA(fechaUTC);
   const ventanaStr = `${fHoraBA(vIni)} – ${fHoraBA(vFin)}`;
 
+  // --- NUEVO: detectar mesa de forma tolerante ---
+  const mesaNumero: number | null =
+    (r as any).mesa_numero ?? (r as any).mesaNumero ?? (r as any).mesa?.numero ?? null;
+  const mesaLabel = mesaNumero ? `Mesa Nº ${mesaNumero}` : '';
   let titulo = '', subtitulo = '', chipTone: ChipTone = 'medium';
 
   switch (r.estado) {
@@ -73,7 +77,9 @@ export function toReservaUI(r: Reserva, graceMinutes = 45): ReservaUI {
       break;
   }
 
-  const detalle = `Horario: ${fechaStr} · Ventana: ${ventanaStr}`;
+  // Agregamos la mesa al detalle si existe
+  const detalle = `Horario: ${fechaStr} · Ventana: ${ventanaStr}${mesaNumero ? ` · ${mesaLabel}` : ''}`;
+
 
   return {
     id: r.id, estado: r.estado,

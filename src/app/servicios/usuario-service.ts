@@ -82,12 +82,13 @@ export class UsuarioService {
       if (!ids.length) return [];
       const { data, error } = await this.db.supabase
         .from("usuarios")
-        .select("id, nombre, mail")
+        .select("id, nombre, apellido, mail")
         .in("id", ids);
       if (error) throw error;
       return (data ?? []).map((u: any) => ({
         id: u.id,
         nombre: u.nombre ?? undefined,
+        apellido: u.apellido ?? undefined,
         email: u.mail ?? undefined,
       }));
     }
