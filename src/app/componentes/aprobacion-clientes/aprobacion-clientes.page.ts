@@ -159,37 +159,74 @@ export class AprobacionClientesPage implements OnInit {
   }
 
   // ---------------------- EMAIL ----------------------
-  enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
-    let nombreTitleCase = `${this.clienteSeleccionadoEnMemoria?.nombre} ${this.clienteSeleccionadoEnMemoria?.apellido}`;
-    this.emailService
-      .enviarEmail(
-        `${emailDestinatario}`,
-        `${emailAsunto}`,
-                `
-          <div style="font-family: Verdana, Geneva, Tahoma, sans-serif; font-size: 1.1em;">
-                <p>Hola <b> ${nombreTitleCase}</b></p>
-              <div style="background-color: ${this.clienteSeleccionadoEnMemoria?.aprobado ? "rgba(27, 234, 4, 0.293)" : "rgba(234, 4, 4, 0.293)"};
-              border-radius: 5px; padding: 10px">
-                <p> ${this.clienteSeleccionadoEnMemoria?.aprobado ? "Su cuenta de Saosa App fué <b>aprobada</b>" : "Lamentablemente su cuenta de Saosa App fue <b>rechazada</b>"}.</p>
-                ${this.clienteSeleccionadoEnMemoria?.aprobado ? "Bienvenido/a a nuestra aplicación!" : ""}</p>
-                <p> </p>
-                </div>
-              <p>Saludos,<br/> <b style="color: #f48c2b;">Equipo de Saosa App.</b></p>
-              <img src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" alt="Logo" width="120" />
+enviarMail(emailDestinatario: string, emailAsunto: string, emailMensaje: string) {
+  let nombreTitleCase = `${this.clienteSeleccionadoEnMemoria?.nombre} ${this.clienteSeleccionadoEnMemoria?.apellido}`;
+  this.emailService
+    .enviarEmail(
+      `${emailDestinatario}`,
+      `${emailAsunto}`,
+      `
+        <div style="
+          font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont,
+                       'Roboto', 'Helvetica Neue', Arial, sans-serif;
+          font-size: 1rem;
+          line-height: 1.6;
+        ">
+          <p>Hola <b>${nombreTitleCase}</b></p>
+
+          <div style="
+            background-color: ${this.clienteSeleccionadoEnMemoria?.aprobado
+              ? "rgba(27, 234, 4, 0.293)"
+              : "rgba(234, 4, 4, 0.293)"};
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
+          ">
+            <p>
+              ${
+                this.clienteSeleccionadoEnMemoria?.aprobado
+                  ? 'Su cuenta de Saosa App fue <b>aprobada</b>.'
+                  : 'Lamentablemente su cuenta de Saosa App fue <b>rechazada</b>.'
+              }
+            </p>
+            ${
+              this.clienteSeleccionadoEnMemoria?.aprobado
+                ? '<p>¡Bienvenido/a a nuestra aplicación!</p>'
+                : ''
+            }
           </div>
-        `
-      )
-      .subscribe({
-        next: (res) => {
-          console.log('Correo enviado:', res);
-          // this.mostrarToast(`${(res as any).message}`, 'success')
-        },
-        error: (err) => {
-          console.error('Error al enviar correo:', err);
-          // this.mostrarToast(`${(err as any).error.message}`, 'danger');
-        },
-      });
-  }
+
+          <p style="
+            margin-top: 16px;
+            font-family: 'Georgia', 'Times New Roman', serif;
+          ">
+            Saludos,<br/>
+            <b style="
+              color: #f48c2b;
+              font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            ">
+              Equipo de Saosa App.
+            </b>
+          </p>
+
+          <img 
+            src="https://swquydrhgbqepahokscj.supabase.co/storage/v1/object/public/imagenes_app/logo_transparente.png" 
+            alt="Logo" 
+            width="120"
+            style="margin-top: 8px;"
+          />
+        </div>
+      `
+    )
+    .subscribe({
+      next: (res) => {
+        console.log('Correo enviado:', res);
+      },
+      error: (err) => {
+        console.error('Error al enviar correo:', err);
+      },
+    });
+}
 
 }
 

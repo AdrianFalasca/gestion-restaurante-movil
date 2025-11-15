@@ -48,6 +48,27 @@ ion-content.no-x {
   text-overflow: ellipsis;
 }
 
+
+.acciones-cell {
+  white-space: normal;
+}
+
+
+.acciones-reserva {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap; 
+}
+
+
+.acciones-reserva ion-button {
+  --border-radius: 10px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-size: 12px;
+}
+
 .tabla tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
 .tabla tbody tr:hover { background: rgba(249,115,22,0.15); transition: background .2s ease; }
 
